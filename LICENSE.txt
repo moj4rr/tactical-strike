@@ -1,0 +1,15 @@
+TACTICAL STRIKE — COMMERCIAL LICENSE TEMPLATE
+==============================================
+
+Replace this template with the exact license terms granted by your marketplace
+(e.g., CodeCanyon Regular/Extended License, Codester License, or a signed
+exclusive transfer agreement).
+
+Standard terms checklist:
+1. Grant of License: Specify whether the license is non-exclusive (template
+   resale) or exclusive (full ownership transfer).
+2. Permitted Use: Publishing on web portals, mobile wrappers, and commercial
+   monetization as permitted by the purchased tier.
+3. Third-Party Libraries: Three.js r128 is distributed under the MIT License.
+4. IP & Assets Warranty: Confirm all redistributed names, icons, 3D assets,
+   and audio clips are original or properly licensed.
