@@ -5799,6 +5799,103 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="theme-color" content="#060a12">
+  <style id="ts-universal-lobby-fix">
+    /* ===== UNIVERSAL RESPONSIVE LOBBY ALIGNMENT (ALL PHONES, FOLDABLES, TABLETS & DESKTOP) ===== */
+    @media (orientation: landscape) and (max-height: 560px) {
+      /* Top row snugly pinned near the very top with safe notch margins */
+      #career-quick {
+        top: max(6px, env(safe-area-inset-top, 0px)) !important;
+        left: max(10px, env(safe-area-inset-left, 0px)) !important;
+        height: 36px !important;
+      }
+      #career-quick .cq-avatar { width: 34px !important; height: 34px !important; flex-basis: 34px !important; }
+      #lobby-res-bar {
+        top: max(6px, env(safe-area-inset-top, 0px)) !important;
+        left: calc(max(10px, env(safe-area-inset-left, 0px)) + 178px) !important;
+        height: 36px !important;
+        padding: 0 9px !important;
+        gap: 9px !important;
+        font-size: 12px !important;
+      }
+      #lbtop {
+        top: max(6px, env(safe-area-inset-top, 0px)) !important;
+        right: max(10px, env(safe-area-inset-right, 0px)) !important;
+        left: max(10px, env(safe-area-inset-left, 0px)) !important;
+      }
+      #fps {
+        top: max(8px, env(safe-area-inset-top, 0px)) !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+      }
+      /* Left column lifted UP right below #career-quick */
+      #lobby-rewards-btn {
+        top: calc(max(6px, env(safe-area-inset-top, 0px)) + 42px) !important;
+        left: max(10px, env(safe-area-inset-left, 0px)) !important;
+        width: 170px !important;
+        height: 28px !important;
+        font-size: 10.5px !important;
+      }
+      #ts-lobby-squad {
+        top: calc(max(6px, env(safe-area-inset-top, 0px)) + 75px) !important;
+        left: max(10px, env(safe-area-inset-left, 0px)) !important;
+        width: 170px !important;
+        max-height: none !important;
+        padding: 4px 6px !important;
+        gap: 2.5px !important;
+        overflow: visible !important;
+      }
+      #ts-lobby-squad #ts-sq-slots {
+        overflow: visible !important;
+        gap: 2px !important;
+      }
+      #ts-lobby-squad .ts-sq-slot {
+        height: 19px !important;
+        font-size: 9.5px !important;
+        padding: 0 5px !important;
+      }
+      #ts-lobby-squad #ts-sq-hdr { padding-bottom: 2px !important; }
+      #ts-lobby-squad #ts-sq-title { font-size: 9.5px !important; }
+      #ts-lobby-squad #ts-sq-open-btn { font-size: 8px !important; padding: 1.5px 5px !important; }
+      #ts-lobby-squad #ts-sq-room-tag { font-size: 9px !important; padding-top: 2px !important; }
+
+      /* Right menu column lifted UP cleanly right below #lbtop */
+      #lobby #lmenu {
+        top: calc(max(6px, env(safe-area-inset-top, 0px)) + 44px) !important;
+        right: max(10px, env(safe-area-inset-right, 0px)) !important;
+        left: auto !important;
+        gap: 5px !important;
+        max-height: calc(100vh - max(6px, env(safe-area-inset-top, 0px)) - 94px) !important;
+        overflow-y: auto !important;
+      }
+      #lobby #lmenu .tac-card {
+        min-height: 36px !important;
+        padding: 4px 10px !important;
+        width: clamp(138px, 18vw, 174px) !important;
+      }
+      /* Keep bottom buttons neatly aligned above safe-area-bottom */
+      #lobby #play, #lobby .play-btn {
+        bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+        left: max(10px, env(safe-area-inset-left, 0px)) !important;
+      }
+    }
+    /* Standard larger landscape screens / tablets / desktop */
+    @media (orientation: landscape) and (min-height: 561px) {
+      #career-quick { top: max(10px, env(safe-area-inset-top, 0px)) !important; }
+      #lobby-res-bar { top: max(10px, env(safe-area-inset-top, 0px)) !important; }
+      #lbtop { top: max(10px, env(safe-area-inset-top, 0px)) !important; }
+      #lobby-rewards-btn { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 48px) !important; }
+      #ts-lobby-squad {
+        top: calc(max(10px, env(safe-area-inset-top, 0px)) + 88px) !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      #lobby #lmenu {
+        top: calc(max(10px, env(safe-area-inset-top, 0px)) + 58px) !important;
+        gap: 7px !important;
+      }
+    }
+  </style>
 </head>
 <body class="lb">
 
@@ -29029,7 +29126,7 @@
         if (R) {
           // Smooth high-FPS cap: prevent iPad/mobile Retina from rendering 4x pixels + 4096 shadows
           const _isMobQ = !!(DEVICE_PROFILE && DEVICE_PROFILE.isMobile);
-          const _mobCap = _isMobQ ? (cfg.q <= 0 ? 0.90 : cfg.q === 1 ? 1.10 : 1.40) : 2.00;
+          const _mobCap = _isMobQ ? (cfg.q <= 0 ? 0.90 : cfg.q === 1 ? 1.05 : cfg.q === 2 ? 1.18 : 1.28) : 2.00;
           const _dyn = (typeof window.__tsDynScale === 'number') ? window.__tsDynScale : 1.0;
           const qDpr = Math.max(0.68, Math.min(window.devicePixelRatio || 1, Q_CAP[cfg.q], _mobCap) * _dyn);
           window.__tsAdaptiveCap = _mobCap;
@@ -33900,8 +33997,8 @@ function initBotsOnDragon() {
       function loop(t) {
         requestAnimationFrame(loop);
         const _cap = cfg.fpsCap || 0;
-        if (_cap > 0) {
-          const _minMs = (1000 / _cap) - 0.6;
+        if (_cap > 0 && _cap < 115) {
+          const _minMs = (1000 / _cap) - 1.8;
           if (t - last < _minMs) return;
         }
         const _rawDt = Math.min((t - last) / 1000, .05);
@@ -34416,11 +34513,13 @@ function initBotsOnDragon() {
                   }
                   if (_u.sa && _u.sa.length >= 2) {
                     if (_hasRifle) {
-                      const _sprintTuck = _isSprint ? 0.16 : 0;
-                      _u.sa[0].rotation.x = -0.92 + _sprintTuck + _wpSwayX - (P.pit || 0) * 0.45 - _recoilK * 0.9;
-                      _u.sa[1].rotation.x = -0.92 + _sprintTuck - _wpSwayX * 0.6 - (P.pit || 0) * 0.45 - _recoilK * 0.9;
-                      _u.sa[0].rotation.z = 0.42;
-                      _u.sa[1].rotation.z = -0.42;
+                      const _sprintTuck = _isSprint ? 0.14 : 0;
+                      // One-handed tactical weapon hold: RIGHT arm aims & fires, LEFT arm swings naturally at the side
+                      _u.sa[1].rotation.x = -1.02 + _sprintTuck - _wpSwayX * 0.65 - (P.pit || 0) * 0.55 - _recoilK * 1.1;
+                      _u.sa[1].rotation.z = -0.14;
+                      const _freeArmSw = _isSlide ? -0.45 : (_a * (_isSprint ? 0.62 : 0.36) * _mv);
+                      _u.sa[0].rotation.x = -0.10 + _freeArmSw + _breath * 0.02;
+                      _u.sa[0].rotation.z = -0.12 - 0.05 * _mv;
                     } else {
                       const _armSw = _isSlide ? 0.1 : _a * (_isSprint ? 0.78 : 0.52) * _mv;
                       _u.sa[0].rotation.x = _isSlide ? -0.82 : (-0.12 + _armSw + _breath * 0.02);
@@ -36230,6 +36329,7 @@ function initBotsOnDragon() {
       function createP2PRoom() {
         leaveRoom();
         const code = genCode();
+        if (_connectAndSendWS({ type: 'create_room', code, name: myName(), roomMode: ONL.roomMode || '4v4', map: (typeof selectedMap !== 'undefined' ? selectedMap : 'port') })) return;
         const tempId = 'host-' + code;
         ONL.myId = tempId;
         ONL.roomCode = code;
@@ -36279,6 +36379,7 @@ function initBotsOnDragon() {
         const code = normalizeRoomCode(codeRaw);
         if (!code) { try { toast('أدخل كود الغرفة أولاً (مثل TS-668A)'); } catch (_) {} return; }
         leaveRoom();
+        if (_connectAndSendWS({ type: 'join_room', code, name: myName() })) return;
         ensurePeerJS(() => {
           setStatus('جارٍ الانضمام للغرفة ' + code + '...', 'wait');
           let opened = false;
@@ -36361,6 +36462,61 @@ function initBotsOnDragon() {
         }
       }
 
+      // Dedicated WebSocket server auto-connect helper (fixes cross-network / WhatsApp-switch party joins!)
+      function _getConfiguredServerUrl() {
+        try {
+          const qp = new URLSearchParams(location.search).get('server');
+          if (qp && /^wss?:\/\//i.test(qp.trim())) return qp.trim();
+        } catch (_) {}
+        const c = window.TS_GAME_CONFIG;
+        if (c && typeof c.serverUrl === 'string' && /^wss?:\/\//i.test(c.serverUrl.trim())) return c.serverUrl.trim();
+        try {
+          const saved = localStorage.getItem('ts_onl_ws_url');
+          if (saved && /^wss?:\/\//i.test(saved.trim())) return saved.trim();
+        } catch (_) {}
+        return '';
+      }
+      function _connectAndSendWS(actionMsg) {
+        const url = _getConfiguredServerUrl();
+        if (!url) return false;
+        ONL.mode = 'ws';
+        setStatus('جارٍ الاتصال بسيرفر الفريق...', 'wait');
+        const sendAction = () => {
+          try { if (ONL.ws && ONL.ws.readyState === 1) ONL.ws.send(JSON.stringify(actionMsg)); } catch (_) {}
+        };
+        if (ONL.ws && ONL.ws.readyState === 1) { sendAction(); return true; }
+        try {
+          if (ONL.ws) { try { ONL.ws.close(); } catch (_) {} }
+          const ws = new WebSocket(url);
+          ONL.ws = ws;
+          ws.onopen = () => {
+            ONL.active = true;
+            setStatus('متصل بالسيرفر ✓', 'ok');
+            sendAction();
+            startLoops();
+          };
+          ws.onmessage = ev => {
+            try {
+              const data = JSON.parse(ev.data);
+              handleNetMessage(data);
+              if (data && data.type === 'room_state') {
+                ONL.roomCode = data.roomCode || data.code || ONL.roomCode;
+                ONL.players = Array.isArray(data.players) ? data.players : [];
+                ONL.isHost = !!(data.hostId && data.hostId === ONL.myId);
+                ONL.roomMode = data.roomMode || ONL.roomMode;
+                ONL.active = true;
+                try { renderRoom(); } catch (_) {}
+                try { if (typeof window.__TS_SYNC_LOBBY_SQUAD === 'function') window.__TS_SYNC_LOBBY_SQUAD(ONL.players, ONL.myId); } catch (_) {}
+              }
+            } catch (_) {}
+          };
+          ws.onerror = () => setStatus('تعذّر الاتصال بالسيرفر', 'err');
+          ws.onclose = () => { if (ONL.mode === 'ws') setStatus('انقطع الاتصال بالسيرفر', 'err'); };
+          return true;
+        } catch (_) { return false; }
+      }
+      window.__TS_CONNECT_WS_ROOM = _connectAndSendWS;
+
       // Auto-join room when friend opens a 1-tap invite link (?room=TS-XXXX)
       try {
         const _urlRoom = new URLSearchParams(location.search).get('room');
@@ -36370,10 +36526,12 @@ function initBotsOnDragon() {
               const norm = normalizeRoomCode(_urlRoom);
               if (norm) {
                 toast('🔗 جارٍ دخول فريق صديقك (' + norm + ') تلقائياً...');
-                joinP2PRoom(norm);
+                if (!_connectAndSendWS({ type: 'join_room', code: norm, name: myName() })) {
+                  joinP2PRoom(norm);
+                }
               }
             } catch (_) {}
-          }, 1200);
+          }, 900);
         }
       } catch (_) {}
 
