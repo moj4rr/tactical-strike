@@ -1,12 +1,18 @@
 /**
- * Tactical Strike — Dedicated WebSocket Party & Match Server
+ * Tactical Strike — Dedicated Friends, Player ID & Party WebSocket Server
  *
- * Deploy FREE on Render.com, Railway.app, Fly.io, or any Node.js VPS.
+ * Deploy FREE on Railway.app, Render.com, Fly.io, or any Node.js VPS.
  * Supports:
- *   - Persistent party/squad rooms (TS-XXXX) across 4G/5G/Wi-Fi worldwide
- *   - Auto-team placement (friends join the host's team when space is available)
- *   - Switching teams, room modes (1v1, 2v2, 4v4, ffa, br), host migration
- *   - Real-time state relay, match start, ping/pong, and room chat
+ *   - Persistent Player ID registry (e.g. 10482951)
+ *   - Real-time friend presence (online / in_party / in_match / offline)
+ *   - Lookup & Add Friend by Player ID
+ *   - Direct Party Invites:
+ *       * relation: 'ally'  -> same team as inviter (play together)
+ *       * relation: 'enemy' -> opposite team (play against each other)
+ *   - Automatic hidden party/room management (no manual room codes needed!)
+ *   - Switch team, leave party, host migration, start_match
+ *   - Real-time state, shoot, kill, chat relay & ping/pong
+ *   - Backward-compatible room_state messages + /health endpoint
  */
 'use strict';
 
@@ -23,28 +29,32 @@ const ROOM_MODES = {
   br:    { b: 6, r: 6 }
 };
 
-const rooms = new Map(); // code -> { code, mode, map, started, hostId, players: Map(id -> p) }
-const clients = new Map(); // ws -> { id, name, roomCode }
-let nextClientNum = 1;
+// Active parties (rooms) keyed by internal party id
+const parties = new Map();       // partyId -> { id, code, mode, map, started, hostId, members: Map(playerId -> member) }
+// Online players keyed by persistent playerId
+const onlineUsers = new Map();   // playerId -> { playerId, name, ws, partyId, status, friends: Set<string>, lastSeen }
+// Recently seen players so friends can still lookup offline names (capped)
+const knownPlayers = new Map();  // playerId -> { playerId, name, lastSeen }
+const socketToId = new Map();    // ws -> playerId
 
-function normalizeCode(raw) {
-  let c = String(raw || '').toUpperCase().replace(/[\s\u200f\u200e_—–]+/g, '-').replace(/^-+|-+$/g, '');
-  if (!c) return '';
-  c = c.replace(/[^A-Z0-9-]/g, '');
-  if (/^[A-Z0-9]{4}$/.test(c)) return 'TS-' + c;
-  if (/^TS[A-Z0-9]{4}$/.test(c)) return 'TS-' + c.slice(2);
-  return c;
+function cleanId(raw) {
+  const s = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+  return s;
 }
 
-function genCode() {
+function cleanName(raw) {
+  const s = String(raw || 'Player').trim().replace(/[<>]/g, '').slice(0, 16);
+  return s || 'Player';
+}
+
+function genPartyId() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
-  for (let attempt = 0; attempt < 40; attempt++) {
-    code = 'TS-';
-    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
-    if (!rooms.has(code)) return code;
+  for (let a = 0; a < 40; a++) {
+    let code = 'P-';
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    if (!parties.has(code)) return code;
   }
-  return 'TS-' + Math.floor(1000 + Math.random() * 9000);
+  return 'P-' + Date.now().toString(36).toUpperCase().slice(-6);
 }
 
 function send(ws, obj) {
@@ -53,80 +63,159 @@ function send(ws, obj) {
   }
 }
 
-function roomSnapshot(room) {
+function getUserStatus(u) {
+  if (!u || !u.ws || u.ws.readyState !== 1) return 'offline';
+  if (u.partyId) {
+    const p = parties.get(u.partyId);
+    if (p && p.started) return 'in_match';
+    return 'in_party';
+  }
+  return u.status || 'online';
+}
+
+function userPublic(u) {
   return {
-    type: 'room_state',
-    code: room.code,
-    roomCode: room.code,
-    roomMode: room.mode,
-    map: room.map,
-    started: !!room.started,
-    hostId: room.hostId,
-    players: Array.from(room.players.values()).map(p => ({
-      id: p.id,
-      name: p.name,
-      team: p.team,
-      isHost: p.id === room.hostId
-    }))
+    playerId: u.playerId,
+    name: u.name,
+    status: getUserStatus(u),
+    online: !!(u.ws && u.ws.readyState === 1),
+    partyId: u.partyId || null
   };
 }
 
-function broadcast(room, obj, excludeId = null) {
-  const raw = JSON.stringify(obj);
-  for (const p of room.players.values()) {
-    if (excludeId && p.id === excludeId) continue;
-    if (p.ws && p.ws.readyState === 1) {
-      try { p.ws.send(raw); } catch (_) {}
+function notifyPresenceToWatchers(changedId) {
+  const u = onlineUsers.get(changedId);
+  const payload = {
+    type: 'friend_presence',
+    playerId: changedId,
+    name: u ? u.name : (knownPlayers.get(changedId)?.name || ''),
+    status: u ? getUserStatus(u) : 'offline',
+    online: !!(u && u.ws && u.ws.readyState === 1)
+  };
+  for (const other of onlineUsers.values()) {
+    if (other.playerId === changedId) continue;
+    if (other.friends && other.friends.has(changedId)) {
+      send(other.ws, payload);
     }
   }
 }
 
-function leaveCurrentRoom(client) {
-  if (!client || !client.roomCode) return;
-  const room = rooms.get(client.roomCode);
-  client.roomCode = null;
-  if (!room) return;
-  room.players.delete(client.id);
-  if (room.players.size === 0) {
-    rooms.delete(room.code);
-    return;
+function sendFriendsSnapshot(u) {
+  if (!u) return;
+  const list = [];
+  for (const fid of u.friends) {
+    const fu = onlineUsers.get(fid);
+    const kp = knownPlayers.get(fid);
+    list.push({
+      playerId: fid,
+      name: fu ? fu.name : (kp ? kp.name : ''),
+      status: fu ? getUserStatus(fu) : 'offline',
+      online: !!(fu && fu.ws && fu.ws.readyState === 1),
+      partyId: fu ? fu.partyId : null
+    });
   }
-  // Auto host migration so room stays alive if host leaves/refreshes!
-  if (room.hostId === client.id) {
-    const next = room.players.values().next().value;
-    room.hostId = next ? next.id : null;
-  }
-  broadcast(room, roomSnapshot(room));
+  send(u.ws, { type: 'friends_snapshot', friends: list });
 }
 
-function pickTeamForJoin(room) {
-  const rm = ROOM_MODES[room.mode] || ROOM_MODES['4v4'];
-  const host = room.players.get(room.hostId);
-  const hostTeam = (host && (host.team === 'b' || host.team === 'r')) ? host.team : 'b';
-  let bCount = 0, rCount = 0;
-  for (const p of room.players.values()) {
-    if (p.team === 'r') rCount++; else bCount++;
+function partySnapshot(party) {
+  return {
+    type: 'room_state',
+    partyId: party.id,
+    code: party.id,
+    roomCode: party.id,
+    roomMode: party.mode,
+    map: party.map,
+    started: !!party.started,
+    hostId: party.hostId,
+    players: Array.from(party.members.values()).map(m => ({
+      id: m.playerId,
+      playerId: m.playerId,
+      name: m.name,
+      team: m.team,
+      isHost: m.playerId === party.hostId
+    }))
+  };
+}
+
+function broadcastParty(party, obj, excludeId = null) {
+  const raw = JSON.stringify(obj);
+  for (const m of party.members.values()) {
+    if (excludeId && m.playerId === excludeId) continue;
+    if (m.ws && m.ws.readyState === 1) {
+      try { m.ws.send(raw); } catch (_) {}
+    }
   }
-  // Put friends on the SAME team as host whenever there is space!
-  if (room.mode !== '1v1') {
-    const hostCount = hostTeam === 'b' ? bCount : rCount;
-    if (hostCount < (rm[hostTeam] || 4)) return hostTeam;
+}
+
+function leaveCurrentParty(u) {
+  if (!u || !u.partyId) return;
+  const party = parties.get(u.partyId);
+  const oldPartyId = u.partyId;
+  u.partyId = null;
+  if (!party) {
+    notifyPresenceToWatchers(u.playerId);
+    return;
   }
-  return bCount <= rCount ? 'b' : 'r';
+  party.members.delete(u.playerId);
+  if (party.members.size === 0) {
+    parties.delete(oldPartyId);
+    notifyPresenceToWatchers(u.playerId);
+    return;
+  }
+  if (party.hostId === u.playerId) {
+    const next = party.members.values().next().value;
+    party.hostId = next ? next.playerId : null;
+  }
+  broadcastParty(party, partySnapshot(party));
+  notifyPresenceToWatchers(u.playerId);
+}
+
+function ensurePartyForHost(hostUser, mode, map) {
+  if (hostUser.partyId && parties.has(hostUser.partyId)) {
+    const existing = parties.get(hostUser.partyId);
+    if (mode && ROOM_MODES[mode]) existing.mode = mode;
+    if (map) existing.map = String(map);
+    return existing;
+  }
+  const id = genPartyId();
+  const party = {
+    id,
+    mode: ROOM_MODES[mode] ? mode : '4v4',
+    map: String(map || 'port'),
+    started: false,
+    hostId: hostUser.playerId,
+    members: new Map()
+  };
+  party.members.set(hostUser.playerId, {
+    playerId: hostUser.playerId,
+    name: hostUser.name,
+    team: 'b',
+    ws: hostUser.ws
+  });
+  parties.set(id, party);
+  hostUser.partyId = id;
+  notifyPresenceToWatchers(hostUser.playerId);
+  return party;
+}
+
+function registerKnown(playerId, name) {
+  if (knownPlayers.size > 5000 && !knownPlayers.has(playerId)) {
+    const firstKey = knownPlayers.keys().next().value;
+    knownPlayers.delete(firstKey);
+  }
+  knownPlayers.set(playerId, { playerId, name, lastSeen: Date.now() });
 }
 
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   if (req.url === '/health' || req.url === '/') {
-    let totalPlayers = 0;
-    for (const r of rooms.values()) totalPlayers += r.players.size;
     res.writeHead(200);
     res.end(JSON.stringify({
       status: 'ok',
-      service: 'Tactical Strike WebSocket Server',
-      rooms: rooms.size,
-      players: totalPlayers,
+      service: 'Tactical Strike Friends & Party Server',
+      onlinePlayers: onlineUsers.size,
+      activeParties: parties.size,
       uptimeSec: Math.round(process.uptime())
     }));
     return;
@@ -138,10 +227,8 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server });
 
 wss.on('connection', (ws) => {
-  const id = 'p' + (nextClientNum++) + '_' + Math.random().toString(36).slice(2, 6);
-  const client = { id, name: 'Player', roomCode: null, ws };
-  clients.set(ws, client);
-  send(ws, { type: 'welcome', id });
+  let tempId = 'G' + Math.floor(10000000 + Math.random() * 89999999);
+  send(ws, { type: 'welcome', id: tempId });
 
   ws.on('message', (buf) => {
     let msg;
@@ -153,94 +240,270 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    if (msg.type === 'create_room') {
-      leaveCurrentRoom(client);
-      const code = normalizeCode(msg.code) || genCode();
-      const safeCode = rooms.has(code) ? genCode() : code;
-      const mode = ROOM_MODES[msg.roomMode] ? msg.roomMode : '4v4';
-      client.name = String(msg.name || client.name || 'Player').slice(0, 14);
-      const room = {
-        code: safeCode,
-        mode,
-        map: String(msg.map || 'port'),
-        started: false,
-        hostId: client.id,
-        players: new Map()
+    // === REGISTER PERSISTENT PLAYER ID ===
+    if (msg.type === 'register') {
+      const pid = cleanId(msg.playerId) || tempId;
+      const name = cleanName(msg.name);
+      const friendsArr = Array.isArray(msg.friends) ? msg.friends : [];
+      const friendsSet = new Set(friendsArr.map(cleanId).filter(x => x && x !== pid));
+
+      // If previous socket existed for same playerId, replace it cleanly
+      const prev = onlineUsers.get(pid);
+      if (prev && prev.ws && prev.ws !== ws) {
+        try { prev.ws.close(); } catch (_) {}
+      }
+
+      const oldSocketId = socketToId.get(ws);
+      if (oldSocketId && oldSocketId !== pid) {
+        const oldU = onlineUsers.get(oldSocketId);
+        if (oldU && oldU.ws === ws) onlineUsers.delete(oldSocketId);
+      }
+
+      const user = {
+        playerId: pid,
+        name,
+        ws,
+        partyId: prev ? prev.partyId : null,
+        status: 'online',
+        friends: friendsSet,
+        lastSeen: Date.now()
       };
-      room.players.set(client.id, { id: client.id, name: client.name, team: 'b', ws });
-      rooms.set(safeCode, room);
-      client.roomCode = safeCode;
-      broadcast(room, roomSnapshot(room));
+      onlineUsers.set(pid, user);
+      socketToId.set(ws, pid);
+      registerKnown(pid, name);
+
+      // Update live socket inside existing party if reconnected
+      if (user.partyId && parties.has(user.partyId)) {
+        const party = parties.get(user.partyId);
+        const mem = party.members.get(pid);
+        if (mem) {
+          mem.ws = ws;
+          mem.name = name;
+          broadcastParty(party, partySnapshot(party));
+        } else {
+          user.partyId = null;
+        }
+      }
+
+      send(ws, { type: 'registered', playerId: pid, name });
+      sendFriendsSnapshot(user);
+      notifyPresenceToWatchers(pid);
       return;
     }
 
-    if (msg.type === 'join_room' || msg.type === 'join_req') {
-      const code = normalizeCode(msg.code || msg.roomCode);
-      if (!code) { send(ws, { type: 'error', message: 'أدخل كود الغرفة أولاً' }); return; }
-      const room = rooms.get(code);
-      if (!room) { send(ws, { type: 'error', message: 'الغرفة ' + code + ' غير موجودة أو انتهت' }); return; }
-      const rm = ROOM_MODES[room.mode] || ROOM_MODES['4v4'];
-      const maxCap = (rm.b || 4) + (rm.r || 4);
-      if (!room.players.has(client.id) && room.players.size >= maxCap) {
-        send(ws, { type: 'error', message: 'الغرفة ممتلئة (' + maxCap + '/' + maxCap + ')' });
+    const currentId = socketToId.get(ws);
+    const user = currentId ? onlineUsers.get(currentId) : null;
+    if (!user) return;
+
+    // === UPDATE NAME OR FRIEND LIST ===
+    if (msg.type === 'update_profile') {
+      if (msg.name) {
+        user.name = cleanName(msg.name);
+        registerKnown(user.playerId, user.name);
+        if (user.partyId && parties.has(user.partyId)) {
+          const p = parties.get(user.partyId);
+          const m = p.members.get(user.playerId);
+          if (m) { m.name = user.name; broadcastParty(p, partySnapshot(p)); }
+        }
+      }
+      if (Array.isArray(msg.friends)) {
+        user.friends = new Set(msg.friends.map(cleanId).filter(x => x && x !== user.playerId));
+        sendFriendsSnapshot(user);
+      }
+      notifyPresenceToWatchers(user.playerId);
+      return;
+    }
+
+    // === LOOKUP / ADD FRIEND BY ID ===
+    if (msg.type === 'lookup_player') {
+      const targetId = cleanId(msg.targetId);
+      if (!targetId || targetId === user.playerId) {
+        send(ws, { type: 'lookup_result', found: false, targetId, message: 'ID غير صالح' });
         return;
       }
-      leaveCurrentRoom(client);
-      client.name = String(msg.name || client.name || 'Player').slice(0, 14);
-      const team = pickTeamForJoin(room);
-      room.players.set(client.id, { id: client.id, name: client.name, team, ws });
-      client.roomCode = room.code;
-      broadcast(room, roomSnapshot(room));
-      return;
-    }
-
-    if (msg.type === 'leave_room') {
-      leaveCurrentRoom(client);
-      return;
-    }
-
-    const room = client.roomCode ? rooms.get(client.roomCode) : null;
-    if (!room) return;
-
-    if (msg.type === 'switch_team') {
-      const p = room.players.get(client.id);
-      if (!p) return;
-      p.team = p.team === 'b' ? 'r' : 'b';
-      broadcast(room, roomSnapshot(room));
-      return;
-    }
-
-    if (msg.type === 'set_mode' && room.hostId === client.id) {
-      if (ROOM_MODES[msg.roomMode]) {
-        room.mode = msg.roomMode;
-        broadcast(room, roomSnapshot(room));
+      const target = onlineUsers.get(targetId);
+      const kp = knownPlayers.get(targetId);
+      if (target) {
+        user.friends.add(targetId);
+        send(ws, {
+          type: 'lookup_result',
+          found: true,
+          playerId: target.playerId,
+          name: target.name,
+          status: getUserStatus(target),
+          online: true
+        });
+        send(target.ws, {
+          type: 'friend_added_you',
+          fromId: user.playerId,
+          fromName: user.name
+        });
+      } else if (kp) {
+        user.friends.add(targetId);
+        send(ws, {
+          type: 'lookup_result',
+          found: true,
+          playerId: kp.playerId,
+          name: kp.name,
+          status: 'offline',
+          online: false
+        });
+      } else {
+        // Still allow saving ID so presence lights up as soon as friend comes online
+        user.friends.add(targetId);
+        send(ws, {
+          type: 'lookup_result',
+          found: false,
+          savedOffline: true,
+          playerId: targetId,
+          name: 'لاعب #' + targetId.slice(-4),
+          status: 'offline',
+          online: false
+        });
       }
       return;
     }
 
-    if (msg.type === 'start_match' && room.hostId === client.id) {
-      room.started = true;
-      if (msg.map) room.map = String(msg.map);
-      if (msg.mode) room.mode = String(msg.mode);
-      broadcast(room, { type: 'start_match', map: room.map, mode: room.mode, roomMode: room.mode });
-      broadcast(room, roomSnapshot(room));
+    if (msg.type === 'remove_friend') {
+      const targetId = cleanId(msg.targetId);
+      user.friends.delete(targetId);
+      return;
+    }
+
+    // === DIRECT FRIEND INVITE (ALLY / ENEMY) ===
+    if (msg.type === 'invite_friend') {
+      const targetId = cleanId(msg.targetId);
+      const relation = msg.relation === 'enemy' ? 'enemy' : 'ally';
+      const target = onlineUsers.get(targetId);
+      if (!target || !target.ws || target.ws.readyState !== 1) {
+        send(ws, { type: 'error', message: 'صاحبك غير متصل حالياً' });
+        return;
+      }
+      const party = ensurePartyForHost(user, msg.roomMode || '4v4', msg.map || 'port');
+      broadcastParty(party, partySnapshot(party));
+      send(target.ws, {
+        type: 'friend_invite',
+        fromId: user.playerId,
+        fromName: user.name,
+        partyId: party.id,
+        relation,
+        roomMode: party.mode,
+        map: party.map
+      });
+      send(ws, {
+        type: 'invite_sent',
+        targetId,
+        targetName: target.name,
+        relation
+      });
+      return;
+    }
+
+    // === ACCEPT / DECLINE INVITE ===
+    if (msg.type === 'invite_respond') {
+      const fromId = cleanId(msg.fromId);
+      const accept = !!msg.accept;
+      const relation = msg.relation === 'enemy' ? 'enemy' : 'ally';
+      const inviter = onlineUsers.get(fromId);
+      if (!accept) {
+        if (inviter) {
+          send(inviter.ws, {
+            type: 'invite_declined',
+            byId: user.playerId,
+            byName: user.name
+          });
+        }
+        return;
+      }
+      const party = parties.get(msg.partyId) || (inviter && inviter.partyId ? parties.get(inviter.partyId) : null);
+      if (!party) {
+        send(ws, { type: 'error', message: 'انتهت صلاحية الدعوة' });
+        return;
+      }
+      leaveCurrentParty(user);
+      const hostMem = party.members.get(party.hostId);
+      const hostTeam = (hostMem && (hostMem.team === 'b' || hostMem.team === 'r')) ? hostMem.team : 'b';
+      const assignedTeam = relation === 'enemy' ? (hostTeam === 'b' ? 'r' : 'b') : hostTeam;
+
+      party.members.set(user.playerId, {
+        playerId: user.playerId,
+        name: user.name,
+        team: assignedTeam,
+        ws: user.ws
+      });
+      user.partyId = party.id;
+      party.started = false;
+      broadcastParty(party, partySnapshot(party));
+      notifyPresenceToWatchers(user.playerId);
+      return;
+    }
+
+    // === LEAVE PARTY ===
+    if (msg.type === 'leave_room' || msg.type === 'leave_party') {
+      leaveCurrentParty(user);
+      send(ws, { type: 'party_left' });
+      return;
+    }
+
+    // === BACKWARD-COMPATIBLE CREATE / JOIN ===
+    if (msg.type === 'create_room') {
+      leaveCurrentParty(user);
+      const party = ensurePartyForHost(user, msg.roomMode || '4v4', msg.map || 'port');
+      broadcastParty(party, partySnapshot(party));
+      return;
+    }
+
+    // === IN-PARTY ACTIONS ===
+    const party = user.partyId ? parties.get(user.partyId) : null;
+    if (!party) return;
+
+    if (msg.type === 'switch_team') {
+      const m = party.members.get(user.playerId);
+      if (!m) return;
+      m.team = m.team === 'b' ? 'r' : 'b';
+      broadcastParty(party, partySnapshot(party));
+      return;
+    }
+
+    if (msg.type === 'set_mode' && party.hostId === user.playerId) {
+      if (ROOM_MODES[msg.roomMode]) {
+        party.mode = msg.roomMode;
+        broadcastParty(party, partySnapshot(party));
+      }
+      return;
+    }
+
+    if (msg.type === 'start_match' && party.hostId === user.playerId) {
+      party.started = true;
+      if (msg.map) party.map = String(msg.map);
+      if (msg.mode) party.mode = String(msg.mode);
+      broadcastParty(party, { type: 'start_match', map: party.map, mode: party.mode, roomMode: party.mode });
+      broadcastParty(party, partySnapshot(party));
+      for (const m of party.members.values()) notifyPresenceToWatchers(m.playerId);
       return;
     }
 
     if (msg.type === 'state' || msg.type === 'shoot' || msg.type === 'kill' || msg.type === 'chat') {
-      msg.from = client.id;
-      msg.id = client.id;
-      broadcast(room, msg, client.id);
+      msg.from = user.playerId;
+      msg.id = user.playerId;
+      broadcastParty(party, msg, user.playerId);
       return;
     }
   });
 
   ws.on('close', () => {
-    leaveCurrentRoom(client);
-    clients.delete(ws);
+    const pid = socketToId.get(ws);
+    socketToId.delete(ws);
+    if (!pid) return;
+    const u = onlineUsers.get(pid);
+    if (u && u.ws === ws) {
+      leaveCurrentParty(u);
+      onlineUsers.delete(pid);
+      notifyPresenceToWatchers(pid);
+    }
   });
 });
 
 server.listen(PORT, () => {
-  console.log('Tactical Strike WebSocket server listening on port ' + PORT);
+  console.log('Tactical Strike Friends & Party Server listening on port ' + PORT);
 });
