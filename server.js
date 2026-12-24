@@ -271,8 +271,10 @@ function findRoomOfPlayer(pid) {
   return null;
 }
 function leaveCurrentRoom(pid) {
+  cancelDisconnectTimer(pid);
   const room = findRoomOfPlayer(pid);
   if (!room) return;
+  const leftName = (room.players.get(pid) && room.players.get(pid).name) || store.names[pid] || pid;
   room.players.delete(pid);
   if (room.players.size === 0) {
     rooms.delete(room.code);
@@ -280,6 +282,12 @@ function leaveCurrentRoom(pid) {
     if (room.hostId === pid) {
       room.hostId = room.players.keys().next().value;
     }
+    broadcastToRoom(room, {
+      type: 'party_member_left',
+      playerId: pid,
+      name: leftName,
+      roomCode: room.code
+    });
     broadcastRoomState(room);
   }
   notifyFriendsPresence(pid);

@@ -46782,6 +46782,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     if (!partyPlayers || !partyPlayers.length || computeIsLeader()) return;
     myPartyReady = !myPartyReady;
     partyReadyMap.set(MY_ID, myPartyReady);
+    const _meP = partyPlayers.find(x => (x.playerId || x.id) === MY_ID);
+    if (_meP) _meP.ready = myPartyReady;
     sendWS({ type: 'party_ready', ready: myPartyReady });
     applyPartyRoleUI();
     renderParty();
@@ -46793,7 +46795,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     return partyPlayers.every(p => {
       if (p.isHost) return true;
       const pid = p.playerId || p.id;
-      return typeof p.ready === 'boolean' ? p.ready : !!partyReadyMap.get(pid);
+      if (pid && partyReadyMap.has(pid)) return !!partyReadyMap.get(pid);
+      return !!p.ready;
     });
   };
 
@@ -47048,8 +47051,32 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           return;
         }
         if (data.type === 'party_ready' && data.playerId) {
-          partyReadyMap.set(data.playerId, !!data.ready);
+          const _rVal = !!data.ready;
+          partyReadyMap.set(data.playerId, _rVal);
+          const _rp = partyPlayers.find(x => (x.playerId || x.id) === data.playerId);
+          if (_rp) _rp.ready = _rVal;
+          if (data.playerId === MY_ID) myPartyReady = _rVal;
+          applyPartyRoleUI();
           renderParty();
+          return;
+        }
+        if (data.type === 'party_member_left' && data.playerId) {
+          partyPlayers = (partyPlayers || []).filter(x => (x.playerId || x.id) !== data.playerId);
+          partyReadyMap.delete(data.playerId);
+          peerMicState.delete(data.playerId);
+          try {
+            const ONL = window.__TS_ONLINE;
+            if (ONL && Array.isArray(ONL.players)) {
+              ONL.players = ONL.players.filter(x => (x.id || x.playerId) !== data.playerId);
+              if (ONL.players.length <= 1) ONL.active = false;
+            }
+          } catch (_) {}
+          applyPartyRoleUI();
+          renderParty();
+          syncVoicePeers();
+          renderPeerMicBadges();
+          syncLobby3D();
+          showToast('🚪 غادر ' + (data.name || 'صديقك') + ' الفريق');
           return;
         }
         if (data.type === 'profile_data' && data.playerId) {
@@ -47125,6 +47152,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
           if (data.roomMode && !computeIsLeader()) window.__tsMode = data.roomMode;
           if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
+          applyPartyRoleUI();
           renderParty();
           if (Array.isArray(data.players)) {
             data.players.forEach(p => {
@@ -47336,10 +47364,19 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   if (leaveBtn) leaveBtn.addEventListener('click', () => {
     sendWS({ type: 'leave_party' });
     partyPlayers = [];
+    myPartyReady = false;
+    partyReadyMap.clear();
+    try {
+      const ONL = window.__TS_ONLINE;
+      if (ONL) { ONL.active = false; ONL.inMatch = false; ONL.players = []; ONL.matchId = null; ONL.joiningMatchId = null; ONL.joinedMatchId = null; }
+      if (typeof window.__TS_ONLINE_STOP_LOOPS === 'function') window.__TS_ONLINE_STOP_LOOPS();
+    } catch (_) {}
     closeAllVoicePeers();
+    applyPartyRoleUI();
     renderParty();
     updateVoiceUI();
     syncLobby3D();
+    try { if (typeof window.__TS_SYNC_LOBBY_SQUAD === 'function') window.__TS_SYNC_LOBBY_SQUAD([], MY_ID); } catch (_) {}
   });
   if ($('ts-lm-mic-part')) $('ts-lm-mic-part').addEventListener('click', (e) => { e.stopPropagation(); togglePartyMic(); });
   if ($('ts-lm-spk-part')) $('ts-lm-spk-part').addEventListener('click', (e) => {
