@@ -258,9 +258,13 @@ const server = http.createServer((req, res) => {
 });
 
 // ===== WebSocket Server =====
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ server, perMessageDeflate: false });
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
+  try {
+    if (req && req.socket && typeof req.socket.setNoDelay === 'function') req.socket.setNoDelay(true);
+    if (ws._socket && typeof ws._socket.setNoDelay === 'function') ws._socket.setNoDelay(true);
+  } catch (_) {}
   ws.isAlive = true;
   ws.playerId = '';
   ws.playerName = '';

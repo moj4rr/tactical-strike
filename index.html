@@ -41740,22 +41740,27 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
       function startLoops() {
         stopLoops();
+        let _lastStSig = '', _lastStAt = 0;
         ONL.syncTimer = setInterval(() => {
           const P = _getP();
           if (!ONL.active || !ONL.inMatch || !P) return;
-          sendNet({
-            type: 'state',
-            id: ONL.myId,
-            x: Math.round(P.x * 100) / 100,
-            y: Math.round((P.y || 0) * 100) / 100,
-            z: Math.round(P.z * 100) / 100,
-            yaw: Math.round((P.yaw || 0) * 1000) / 1000,
-            pit: Math.round((P.pit || 0) * 1000) / 1000,
-            hp: Math.round(P.hp || 0),
-            alive: !!P.alive,
-            wp: P.wp || 'smg'
-          });
-        }, 55); // ~18Hz smooth lightweight state updates
+          // Prevent bufferbloat: skip non-critical movement state if socket send buffer is backed up
+          if (ONL.mode === 'ws' && ONL.ws && ONL.ws.bufferedAmount > 4096) return;
+          const _x = Math.round(P.x * 100) / 100;
+          const _y = Math.round((P.y || 0) * 100) / 100;
+          const _z = Math.round(P.z * 100) / 100;
+          const _yaw = Math.round((P.yaw || 0) * 1000) / 1000;
+          const _pit = Math.round((P.pit || 0) * 1000) / 1000;
+          const _hp = Math.round(P.hp || 0);
+          const _alive = !!P.alive;
+          const _wp = P.wp || 'smg';
+          const _sig = _x + '|' + _y + '|' + _z + '|' + _yaw + '|' + _pit + '|' + _hp + '|' + _alive + '|' + _wp;
+          const _now = performance.now();
+          if (_sig === _lastStSig && (_now - _lastStAt) < 450) return;
+          _lastStSig = _sig;
+          _lastStAt = _now;
+          sendNet({ type: 'state', id: ONL.myId, x: _x, y: _y, z: _z, yaw: _yaw, pit: _pit, hp: _hp, alive: _alive, wp: _wp });
+        }, 50); // Low-latency delta-compressed ~20Hz updates with bufferbloat guard
 
         ONL.pingTimer = setInterval(() => {
           if (!ONL.active) return;
