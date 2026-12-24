@@ -630,7 +630,7 @@ wss.on('connection', (ws, req) => {
       if (!targetId) return;
       store.profiles = store.profiles || {};
       const prof = store.profiles[targetId] || {};
-      const isOnline = isPlayerOnline(targetId);
+      const isOnline = isOnline(targetId);
       sendToPlayer(pid, {
         type: 'profile_data',
         playerId: targetId,

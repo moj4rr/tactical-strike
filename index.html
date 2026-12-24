@@ -37032,6 +37032,38 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       function renderCharCustomizer() {
         const box = $('chs');
         if (!box) return;
+          const _PIRATE_LOCK_MAP = window.__TS_PIRATE_LOCK_MAP || (window.__TS_PIRATE_LOCK_MAP = {
+            // Hairs
+            male_cloud_flame_white:    { outfitId: 'male_luffy_gear5_outfit',   label: 'لوفي جير 5' },
+            male_zoro_green_spikes:    { outfitId: 'male_zoro_wano_outfit',     label: 'زورو' },
+            male_tanjiro_burgundy_hair:{ outfitId: 'male_tanjiro_slayer_outfit',label: 'تانجيرو' },
+            male_spiky_white_star:     { outfitId: 'male_gojo_jujutsu_outfit',  label: 'غوجو' },
+            male_toji_black_hair:      { outfitId: 'male_toji_zenin_outfit',    label: 'توجي' },
+            male_golden_layered_spikes:{ outfitId: 'male_thorfinn_viking_outfit',label: 'ثورفين' },
+            male_levi_undercut_hair:   { outfitId: 'male_levi_ackerman_outfit', label: 'ليفاي' },
+            female_makima_braid_hair:  { outfitId: 'female_makima_outfit',      label: 'ماكيما' },
+            // Faces
+            male_gear5_luffy_face:     { outfitId: 'male_luffy_gear5_outfit',   label: 'لوفي جير 5' },
+            male_zoro_scar_face:       { outfitId: 'male_zoro_wano_outfit',     label: 'زورو' },
+            male_tanjiro_mark_face:    { outfitId: 'male_tanjiro_slayer_outfit',label: 'تانجيرو' },
+            male_gojo_six_eyes:        { outfitId: 'male_gojo_jujutsu_outfit',  label: 'غوجو' },
+            male_menacing_scar_grin:   { outfitId: 'male_toji_zenin_outfit',    label: 'توجي' },
+            male_thorfinn_grit:        { outfitId: 'male_thorfinn_viking_outfit',label: 'ثورفين' },
+            male_levi_serious_face:    { outfitId: 'male_levi_ackerman_outfit', label: 'ليفاي' },
+            female_makima_eyes_face:   { outfitId: 'female_makima_outfit',      label: 'ماكيما' }
+          });
+          const _isPiratePartLocked = (id) => {
+            const req = _PIRATE_LOCK_MAP[id];
+            if (!req) return null;
+            let _bp = null;
+            try { _bp = (window.__TS_CORE && typeof window.__TS_CORE.getBP === 'function') ? window.__TS_CORE.getBP() : (typeof bp === 'object' ? bp : null); } catch (_) {}
+            const ownedV = (_bp && Array.isArray(_bp.ownedV)) ? _bp.ownedV : [];
+            const ownedH = (_bp && Array.isArray(_bp.ownedHairs)) ? _bp.ownedHairs : [];
+            const ownedF = (_bp && Array.isArray(_bp.ownedFaces)) ? _bp.ownedFaces : [];
+            if (ownedV.includes(req.outfitId) || ownedH.includes(id) || ownedF.includes(id)) return null;
+            return req;
+          };
+
         const spec = getActiveCharSpec();
         const prevBoxScroll = box.scrollTop;
         const _prevContent = box.querySelector('.cc-content');
@@ -37253,35 +37285,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             emptyNote.textContent = 'لا توجد ملامح متاحة لهذا القسم حالياً.';
             faceGrid.appendChild(emptyNote);
           }
-          const _PIRATE_LOCK_MAP = window.__TS_PIRATE_LOCK_MAP || (window.__TS_PIRATE_LOCK_MAP = {
-            // Hairs
-            male_cloud_flame_white:    { outfitId: 'male_luffy_gear5_outfit',   label: 'لوفي جير 5' },
-            male_zoro_green_spikes:    { outfitId: 'male_zoro_wano_outfit',     label: 'زورو' },
-            male_tanjiro_burgundy_hair:{ outfitId: 'male_tanjiro_slayer_outfit',label: 'تانجيرو' },
-            male_spiky_white_star:     { outfitId: 'male_gojo_jujutsu_outfit',  label: 'غوجو' },
-            male_toji_black_hair:      { outfitId: 'male_toji_zenin_outfit',    label: 'توجي' },
-            male_golden_layered_spikes:{ outfitId: 'male_thorfinn_viking_outfit',label: 'ثورفين' },
-            male_levi_undercut_hair:   { outfitId: 'male_levi_ackerman_outfit', label: 'ليفاي' },
-            female_makima_braid_hair:  { outfitId: 'female_makima_outfit',      label: 'ماكيما' },
-            // Faces
-            male_gear5_luffy_face:     { outfitId: 'male_luffy_gear5_outfit',   label: 'لوفي جير 5' },
-            male_zoro_scar_face:       { outfitId: 'male_zoro_wano_outfit',     label: 'زورو' },
-            male_tanjiro_mark_face:    { outfitId: 'male_tanjiro_slayer_outfit',label: 'تانجيرو' },
-            male_gojo_six_eyes:        { outfitId: 'male_gojo_jujutsu_outfit',  label: 'غوجو' },
-            male_menacing_scar_grin:   { outfitId: 'male_toji_zenin_outfit',    label: 'توجي' },
-            male_thorfinn_grit:        { outfitId: 'male_thorfinn_viking_outfit',label: 'ثورفين' },
-            male_levi_serious_face:    { outfitId: 'male_levi_ackerman_outfit', label: 'ليفاي' },
-            female_makima_eyes_face:   { outfitId: 'female_makima_outfit',      label: 'ماكيما' }
-          });
-          const _isPiratePartLocked = (id) => {
-            const req = _PIRATE_LOCK_MAP[id];
-            if (!req) return null;
-            const ownedV = (typeof bp === 'object' && bp && Array.isArray(bp.ownedV)) ? bp.ownedV : [];
-            const ownedH = (typeof bp === 'object' && bp && Array.isArray(bp.ownedHairs)) ? bp.ownedHairs : [];
-            const ownedF = (typeof bp === 'object' && bp && Array.isArray(bp.ownedFaces)) ? bp.ownedFaces : [];
-            if (ownedV.includes(req.outfitId) || ownedH.includes(id) || ownedF.includes(id)) return null;
-            return req;
-          };
           filteredFaces.forEach(item => {
             const _lockReqF = _isPiratePartLocked(item.id);
             const isOn = curFaceId === item.id;
