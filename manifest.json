@@ -1,20 +1,20 @@
 {
   "id": "./",
   "name": "Tactical Strike",
-  "short_name": "TacticalStrike",
-  "description": "Mobile 3D Tactical Shooter & Battle Royale with online squad battles and friends system.",
-  "start_url": "./index.html",
+  "short_name": "Tactical Strike",
+  "description": "لعبة تصويب ثلاثية الأبعاد جماعية وفردية - Tactical Strike",
+  "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "landscape",
-  "background_color": "#060a12",
-  "theme_color": "#060a12",
+  "background_color": "#0b0e14",
+  "theme_color": "#0b0e14",
   "lang": "ar",
   "dir": "rtl",
-  "categories": [
-    "games",
-    "action"
-  ],
   "icons": [
     {
       "src": "./icon-192.png",
