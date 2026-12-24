@@ -632,7 +632,7 @@ wss.on('connection', (ws, req) => {
     // 7. Party Leader Settings (map & mode sync — leader only)
     if (msg.type === 'party_settings') {
       const room = findRoomOfPlayer(pid);
-      if (!room || room.hostId !== pid) return;
+      if (!room || room.hostId !== pid || room.inMatch) return;
       if (msg.map) room.map = String(msg.map).slice(0, 32);
       if (msg.mode) {
         room.mode = String(msg.mode).slice(0, 32);
@@ -873,7 +873,7 @@ wss.on('connection', (ws, req) => {
 
     if (msg.type === 'switch_team') {
       const room = findRoomOfPlayer(pid);
-      if (!room) return;
+      if (!room || room.inMatch) return;
       const targetId = (msg.targetId && room.hostId === pid) ? cleanId(msg.targetId) : pid;
       const p = room.players.get(targetId);
       if (p) {
@@ -938,6 +938,7 @@ wss.on('connection', (ws, req) => {
         p.joinedMatchId = null;
       }
       const matchPlayers = Array.from(room.players.values()).map((p) => serializeRoomPlayer(room, p));
+      room._seenHitIds = new Map();
       room.inMatch = true;
       room.activeMatch = {
         matchId,
@@ -965,7 +966,7 @@ wss.on('connection', (ws, req) => {
       }
 
       // Server-side auto-retry if a teammate didn't confirm match_joined within 2.5s or 6s
-      [8000, 14000].forEach((delayMs) => {
+      [2500, 6000].forEach((delayMs) => {
         setTimeout(() => {
           const curRoom = rooms.get(room.code);
           if (!curRoom || !curRoom.inMatch || !curRoom.activeMatch || curRoom.activeMatch.matchId !== matchId) return;
@@ -1023,6 +1024,7 @@ wss.on('connection', (ws, req) => {
       if (room.hostId === pid || !anyStillIn) {
         room.inMatch = false;
         room.activeMatch = null;
+        room._seenHitIds = new Map();
         for (const m of room.players.values()) {
           m.inMatch = false;
           m.joinedMatchId = null;
@@ -1081,12 +1083,7 @@ wss.on('connection', (ws, req) => {
       if (set.size === 0) {
         clientsById.delete(pid);
         notifyFriendsPresence(pid);
-        // In active Room mode match: if no opponent remains online, trigger instant forfeit win after 2s!
-        const _curRoom = findRoomOfPlayer(pid);
-        if (_curRoom && _curRoom.mode === 'room' && _curRoom.activeMatch) {
-          setTimeout(() => { if (!isOnline(pid)) checkRoomForfeit(_curRoom); }, 2000);
-        }
-        // 20-second grace window so mobile Wi-Fi/4G blips don't kick players from the party/match
+        // 20-second grace window so mobile Wi-Fi/4G blips don't falsely forfeit or kick players
         cancelDisconnectTimer(pid);
         const timer = setTimeout(() => {
           disconnectTimers.delete(pid);

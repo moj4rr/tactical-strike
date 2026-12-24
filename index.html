@@ -34200,10 +34200,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         // Victim-authoritative PvP: ALL players (leader & guests alike) are 100% equal.
         // Only the victim's own device validates spawn-safe/invuln, takes damage, dies, and broadcasts the authoritative 'kill'.
         if (!fromNet && victim && victim.isRemote && window.__TS_ONLINE && window.__TS_ONLINE.active) {
-          if (by && (by.human || window.__TS_ONLINE.isHost) && typeof window.__TS_ONLINE_NOTIFY_HIT === 'function') {
+          const _canHitRemote = _isRoomDmg ? (by && by.human) : (by && (by.human || window.__TS_ONLINE.isHost));
+          if (_canHitRemote && typeof window.__TS_ONLINE_NOTIFY_HIT === 'function') {
             window.__TS_ONLINE_NOTIFY_HIT(victim, Math.max(0, Math.min(200, Math.round(amount || 0))), by, hd);
           }
-          if (by === P && amount > 0 && typeof window.__tsTriggerHitmarker === 'function') {
+          if (by === P && amount > 0 && victim.inv <= 0 && !_inOwnSpawnSafe(victim) && typeof window.__tsTriggerHitmarker === 'function') {
             try { window.__tsTriggerHitmarker(!!hd, false); } catch (_) {}
           }
           return;
@@ -34988,7 +34989,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const u = b.g.userData;
         let key = G.sniper ? 'sniper' : G.gun ? GUN_LADDER[Math.min(b.gl || 0, GUN_LADDER.length - 1)] : ((b && b.botWp) ? b.botWp : 'smg');
         // Bots can equip their assigned weapon including sniper
-        const pick = u.botGuns[key] ? key : 'smg';
+        const _bk = (typeof wpBase === 'function') ? wpBase(key) : key;
+        const pick = u.botGuns[key] ? key : (u.botGuns[_bk] ? _bk : 'smg');
         Object.keys(u.botGuns).forEach(k => { u.botGuns[k].visible = k === pick; });
         u.botRifle = u.botGuns[pick];
       }
@@ -36750,8 +36752,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         };
         const _isEn = _getEn();
         const _modeLbl = _isEn
-          ? (window.__tsMode === 'gun' ? 'Gun Game' : window.__tsMode === 'sniper' ? 'Sniper Only' : window.__tsMode === 'koth' ? 'King of the Hill' : window.__tsMode === 'ffa' ? 'Free For All' : '4v4 Match')
-          : (window.__tsMode === 'gun' ? 'السلاح المتدرج' : window.__tsMode === 'sniper' ? 'قنص فقط' : window.__tsMode === 'koth' ? 'السيطرة على النقطة' : window.__tsMode === 'ffa' ? 'كل لاعب لنفسه' : 'مباراة 4 ضد 4');
+          ? (window.__tsMode === 'room' ? 'Room (PvP)' : window.__tsMode === 'gun' ? 'Gun Game' : window.__tsMode === 'sniper' ? 'Sniper Only' : window.__tsMode === 'koth' ? 'King of the Hill' : window.__tsMode === 'ffa' ? 'Free For All' : '4v4 Match')
+          : (window.__tsMode === 'room' ? 'مباراة روم (لاعب ضد لاعب)' : window.__tsMode === 'gun' ? 'السلاح المتدرج' : window.__tsMode === 'sniper' ? 'قنص فقط' : window.__tsMode === 'koth' ? 'السيطرة على النقطة' : window.__tsMode === 'ffa' ? 'كل لاعب لنفسه' : 'مباراة 4 ضد 4');
         const _launch = () => {
           try {
             startMatch();
@@ -36782,7 +36784,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const _nowL = Date.now();
           const _bCls = document.body.classList;
           const _alreadyInMatch = !_bCls.contains('lb') && (_bCls.contains('ts-match-focus') || _bCls.contains('in-match'));
-          if (_alreadyInMatch || window.__TS_LOADER_RUNNING || (window.__TS_LAST_PARTY_LAUNCH_AT && (_nowL - window.__TS_LAST_PARTY_LAUNCH_AT) < 20000)) {
+          const _sameRecentLaunch = !!(window.__TS_LAST_PARTY_LAUNCH_AT && (_nowL - window.__TS_LAST_PARTY_LAUNCH_AT) < 4000);
+          if (_alreadyInMatch || window.__TS_LOADER_RUNNING || _sameRecentLaunch) {
             return; // NEVER show a second loading screen once entering/inside a match!
           }
           const _matchId = (meta && meta.matchId) ? String(meta.matchId) : null;
@@ -41541,29 +41544,17 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             const _sm = (P.stance === 'prone') ? 0.38 : (P.stance === 'crouch' ? 0.68 : 1.0);
             if (_sm < 1) { P.vx *= (1 - (1 - _sm) * Math.min(1, dt * 8)); P.vz *= (1 - (1 - _sm) * Math.min(1, dt * 8)); }
           }
-          // Smart bots dynamically use stand / crouch / slide / prone stances!
+          // Keep all living remote players and bots at full upright proportions (never squash scale.y or randomly sink/tilt!)
           if (typeof pl !== 'undefined' && Array.isArray(pl)) {
             for (let _bi = 0; _bi < pl.length; _bi++) {
               const _b = pl[_bi];
               if (!_b || _b.human || !_b.g) continue;
-              if (!_b.alive || _b.brAirborne) {
-                if (!_b.brAirborne) { _b.g.rotation.x = 0; _b.g.scale.y = 1; }
-                continue;
-              }
-              if (!_b._stTimer || t > _b._stTimer) {
-                _b._stTimer = t + 2200 + Math.random() * 2800;
-                const _roll = Math.random();
-                _b._bStance = _roll < 0.50 ? 'stand' : (_roll < 0.72 ? 'crouch' : (_roll < 0.88 ? 'slide' : 'prone'));
-              }
-              const _bs = _b._bStance || 'stand';
-              const _tyScale = _bs === 'crouch' ? 0.72 : (_bs === 'slide' ? 0.86 : 1.0);
-              const _tRotX = _bs === 'prone' ? 1.25 : (_bs === 'slide' ? -0.35 : 0);
-              const _tPosY = _bs === 'prone' ? 0.32 : (_bs === 'slide' ? -0.18 : 0);
-              const _bLerp = 1 - Math.exp(-9 * dt);
-              _b.g.scale.y += (_tyScale - _b.g.scale.y) * _bLerp;
-              _b.g.rotation.x += (_tRotX - _b.g.rotation.x) * _bLerp;
-              if (!_b.brAirborne && Math.abs(_b.y || 0) < 0.05) {
-                _b.g.position.y += (_tPosY - _b.g.position.y) * _bLerp;
+              if (_b.alive && !_b.brAirborne) {
+                if (_b.g.scale.y !== 1) _b.g.scale.y = 1;
+                if (!_b.isRemote) {
+                  _b.g.rotation.x = 0;
+                  if (Math.abs(_b.y || 0) < 0.05 && _b.g.position.y < 0) _b.g.position.y = 0;
+                }
               }
             }
           }
@@ -42376,8 +42367,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             const _c = window.__TS_CORE;
             const _G = (_c && typeof _c.getGame === 'function') ? _c.getGame() : null;
             if (_G && _G.sc) {
-              if (typeof msg.scB === 'number') _G.sc.b = msg.scB;
-              if (typeof msg.scR === 'number') _G.sc.r = msg.scR;
+              if (window.__tsMode === 'room') {
+                if (typeof msg.scB === 'number') _G.sc.b = Math.max(_G.sc.b || 0, msg.scB);
+                if (typeof msg.scR === 'number') _G.sc.r = Math.max(_G.sc.r || 0, msg.scR);
+              } else {
+                if (typeof msg.scB === 'number') _G.sc.b = msg.scB;
+                if (typeof msg.scR === 'number') _G.sc.r = msg.scR;
+              }
               if (typeof msg.t === 'number' && Math.abs((_G.t || 0) - msg.t) > 1.5) _G.t = msg.t;
               if (msg.phase === 'play' && _G.phase === 'cd') {
                 _G.phase = 'play';
@@ -42457,9 +42453,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const _kSig = (ONL.matchId || '') + '|' + (msg.victimId || '') + '|' + (msg.killerId || '');
           const _kLast = ONL._seenKills.get(_kSig) || 0;
           const _isDupKill = (_kNow - _kLast) < 2500;
+          const _isTeamKill = !!(_G && _G.mode !== 'ffa' && msg.victimTeam && msg.killerTeam === msg.victimTeam);
           if (!_isDupKill) {
             ONL._seenKills.set(_kSig, _kNow);
-            if (_G && _G.sc && msg.killerTeam && msg.victimId !== ONL.myId) {
+            if (ONL._seenKills.size > 300) {
+              for (const [kk, kt] of ONL._seenKills) {
+                if (_kNow - kt > 15000) ONL._seenKills.delete(kk);
+              }
+            }
+            if (_G && _G.phase !== 'over' && _G.sc && msg.killerTeam && msg.victimId !== ONL.myId && !_isTeamKill) {
               if (typeof _G.sc[msg.killerTeam] === 'number') _G.sc[msg.killerTeam]++;
               if (_core && typeof _core.callScore === 'function') _core.callScore();
               const _winLim = (window.__tsMode === 'room') ? 20 : (_G.sniper ? 25 : 40);
@@ -42732,7 +42734,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const P = _getP();
           if (!ONL.active || !ONL.inMatch || !P) return;
           // Prevent bufferbloat: skip non-critical movement state if socket send buffer is backed up
-          if (ONL.mode === 'ws' && ONL.ws && ONL.ws.bufferedAmount > 4096) return;
+          if (ONL.mode === 'ws' && ONL.ws && ONL.ws.bufferedAmount > 32768) return;
           const _x = Math.round(P.x * 100) / 100;
           const _y = Math.round((P.y || 0) * 100) / 100;
           const _z = Math.round(P.z * 100) / 100;
@@ -43384,7 +43386,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
                 ONL.roomCode = data.roomCode || data.code || ONL.roomCode;
                 ONL.players = Array.isArray(data.players) ? data.players : [];
                 ONL.isHost = !!(data.hostId && data.hostId === ONL.myId);
-                ONL.roomMode = data.roomMode || ONL.roomMode;
+                ONL.roomMode = data.roomMode || data.mode || ONL.roomMode;
                 ONL.active = true;
                 try { renderRoom(); } catch (_) {}
                 try { if (typeof window.__TS_SYNC_LOBBY_SQUAD === 'function') window.__TS_SYNC_LOBBY_SQUAD(ONL.players, ONL.myId); } catch (_) {}
@@ -43431,7 +43433,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (h) h.team = 'b';
           if (other) other.team = 'r';
         }
-        if (ONL.isHost && ONL.roomCode) p2pBroadcast(p2pSnapshot());
+        if (ONL.isHost && ONL.roomCode) { if (ONL.mode === 'ws') sendNet({ type: 'party_settings', mode: m }); else p2pBroadcast(p2pSnapshot()); }
         renderRoom();
         try { if (typeof window.__TS_SYNC_LOBBY_SQUAD === 'function') window.__TS_SYNC_LOBBY_SQUAD(ONL.players, ONL.myId); } catch (_) {}
       };
@@ -43493,7 +43495,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (!ROOM_MODES[m]) return;
           if (ONL.roomCode && !ONL.isHost) return;
           ONL.roomMode = m;
-          if (ONL.isHost && ONL.roomCode) p2pBroadcast(p2pSnapshot());
+          if (ONL.isHost && ONL.roomCode) { if (ONL.mode === 'ws') sendNet({ type: 'party_settings', mode: m }); else p2pBroadcast(p2pSnapshot()); }
           renderRoom();
         };
       });
@@ -47591,19 +47593,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           renderPeerMicBadges();
           syncLobby3D();
           showToast('🚪 غادر ' + (data.name || 'صديقك') + ' الفريق');
-          try {
-            const _core = window.__TS_CORE;
-            const _G = (_core && typeof _core.getGame === 'function') ? _core.getGame() : null;
-            const _P = (_core && typeof _core.getPlayer === 'function') ? _core.getPlayer() : null;
-            if (window.__tsMode === 'room' && _G && _G.on && _G.phase !== 'over' && _P && _P.team) {
-              const _myT = _P.team;
-              const _remOpp = (partyPlayers || []).filter(x => (x.playerId || x.id) !== MY_ID && x.team && x.team !== _myT).length;
-              if (_remOpp === 0 && typeof _core.callEnd === 'function') {
-                showToast('🏆 انسحب الفريق المنافس — فوز لفريقك!');
-                _core.callEnd(_myT);
-              }
-            }
-          } catch (_) {}
+          // Forfeit is decided authoritatively by the server (room_forfeit) after the 20s reconnect grace window.
           return;
         }
         if (data.type === 'profile_data' && data.playerId) {
@@ -47677,7 +47667,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (data.map && typeof window.__tsSetSelectedMap === 'function' && !computeIsLeader()) {
             window.__tsSetSelectedMap(data.map);
           }
-          if (data.roomMode && !computeIsLeader()) window.__tsMode = data.roomMode;
+          const _srvRm = data.roomMode || data.mode;
+          if (_srvRm && !computeIsLeader()) window.__tsMode = _srvRm;
           if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
           applyPartyRoleUI();
           renderParty();
@@ -47708,8 +47699,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (Array.isArray(data.players)) partyPlayers = data.players;
           const _srvMatchId = data.matchId ? String(data.matchId) : null;
           const _alreadyIn = !document.body.classList.contains('lb') && (document.body.classList.contains('ts-match-focus') || document.body.classList.contains('in-match'));
-          if (_alreadyIn || window.__TS_LOADER_RUNNING || (window.__TS_LAST_PARTY_LAUNCH_AT && (Date.now() - window.__TS_LAST_PARTY_LAUNCH_AT) < 20000)) {
+          const _onlPrev = window.__TS_ONLINE;
+          const _isNewMatch = !!(_srvMatchId && (!_onlPrev || _onlPrev.matchId !== _srvMatchId) && document.body.classList.contains('lb'));
+          if (_alreadyIn || window.__TS_LOADER_RUNNING || (!_isNewMatch && window.__TS_LAST_PARTY_LAUNCH_AT && (Date.now() - window.__TS_LAST_PARTY_LAUNCH_AT) < 4000)) {
             return; // Ignore duplicate start_match retries while loading or already playing!
+          }
+          if (_onlPrev) {
+            if (_onlPrev._seenHits && typeof _onlPrev._seenHits.clear === 'function') _onlPrev._seenHits.clear();
+            if (_onlPrev._seenKills && typeof _onlPrev._seenKills.clear === 'function') _onlPrev._seenKills.clear();
           }
           try {
             const ONL = window.__TS_ONLINE;
