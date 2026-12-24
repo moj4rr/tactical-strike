@@ -1026,6 +1026,7 @@ wss.on('connection', (ws, req) => {
         room.inMatch = false;
         room.activeMatch = null;
         room._seenHitIds = new Map();
+        room._seenKillSigs = new Map();
         for (const m of room.players.values()) {
           m.inMatch = false;
           m.joinedMatchId = null;
@@ -1064,14 +1065,45 @@ wss.on('connection', (ws, req) => {
           const isDmr = (wp === 'dmr');
           const isShotgun = wp.includes('shotgun');
           const cap = isSniper ? (msg.hd ? 110 : 70) : isDmr ? (msg.hd ? 65 : 40) : isShotgun ? (msg.hd ? 18 : 12) : (msg.hd ? 42 : 26);
-          amt = Math.min(cap, Math.round(amt));
+          amt = (isSniper && msg.hd) ? 110 : Math.min(cap, Math.round(amt));
         } else {
           amt = Math.min(200, Math.round(amt));
         }
         msg.amount = amt;
       }
+      if (msg.type === 'kill') {
+        if (room.activeMatch) {
+          if (!room.activeMatch.sc) room.activeMatch.sc = { b: 0, r: 0 };
+          if (!room._seenKillSigs) room._seenKillSigs = new Map();
+          const kNow = Date.now();
+          const kTeam = msg.killerTeam === 'r' ? 'r' : (msg.killerTeam === 'b' ? 'b' : null);
+          const vTeam = msg.victimTeam === 'r' ? 'r' : (msg.victimTeam === 'b' ? 'b' : null);
+          const kSig = String(msg.victimId || '') + '|' + String(msg.killerId || '');
+          const isTeamKill = !!(kTeam && vTeam && room.mode !== 'ffa' && kTeam === vTeam);
+          const isDup = room._seenKillSigs.has(kSig) && (kNow - room._seenKillSigs.get(kSig)) < 2000;
+          if (!isDup && !isTeamKill && kTeam && room.activeMatch.sc[kTeam] !== undefined) {
+            room._seenKillSigs.set(kSig, kNow);
+            if (room._seenKillSigs.size > 300) {
+              for (const [kk, kt] of room._seenKillSigs) {
+                if (kNow - kt > 15000) room._seenKillSigs.delete(kk);
+              }
+            }
+            room.activeMatch.sc[kTeam]++;
+          }
+          msg.scB = room.activeMatch.sc.b;
+          msg.scR = room.activeMatch.sc.r;
+        }
+      }
       const out = Object.assign({}, msg, { id: pid, fromId: pid, matchId: activeMid || msg.matchId || null });
       broadcastToRoom(room, out, pid);
+      if (msg.type === 'kill' && room.activeMatch && room.activeMatch.sc) {
+        broadcastToRoom(room, {
+          type: 'score_sync',
+          matchId: activeMid || msg.matchId || null,
+          scB: room.activeMatch.sc.b,
+          scR: room.activeMatch.sc.r
+        });
+      }
     }
   });
 
