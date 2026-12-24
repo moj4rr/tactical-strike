@@ -35950,8 +35950,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             newG.add(_cSh);
           }
           if (slotObj.g && S) {
-            newG.position.copy(slotObj.g.position);
-            newG.rotation.copy(slotObj.g.rotation);
+            newG.position.set(slotObj.g.position.x || 0, 0, slotObj.g.position.z || 0);
+            newG.rotation.order = 'YXZ';
+            newG.rotation.set(0, slotObj.g.rotation.y || 0, 0);
             newG.visible = slotObj.g.visible;
             try { S.remove(slotObj.g); if (typeof disposeTree === 'function') disposeTree(slotObj.g); } catch (_) {}
           }
@@ -36024,11 +36025,20 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               if (typeof _applyLobbyEmoteFace === 'function') _applyLobbyEmoteFace(ch, 'default');
             } catch (_) {}
           }
-          // Apply real-time stance (crouch / prone) & slide
-          const targetRx = sliding ? -0.58 : (stance === 'prone' ? -1.42 : (stance === 'crouch' ? 0.14 : 0));
-          const targetYOff = sliding ? -0.42 : (stance === 'prone' ? -0.32 : (stance === 'crouch' ? -0.34 : 0));
-          p._netRx = (typeof p._netRx === 'number' ? p._netRx : 0) + (targetRx - (typeof p._netRx === 'number' ? p._netRx : 0)) * 0.35;
-          p._netYOff = (typeof p._netYOff === 'number' ? p._netYOff : 0) + (targetYOff - (typeof p._netYOff === 'number' ? p._netYOff : 0)) * 0.35;
+          // Apply real-time stance (crouch / prone) & slide — always upright YXZ with zero sideways roll!
+          if (ch.rotation) {
+            ch.rotation.order = 'YXZ';
+            ch.rotation.z = 0;
+          }
+          const targetRx = sliding ? -0.58 : (stance === 'prone' ? -1.35 : (stance === 'crouch' ? 0.12 : 0));
+          const targetYOff = sliding ? -0.42 : (stance === 'prone' ? -0.32 : (stance === 'crouch' ? -0.32 : 0));
+          if (!sliding && stance === 'stand') {
+            p._netRx = 0;
+            p._netYOff = 0;
+          } else {
+            p._netRx = (typeof p._netRx === 'number' ? p._netRx : 0) + (targetRx - (typeof p._netRx === 'number' ? p._netRx : 0)) * 0.35;
+            p._netYOff = (typeof p._netYOff === 'number' ? p._netYOff : 0) + (targetYOff - (typeof p._netYOff === 'number' ? p._netYOff : 0)) * 0.35;
+          }
           ch.rotation.x = p._netRx;
           ch.position.y = (p._netY || 0) + p._netYOff;
           if (ch.userData && ch.userData.lg && ch.userData.lg.length >= 2) {
@@ -38922,8 +38932,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (typeof LS !== 'undefined' && LS) LS.visible = false;
           if (typeof S !== 'undefined' && S) S.visible = true;
         } catch (_) {}
-        setCareerPanel(false);
-        setMissionPanel(false);
+        try { setCareerPanel(false); } catch (_) {}
+        try { setMissionPanel(false); } catch (_) {}
         try { if (typeof setCharRoom === 'function') setCharRoom(false); } catch (_) {}
         try { if (typeof setVaultRoom === 'function') setVaultRoom(false); } catch (_) {}
         try { if (typeof setShopPanel === 'function') setShopPanel(false); } catch (_) {}
@@ -38935,18 +38945,18 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (typeof LS !== 'undefined' && LS) LS.visible = false;
         if (typeof S !== 'undefined' && S) S.visible = true;
         MS = null;
-        syncMatchmaking();
-        au();
+        try { syncMatchmaking(); } catch (_) {}
+        try { au(); } catch (_) {}
         if ($('tags')) $('tags').innerHTML = '';
         if ($('feed')) $('feed').innerHTML = '';
-        for (const f of deathSinkFx) { if (f.rift && S) S.remove(f.rift); }
-        deathSinkFx.length = 0;
-        clearWeaponDeathFx();
-        ksReset();
-        pl.forEach(p => { if (p.g && S) { S.remove(p.g); disposeTree(p.g); p.g = null; } });
+        try { for (const f of deathSinkFx) { if (f.rift && S) S.remove(f.rift); } deathSinkFx.length = 0; } catch (_) {}
+        try { clearWeaponDeathFx(); } catch (_) {}
+        try { ksReset(); } catch (_) {}
+        try { pl.forEach(p => { if (p.g && S) { S.remove(p.g); disposeTree(p.g); p.g = null; } }); } catch (_) {}
         pl.length = 0;
-
-        endKillcam(); clearDmgDir(); KCH.frames.length = 0; KCH.shots.length = 0; KCH.time = 0;
+        try { endKillcam(); } catch (_) {}
+        try { clearDmgDir(); } catch (_) {}
+        try { KCH.frames.length = 0; KCH.shots.length = 0; KCH.time = 0; } catch (_) {}
         G.gun = window.__tsMode === 'gun';
         G.sniper = window.__tsMode === 'sniper';
         G.koth = window.__tsMode === 'koth';
@@ -39647,7 +39657,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             $('tags').appendChild(d);
             p.tag = d;
           }
-          respawn(p);
+          try { respawn(p); } catch (e) { console.warn('[TS] respawn err:', e); }
         }
 
         G.spawnInit = false;
@@ -39660,6 +39670,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         G.startAt = performance.now();
         G.t = 5;
         G.on = true;
+        G.lobby = false;
+        if (typeof LS !== 'undefined' && LS) LS.visible = false;
+        if (typeof S !== 'undefined' && S) S.visible = true;
         if (G.zombies && S && hasThree && THREE) {
           try {
             S.background = new THREE.Color(0x040706);
@@ -40261,6 +40274,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
         document.body.classList.toggle('in-match', !!(G.on && !G.lobby && G.phase !== 'over'));
         if (G.lobby || !G.on || G.phase === 'over') { if (window.__kothClean) { try { window.__kothClean(); } catch (_) {} } const _kh = document.getElementById('ts-koth-hud'); if (_kh) _kh.remove(); }
+        if (G.lobby && document.body.classList.contains('ts-match-focus') && !document.body.classList.contains('lb')) {
+          G.lobby = false;
+          if (!G.on) G.on = true;
+          if (typeof LS !== 'undefined' && LS) LS.visible = false;
+          if (typeof S !== 'undefined' && S) S.visible = true;
+        }
         if (G.lobby) { lobbyTick(dt, t); return; }
 
         if (G.on && G.phase !== 'over' && !paused) {
@@ -42321,7 +42340,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
           if (p.g) {
             p.g.position.set(p.x, p._netY, p.z);
+            p.g.rotation.order = 'YXZ';
             p.g.rotation.y = p.yaw;
+            if (p.alive) p.g.rotation.z = 0;
             p.g.visible = !!p.alive;
             const _spd = Math.hypot(p.x - _oldX, p.z - _oldZ);
             if (!st.em && !st.sl && st.st !== 'prone' && _spd > 0.005 && p.g.userData && p.g.userData.lg && p.g.userData.lg.length >= 2) {
@@ -50640,8 +50661,29 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           pct: 62,
           msg: isEn ? 'Spawning players & weapons...' : 'جارٍ تجهيز اللاعبين والأسلحة...',
           run: () => {
-            if (typeof launchFn === 'function') launchFn();
+            let _launchErr = null;
+            if (typeof launchFn === 'function') {
+              try { launchFn(); } catch (e) { _launchErr = e; console.error('[TS] launchFn error:', e); }
+            }
+            if (_launchErr) {
+              try { if (typeof toast === 'function') toast('خطأ دخول المباراة: ' + ((_launchErr && _launchErr.message) || _launchErr)); } catch (_) {}
+              try {
+                document.body.classList.remove('ts-match-focus');
+                if (typeof window.__TS_SHOW_LOBBY === 'function') window.__TS_SHOW_LOBBY();
+              } catch (_) {}
+              return;
+            }
             try {
+              const _refs = (typeof window.__TS_GET_LOBBY_REFS === 'function') ? window.__TS_GET_LOBBY_REFS() : {};
+              if (_refs && _refs.G && _refs.G.lobby && window.__TS_CORE && typeof window.__TS_CORE.startMatch === 'function') {
+                window.__TS_CORE.startMatch();
+              }
+              if (_refs && _refs.G) {
+                _refs.G.lobby = false;
+                _refs.G.on = true;
+              }
+              if (_refs && _refs.LS) _refs.LS.visible = false;
+              if (_refs && _refs.S) _refs.S.visible = true;
               const _lbEl = document.getElementById('lobby'); if (_lbEl) _lbEl.style.display = 'none';
               document.body.classList.remove('lb', 'ts-friends-open');
               document.body.classList.add('ts-match-focus');
