@@ -7524,6 +7524,31 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         <div style="font-size:11px;color:#94a3b8;margin-top:5px;line-height:1.45;">اختر أقرب قارة لك للحصول على أفضل بنج (Ping).</div>
       </div>
 
+      <div class="set-sec" id="set-account-sec">
+        <div class="set-hdr">☁️ الحساب والحفظ السحابي</div>
+        <div id="ts-acc-guest-box">
+          <button id="ts-btn-google-login" type="button" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.28);background:#ffffff;color:#111827;font-weight:900;font-size:13px;cursor:pointer;">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+            <span>تسجيل الدخول بحساب Google</span>
+          </button>
+          <div id="ts-acc-guest-note" style="font-size:11px;color:#94a3b8;margin-top:6px;line-height:1.45;">لحفظ تقدمك وأسلحتك وعملاتك ومزامنتها تلقائياً بين الأجهزة.</div>
+        </div>
+        <div id="ts-acc-user-box" style="display:none;">
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.55);border:1px solid rgba(74,222,128,0.4);">
+            <img id="ts-acc-photo" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.25);background:#1e293b;" />
+            <div style="min-width:0;flex:1;">
+              <div id="ts-acc-name" style="font-size:13px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
+              <div id="ts-acc-email" style="font-size:11px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
+            </div>
+            <span id="ts-acc-badge" style="font-size:10px;font-weight:900;color:#4ade80;white-space:nowrap;">محفوظ ✓</span>
+          </div>
+          <div class="r2" style="margin-top:8px;">
+            <button id="ts-btn-cloud-sync" type="button">☁️ مزامنة الآن</button>
+            <button id="ts-btn-google-logout" type="button">🚪 تسجيل الخروج</button>
+          </div>
+        </div>
+      </div>
+
       <div class="set-sec">
         <div class="set-hdr">🛠️ تخصيص أزرار التحكم</div>
         <div class="r2">
@@ -36633,11 +36658,18 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
         };
         window.__TS_LAUNCH_PARTY_MATCH = (mapName, modeName, meta) => {
+          const _nowL = Date.now();
+          const _bCls = document.body.classList;
+          const _alreadyInMatch = !_bCls.contains('lb') && (_bCls.contains('ts-match-focus') || _bCls.contains('in-match'));
+          if (_alreadyInMatch || window.__TS_LOADER_RUNNING || (window.__TS_LAST_PARTY_LAUNCH_AT && (_nowL - window.__TS_LAST_PARTY_LAUNCH_AT) < 20000)) {
+            return; // NEVER show a second loading screen once entering/inside a match!
+          }
           const _matchId = (meta && meta.matchId) ? String(meta.matchId) : null;
           const _oPre = window.__TS_ONLINE;
-          if (_matchId && _oPre && (_oPre.joinedMatchId === _matchId || _oPre.joiningMatchId === _matchId) && !document.body.classList.contains('lb')) {
-            return; // already inside or entering this exact matchId
+          if (_matchId && _oPre && (_oPre.joinedMatchId === _matchId || _oPre.joiningMatchId === _matchId) && !_bCls.contains('lb')) {
+            return;
           }
+          window.__TS_LAST_PARTY_LAUNCH_AT = _nowL;
           if (_oPre && _matchId) {
             _oPre.matchId = _matchId;
             _oPre.joiningMatchId = _matchId;
@@ -38273,6 +38305,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             _o.joiningMatchId = null;
           }
           window.__tsAutoStartAttempted = false;
+          window.__TS_LAST_PARTY_LAUNCH_AT = 0;
         } catch (_) {}
         syncMatchmaking();
       }
@@ -47205,6 +47238,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           partyReadyMap.clear();
           if (Array.isArray(data.players)) partyPlayers = data.players;
           const _srvMatchId = data.matchId ? String(data.matchId) : null;
+          const _alreadyIn = !document.body.classList.contains('lb') && (document.body.classList.contains('ts-match-focus') || document.body.classList.contains('in-match'));
+          if (_alreadyIn || window.__TS_LOADER_RUNNING || (window.__TS_LAST_PARTY_LAUNCH_AT && (Date.now() - window.__TS_LAST_PARTY_LAUNCH_AT) < 20000)) {
+            return; // Ignore duplicate start_match retries while loading or already playing!
+          }
           try {
             const ONL = window.__TS_ONLINE;
             if (ONL) {
@@ -62720,7 +62757,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
   function applySavedMatchPos() {
     if (!inMatchNow()) {
-      el.classList.remove('ts-mic-custom-pos');
+      el.classList.remove('ts-mic-custom-pos', 'ts-mic-dragging');
+      el.style.left = '';
+      el.style.top = '';
+      el.style.right = '';
+      el.style.bottom = '';
       return;
     }
     el.classList.add('ts-mic-custom-pos');
@@ -62825,6 +62866,336 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   });
   obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', () => { if (inMatchNow()) applySavedMatchPos(); });
+})();
+</script>
+
+<style>
+  #ts-google-welcome {
+    position: fixed;
+    inset: 0;
+    z-index: 999985;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background-color: #060a12;
+    background-image:
+      linear-gradient(180deg, rgba(4, 8, 16, 0.30) 0%, rgba(4, 8, 16, 0.48) 55%, rgba(2, 6, 14, 0.88) 100%),
+      var(--ts-shared-bg-img);
+    background-position: center 22%;
+    background-size: cover;
+    background-repeat: no-repeat;
+    direction: rtl;
+  }
+  #ts-google-welcome.show { display: flex; }
+  .ts-gw-card {
+    width: 100%;
+    max-width: 360px;
+    background: linear-gradient(160deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.96));
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    border-radius: 18px;
+    padding: 20px 18px 16px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    color: #fff;
+  }
+  .ts-gw-card h3 { margin: 0 0 6px; font-size: 18px; font-weight: 900; color: #fde047; }
+  .ts-gw-card p { margin: 0 0 16px; font-size: 12.5px; color: #cbd5e1; line-height: 1.55; }
+  .ts-gw-google {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: none;
+    background: #ffffff;
+    color: #111827;
+    font-weight: 900;
+    font-size: 13.5px;
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .ts-gw-guest {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .ts-gw-note { margin-top: 10px; font-size: 10.5px; color: #94a3b8; }
+</style>
+
+<div id="ts-google-welcome" role="dialog" aria-modal="true" aria-label="حفظ الحساب">
+  <div class="ts-gw-card">
+    <h3>☁️ احفظ حسابك وتقدمك</h3>
+    <p>سجّل دخولك بـ Google لحفظ أسلحتك وعملاتك وإحصائياتك واستعادتها من أي جهاز — أو ادخل مباشرة كضيف.</p>
+    <button id="ts-gw-btn-google" class="ts-gw-google" type="button">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      <span>المتابعة بحساب Google</span>
+    </button>
+    <button id="ts-gw-btn-guest" class="ts-gw-guest" type="button">اللعب كضيف</button>
+    <div class="ts-gw-note">يمكنك ربط حسابك لاحقاً في أي وقت من الإعدادات ⚙️</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ضع إعدادات Firebase العامة هنا عند إنشائك مشروع Firebase (Authentication -> Google + Firestore Database):
+  window.__TS_FIREBASE_CONFIG = {
+    apiKey: "AIzaSyB7jF93KYlLzI8ZEJfOPdZXpz9hPHJ9wI0",
+    authDomain: "tactical-strike-4dcf8.firebaseapp.com",
+    projectId: "tactical-strike-4dcf8",
+    storageBucket: "tactical-strike-4dcf8.firebasestorage.app",
+    messagingSenderId: "506905517465",
+    appId: "1:506905517465:web:3919b9ef17247fe81c0708",
+    measurementId: "G-JGF8V9YWEB"
+  };
+  const GUEST_SKIP_KEY = 'ts_gw_guest_dismissed_v1';
+  const SYNC_KEYS = [
+    'ts9','ts_bp_v1','ts_btn_scale','ts_career_v1','ts_daily_missions_v1',
+    'ts_gear_v1','ts_gfx_quality','ts_haptics','ts_lang','ts_loadout_v1',
+    'ts_match_emotes_enabled','ts_mic_pos_match_v1','ts_name','ts_player_name',
+    'ts_profile_v1','ts_rand_map','ts_region','ts_region_v1','ts_res_mode'
+  ];
+
+  const guestBox = document.getElementById('ts-acc-guest-box');
+  const userBox = document.getElementById('ts-acc-user-box');
+  const guestNote = document.getElementById('ts-acc-guest-note');
+  const photoEl = document.getElementById('ts-acc-photo');
+  const nameEl = document.getElementById('ts-acc-name');
+  const emailEl = document.getElementById('ts-acc-email');
+  const badgeEl = document.getElementById('ts-acc-badge');
+  const welcomeEl = document.getElementById('ts-google-welcome');
+
+  let _fbAuth = null, _fbDb = null, _fbUser = null, _fbReady = false, _fbLoading = null, _saveTimer = null;
+
+  function notify(msg) {
+    try { if (typeof toast === 'function') toast(msg); } catch (_) {}
+  }
+
+  function hasConfig() {
+    const c = window.__TS_FIREBASE_CONFIG;
+    return !!(c && typeof c === 'object' && c.apiKey && c.projectId);
+  }
+
+  function collectLocalSnapshot() {
+    const data = {};
+    for (const k of SYNC_KEYS) {
+      try {
+        const v = localStorage.getItem(k);
+        if (v !== null) data[k] = v;
+      } catch (_) {}
+    }
+    return data;
+  }
+
+  function applyCloudSnapshot(data) {
+    if (!data || typeof data !== 'object') return 0;
+    let changed = 0;
+    for (const k of SYNC_KEYS) {
+      if (typeof data[k] === 'string') {
+        try {
+          if (localStorage.getItem(k) !== data[k]) {
+            localStorage.setItem(k, data[k]);
+            changed++;
+          }
+        } catch (_) {}
+      }
+    }
+    return changed;
+  }
+
+  function renderAuthUI(user) {
+    _fbUser = user || null;
+    if (user) {
+      if (guestBox) guestBox.style.display = 'none';
+      if (userBox) userBox.style.display = 'block';
+      if (photoEl) photoEl.src = user.photoURL || '';
+      if (nameEl) nameEl.textContent = user.displayName || 'لاعب Google';
+      if (emailEl) emailEl.textContent = user.email || '';
+      if (badgeEl) badgeEl.textContent = 'محفوظ ✓';
+      if (welcomeEl) welcomeEl.classList.remove('show');
+    } else {
+      if (guestBox) guestBox.style.display = 'block';
+      if (userBox) userBox.style.display = 'none';
+      if (guestNote) {
+        guestNote.textContent = hasConfig()
+          ? 'لحفظ تقدمك وأسلحتك وعملاتك ومزامنتها تلقائياً بين الأجهزة.'
+          : 'أضف إعدادات Firebase (__TS_FIREBASE_CONFIG) لتفعيل تسجيل الدخول والحفظ السحابي.';
+      }
+    }
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector('script[src="' + src + '"]')) return resolve();
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureFirebase() {
+    if (_fbReady) return true;
+    if (!hasConfig()) return false;
+    if (_fbLoading) return _fbLoading;
+    _fbLoading = (async () => {
+      try {
+        await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+        await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
+        await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
+        if (!window.firebase) return false;
+        if (!window.firebase.apps.length) window.firebase.initializeApp(window.__TS_FIREBASE_CONFIG);
+        _fbAuth = window.firebase.auth();
+        _fbDb = window.firebase.firestore();
+        _fbReady = true;
+        _fbAuth.onAuthStateChanged(async (user) => {
+          renderAuthUI(user);
+          if (user) {
+            await syncWithCloud(false);
+          }
+        });
+        return true;
+      } catch (e) {
+        console.warn('[TS Cloud] Firebase init error:', e);
+        return false;
+      } finally {
+        _fbLoading = null;
+      }
+    })();
+    return _fbLoading;
+  }
+
+  async function syncWithCloud(manual) {
+    if (!_fbReady || !_fbDb || !_fbUser) return;
+    try {
+      if (badgeEl) badgeEl.textContent = 'جارٍ المزامنة...';
+      const ref = _fbDb.collection('ts_saves').doc(_fbUser.uid);
+      const doc = await ref.get();
+      if (doc.exists && doc.data() && doc.data().save) {
+        const changed = applyCloudSnapshot(doc.data().save);
+        if (manual) notify(changed > 0 ? '☁️ تم استعادة ومزامنة بياناتك بنجاح' : '☁️ حسابك محدّث بالكامل ✓');
+        if (changed > 0 && !manual) {
+          notify('☁️ تم تحميل حفظك السحابي — أعد فتح الصفحة لتطبيق كل التغييرات');
+        }
+      } else {
+        await ref.set({
+          save: collectLocalSnapshot(),
+          displayName: _fbUser.displayName || '',
+          email: _fbUser.email || '',
+          updatedAt: Date.now()
+        }, { merge: true });
+        if (manual) notify('☁️ تم رفع وحفظ تقدمك المحلي على السحابة ✓');
+      }
+      if (badgeEl) badgeEl.textContent = 'محفوظ ✓';
+    } catch (e) {
+      if (badgeEl) badgeEl.textContent = 'تعذرت المزامنة';
+      if (manual) notify('⚠️ تعذرت المزامنة السحابية: ' + ((e && e.message) || e));
+    }
+  }
+
+  async function pushToCloudSoon() {
+    if (!_fbReady || !_fbDb || !_fbUser) return;
+    clearTimeout(_saveTimer);
+    _saveTimer = setTimeout(async () => {
+      try {
+        await _fbDb.collection('ts_saves').doc(_fbUser.uid).set({
+          save: collectLocalSnapshot(),
+          updatedAt: Date.now()
+        }, { merge: true });
+        if (badgeEl) badgeEl.textContent = 'محفوظ ✓';
+      } catch (_) {}
+    }, 1800);
+  }
+
+  async function signInGoogle() {
+    if (!hasConfig()) {
+      notify('⚠️ لتفعيل الدخول بـ Google أضف إعدادات مشروع Firebase (__TS_FIREBASE_CONFIG)');
+      return;
+    }
+    const ok = await ensureFirebase();
+    if (!ok || !_fbAuth) {
+      notify('⚠️ تعذّر تحميل خدمة Google — تحقق من الاتصال بالإنترنت');
+      return;
+    }
+    try {
+      const provider = new window.firebase.auth.GoogleAuthProvider();
+      try {
+        await _fbAuth.signInWithPopup(provider);
+      } catch (popErr) {
+        if (popErr && (popErr.code === 'auth/popup-blocked' || popErr.code === 'auth/operation-not-supported-in-this-environment')) {
+          await _fbAuth.signInWithRedirect(provider);
+        } else {
+          throw popErr;
+        }
+      }
+      try { localStorage.setItem(GUEST_SKIP_KEY, '1'); } catch (_) {}
+      if (welcomeEl) welcomeEl.classList.remove('show');
+    } catch (e) {
+      if (e && e.code !== 'auth/popup-closed-by-user') {
+        notify('⚠️ فشل تسجيل الدخول: ' + ((e && e.message) || e));
+      }
+    }
+  }
+
+  async function signOutGoogle() {
+    if (!_fbAuth) return;
+    try {
+      await _fbAuth.signOut();
+      notify('تم تسجيل الخروج (بياناتك المحلية ما زالت محفوظة)');
+    } catch (_) {}
+  }
+
+  // Bind buttons
+  const btnLogin = document.getElementById('ts-btn-google-login');
+  const btnSync = document.getElementById('ts-btn-cloud-sync');
+  const btnLogout = document.getElementById('ts-btn-google-logout');
+  const gwGoogle = document.getElementById('ts-gw-btn-google');
+  const gwGuest = document.getElementById('ts-gw-btn-guest');
+
+  if (btnLogin) btnLogin.addEventListener('click', signInGoogle);
+  if (gwGoogle) gwGoogle.addEventListener('click', signInGoogle);
+  if (btnSync) btnSync.addEventListener('click', () => syncWithCloud(true));
+  if (btnLogout) btnLogout.addEventListener('click', signOutGoogle);
+  if (gwGuest) gwGuest.addEventListener('click', () => {
+    try { localStorage.setItem(GUEST_SKIP_KEY, '1'); } catch (_) {}
+    if (welcomeEl) welcomeEl.classList.remove('show');
+  });
+
+  // Auto-push local save changes when signed in
+  window.addEventListener('beforeunload', () => { if (_fbUser) pushToCloudSoon(); });
+  const _origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(k, v) {
+    _origSetItem(k, v);
+    if (_fbUser && SYNC_KEYS.indexOf(k) !== -1) pushToCloudSoon();
+  };
+
+  window.__TS_CLOUD_SYNC_NOW = () => syncWithCloud(true);
+  renderAuthUI(null);
+  if (hasConfig()) ensureFirebase();
+
+  // Optional first-visit welcome overlay (Step 3): show BEFORE server/region picker (#ts-onboard)
+  function maybeShowWelcome() {
+    if (!welcomeEl || _fbUser) return;
+    let dismissed = false;
+    try { dismissed = localStorage.getItem(GUEST_SKIP_KEY) === '1'; } catch (_) {}
+    if (dismissed) return;
+    const b = document.body;
+    if (b && !b.classList.contains('ts-match-focus') && !b.classList.contains('in-match')) {
+      welcomeEl.classList.add('show');
+    }
+  }
+  maybeShowWelcome();
+  setTimeout(maybeShowWelcome, 350);
 })();
 </script>
 </body>
