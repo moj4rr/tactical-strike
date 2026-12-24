@@ -7130,6 +7130,21 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   /* Hide legacy top-right Friends pill button so there is NO duplicate trigger */
   #ts-fr-toggle { display: none !important; }
 </style>
+<style id="ts-fps-clean-css">
+#fps {
+  width: auto !important;
+  max-width: 90px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  padding: 2px 7px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  border-radius: 7px !important;
+  pointer-events: none !important;
+}
+</style>
 </head>
 <body class="lb">
 <script id="ts-prehide-lobby-js">
@@ -7982,51 +7997,54 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     } catch (_) {}
   }
 
+  let _inStateChange = false;
   function setPhase(nextPhase) {
-    if (!_VALID_PHASES.has(nextPhase) || nextPhase === _phase) return _phase;
-    _recordPhase(nextPhase);
-    if (nextPhase === 'MATCH_LOADING') {
-      if (window.__TS_SMART_ISOLATION && typeof window.__TS_SMART_ISOLATION.sync === 'function') {
-        try { window.__TS_SMART_ISOLATION.sync(true); } catch (_) {}
+    if (_inStateChange || !_VALID_PHASES.has(nextPhase) || nextPhase === _phase) return _phase;
+    _inStateChange = true;
+    try {
+      _recordPhase(nextPhase);
+      if (nextPhase === 'MATCH') {
+        _inStateChange = false;
+        return setMode('MATCH');
+      } else if (nextPhase === 'MATCH_EXIT') {
+        _matchLoops.forEach(entry => {
+          try { if (entry && typeof entry.stop === 'function') entry.stop(); } catch (_) {}
+        });
+        cleanupMatchResources();
+      } else if (nextPhase === 'RETURN_TO_LOBBY') {
+        _mode = 'LOBBY';
+      } else if (nextPhase === 'LOBBY') {
+        _inStateChange = false;
+        return setMode('LOBBY');
       }
-    } else if (nextPhase === 'MATCH') {
-      setMode('MATCH');
-    } else if (nextPhase === 'MATCH_EXIT') {
-      _matchLoops.forEach(entry => {
-        try { if (entry && typeof entry.stop === 'function') entry.stop(); } catch (_) {}
-      });
-      cleanupMatchResources();
-    } else if (nextPhase === 'RETURN_TO_LOBBY') {
-      _mode = 'LOBBY';
-      if (window.__TS_SMART_ISOLATION && typeof window.__TS_SMART_ISOLATION.sync === 'function') {
-        try { window.__TS_SMART_ISOLATION.sync(true); } catch (_) {}
-      }
-    } else if (nextPhase === 'LOBBY') {
-      setMode('LOBBY');
+    } finally {
+      _inStateChange = false;
     }
     return _phase;
   }
 
   function setMode(next) {
     const target = (next === 'MATCH') ? 'MATCH' : 'LOBBY';
-    if (target === _mode && _phase === target) return _mode;
-    _mode = target;
-    if (target === 'LOBBY') {
-      _recordPhase('LOBBY');
-      _matchLoops.forEach(entry => {
-        try { if (entry && typeof entry.stop === 'function') entry.stop(); } catch (_) {}
-      });
-      cleanupMatchResources();
-      _onEnterLobby.forEach(fn => { try { fn(); } catch (_) {} });
-    } else {
-      _recordPhase('MATCH');
-      _onEnterMatch.forEach(fn => { try { fn(); } catch (_) {} });
-      _matchLoops.forEach(entry => {
-        try { if (entry && typeof entry.start === 'function') entry.start(); } catch (_) {}
-      });
-    }
-    if (window.__TS_SMART_ISOLATION && typeof window.__TS_SMART_ISOLATION.sync === 'function') {
-      try { window.__TS_SMART_ISOLATION.sync(true); } catch (_) {}
+    if (_inStateChange || (target === _mode && _phase === target)) return _mode;
+    _inStateChange = true;
+    try {
+      _mode = target;
+      if (target === 'LOBBY') {
+        _recordPhase('LOBBY');
+        _matchLoops.forEach(entry => {
+          try { if (entry && typeof entry.stop === 'function') entry.stop(); } catch (_) {}
+        });
+        cleanupMatchResources();
+        _onEnterLobby.forEach(fn => { try { fn(); } catch (_) {} });
+      } else {
+        _recordPhase('MATCH');
+        _onEnterMatch.forEach(fn => { try { fn(); } catch (_) {} });
+        _matchLoops.forEach(entry => {
+          try { if (entry && typeof entry.start === 'function') entry.start(); } catch (_) {}
+        });
+      }
+    } finally {
+      _inStateChange = false;
     }
     return _mode;
   }
@@ -40282,11 +40300,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           window.__TS_PERF_STATS.target = _targetFps;
           const _fe = $('fps');
           if (_fe) {
-            if (cfg.fps) {
-              _fe.textContent = 'FPS ' + Math.round(_measuredFps) + ' (' + _avgDt.toFixed(1) + 'ms) · AVG ' + _avgFps + ' · MIN ' + _minFps + ' · MAX ' + _maxFps + ' · SPK ' + _fpsSpikes + ' · ' + Q_NAMES[cfg.q];
-            } else {
-              _fe.textContent = 'FPS ' + Math.round(_measuredFps) + ' (' + _avgDt.toFixed(1) + 'ms) · ' + Q_NAMES[cfg.q];
-            }
+            _fe.textContent = 'FPS ' + Math.round(_measuredFps);
             const _good = Math.min(55, _targetFps * 0.85);
             const _warn = Math.min(35, _targetFps * 0.55);
             _fe.style.color = _measuredFps >= (_targetFps >= 90 ? _targetFps * 0.85 : _good) ? '#4ade80' : (_measuredFps >= _warn ? '#facc15' : '#f87171');
@@ -41194,6 +41208,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
                   } catch (_) {}
                 }
                 if (P.g) {
+                  if (!P.g.parent && typeof S !== 'undefined' && S) S.add(P.g);
                   P.g.visible = true;
                   // Keep weapon mesh in player's hand synced with equipped weapon
                   const _wantWp = P.unarmed ? '' : (P.wp || 'smg');
@@ -41415,7 +41430,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
                   if (typeof gun !== 'undefined' && gun) gun.visible = false;
                   if (typeof fists !== 'undefined' && fists) fists.visible = false;
                 } else {
-                  if (typeof gun !== 'undefined' && gun && !P.unarmed) gun.visible = !scoped;
+                  if (typeof gun !== 'undefined' && gun && !P.unarmed) { gun.visible = !scoped; } else if (!P.unarmed && typeof window.__gearSync === 'function') { try { window.__gearSync(); } catch (_) {} }
                 }
               }
               slideTilt += ((P.sl > 0 ? 0.068 : 0) - slideTilt) * (1 - Math.exp(-11 * dt));
@@ -46081,7 +46096,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (document.hidden) return;
         const st = window.__TS_PERF_STATS;
         if (!st || !st.cur) return;
-        b.textContent = 'FPS ' + st.cur + ' (' + st.ft + 'ms)';
+        b.textContent = 'FPS ' + st.cur;
         b.style.color = st.cur >= 55 ? '#4ade80' : (st.cur >= 35 ? '#facc15' : '#f87171');
       }, 500);
     }
