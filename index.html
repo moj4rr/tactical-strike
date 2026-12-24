@@ -33580,8 +33580,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           $('sr').textContent = top;
           return;
         }
-        $('sb').textContent = G.sc.b;
-        $('sr').textContent = G.sc.r;
+        const _myTm = (typeof P !== 'undefined' && P && P.team === 'r') ? 'r' : 'b';
+        const _enTm = _myTm === 'b' ? 'r' : 'b';
+        $('sb').textContent = G.sc[_myTm] || 0;
+        $('sr').textContent = G.sc[_enTm] || 0;
       }
 
       function renderLiveScoreboard() {
@@ -33627,8 +33629,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       function end(winTeam) {
         if (G.phase === 'over') return;
         const ffa = G.mode === 'ffa', won = ffa ? winTeam === P : winTeam === P.team;
-        if (!ffa && window.__TS_ONLINE && window.__TS_ONLINE.active && window.__TS_ONLINE.isHost && typeof window.__TS_ONLINE_NOTIFY_MATCH_END === 'function') {
-          try { window.__TS_ONLINE_NOTIFY_MATCH_END(G.sc ? G.sc.b : 0, G.sc ? G.sc.r : 0, winTeam); } catch (_) {}
+        if (window.__TS_ONLINE && window.__TS_ONLINE.active && !window.__TS_RECEIVING_MATCH_END && typeof window.__TS_ONLINE_NOTIFY_MATCH_END === 'function') {
+          const _wId = ffa && winTeam ? (winTeam.human ? window.__TS_ONLINE.myId : (winTeam.remoteId || '')) : '';
+          try { window.__TS_ONLINE_NOTIFY_MATCH_END(G.sc ? G.sc.b : 0, G.sc ? G.sc.r : 0, ffa ? '' : winTeam, _wId); } catch (_) {}
         }
         if (won) {
           firing = false;
@@ -33697,7 +33700,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
              </div>`
           : `<div class="pm-hero ${heroCls}">
                <div><div class="pm-banner">${heroTxt}</div><div class="pm-sub">${modeTxt} · فاز ${safe(TN[winTeam])} · ⏱ ${duration}</div></div>
-               <div class="pm-scorebox"><span class="pm-sc-num b">${G.sc.b}</span><span class="pm-sc-sep">VS</span><span class="pm-sc-num r">${G.sc.r}</span></div>
+               <div class="pm-scorebox"><span class="pm-sc-num b">${G.sc[P.team]||0}</span><span class="pm-sc-sep">VS</span><span class="pm-sc-num r">${G.sc[P.team==='b'?'r':'b']||0}</span></div>
              </div>`;
         let tablesHtml = '';
         if (ffa) {
@@ -42453,7 +42456,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             if (typeof msg.scR === 'number') _GS.sc.r = msg.scR;
             if (_cS && typeof _cS.callScore === 'function') _cS.callScore();
             const _wLim = (window.__tsMode === 'room') ? 20 : (_GS.sniper ? 25 : 40);
-            if (!_GS.koth && _GS.phase !== 'over' && typeof _cS.callEnd === 'function') {
+            if (!_GS.koth && _GS.mode !== 'ffa' && _GS.phase !== 'over' && typeof _cS.callEnd === 'function') {
               if (_GS.sc.b >= _wLim) _cS.callEnd('b');
               else if (_GS.sc.r >= _wLim) _cS.callEnd('r');
             }
@@ -42461,29 +42464,43 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           return;
         }
         if (msg.type === 'match_sync') {
-          if (!ONL.isHost) {
-            const _c = window.__TS_CORE;
-            const _G = (_c && typeof _c.getGame === 'function') ? _c.getGame() : null;
-            if (_G && _G.sc) {
+          const _c = window.__TS_CORE;
+          const _G = (_c && typeof _c.getGame === 'function') ? _c.getGame() : null;
+          if (msg.phase === 'over' && _G && _G.phase !== 'over' && _c && typeof _c.callEnd === 'function') {
+            if (_G.sc) {
               if (typeof msg.scB === 'number') _G.sc.b = msg.scB;
               if (typeof msg.scR === 'number') _G.sc.r = msg.scR;
-              if (typeof msg.t === 'number' && Math.abs((_G.t || 0) - msg.t) > 1.5) _G.t = msg.t;
-              if (msg.phase === 'play' && _G.phase === 'cd') {
-                _G.phase = 'play';
-                _G.t = 0;
-                _G._lastCdSec = -1;
-                try { const _cdEl = document.getElementById('cd'); if (_cdEl) _cdEl.innerHTML = ''; } catch (_) {}
-                try { if (_c && typeof _c.hideSpawnWalls === 'function') _c.hideSpawnWalls(); } catch (_) {}
+              if (typeof _c.callScore === 'function') _c.callScore();
+            }
+            window.__TS_RECEIVING_MATCH_END = true;
+            try {
+              if (_G.mode === 'ffa') {
+                const _plE = (typeof _c.getPlayers === 'function') ? _c.getPlayers() : [];
+                const _wObj = msg.winnerId ? (_plE.find(x => x && (x.human ? (ONL.myId === msg.winnerId) : (x.remoteId === msg.winnerId))) || null) : null;
+                _c.callEnd(_wObj);
+              } else {
+                const _win = (msg.winner === 'b' || msg.winner === 'r') ? msg.winner : ((_G.sc && (_G.sc.b || 0) >= (_G.sc.r || 0)) ? 'b' : 'r');
+                _c.callEnd(_win);
               }
-              if (_c && typeof _c.callScore === 'function') _c.callScore();
-              if (_G.phase !== 'over' && _c && typeof _c.callEnd === 'function') {
-                const _wLimM = (window.__tsMode === 'room') ? 20 : (_G.sniper ? 25 : 40);
-                if (msg.phase === 'over') {
-                  const _win = (msg.winner === 'b' || msg.winner === 'r') ? msg.winner : ((_G.sc.b || 0) >= (_G.sc.r || 0) ? 'b' : 'r');
-                  _c.callEnd(_win);
-                } else if (!_G.koth && ((_G.sc.b || 0) >= _wLimM || (_G.sc.r || 0) >= _wLimM)) {
-                  _c.callEnd((_G.sc.b || 0) >= _wLimM ? 'b' : 'r');
-                }
+            } finally { window.__TS_RECEIVING_MATCH_END = false; }
+            return;
+          }
+          if (!ONL.isHost && _G && _G.sc) {
+            if (typeof msg.scB === 'number') _G.sc.b = msg.scB;
+            if (typeof msg.scR === 'number') _G.sc.r = msg.scR;
+            if (typeof msg.t === 'number' && Math.abs((_G.t || 0) - msg.t) > 1.5) _G.t = msg.t;
+            if (msg.phase === 'play' && _G.phase === 'cd') {
+              _G.phase = 'play';
+              _G.t = 0;
+              _G._lastCdSec = -1;
+              try { const _cdEl = document.getElementById('cd'); if (_cdEl) _cdEl.innerHTML = ''; } catch (_) {}
+              try { if (_c && typeof _c.hideSpawnWalls === 'function') _c.hideSpawnWalls(); } catch (_) {}
+            }
+            if (_c && typeof _c.callScore === 'function') _c.callScore();
+            if (_G.phase !== 'over' && _G.mode !== 'ffa' && !_G.koth && _c && typeof _c.callEnd === 'function') {
+              const _wLimM = (window.__tsMode === 'room') ? 20 : (_G.sniper ? 25 : 40);
+              if ((_G.sc.b || 0) >= _wLimM || (_G.sc.r || 0) >= _wLimM) {
+                _c.callEnd((_G.sc.b || 0) >= _wLimM ? 'b' : 'r');
               }
             }
           }
@@ -42614,10 +42631,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         }
       }
 
-      window.__TS_ONLINE_NOTIFY_MATCH_END = function(scB, scR, winner) {
-        if (!ONL.active || !ONL.isHost) return;
-        const _w = (winner === 'b' || winner === 'r') ? winner : ((Number(scB) || 0) >= (Number(scR) || 0) ? 'b' : 'r');
-        sendNet({ type: 'match_sync', matchId: ONL.matchId || null, scB: Math.round(Number(scB) || 0), scR: Math.round(Number(scR) || 0), t: 0, phase: 'over', winner: _w });
+      window.__TS_ONLINE_NOTIFY_MATCH_END = function(scB, scR, winner, winnerId) {
+        if (!ONL.active) return;
+        const _w = (winner === 'b' || winner === 'r') ? winner : '';
+        sendNet({ type: 'match_sync', matchId: ONL.matchId || null, scB: Math.round(Number(scB) || 0), scR: Math.round(Number(scR) || 0), t: 0, phase: 'over', winner: _w, winnerId: winnerId || '' });
       };
       window.__TS_ONLINE_NOTIFY_RELOAD = function(wp, x, z) {
         if (!ONL.active || !ONL.inMatch) return;

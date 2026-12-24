@@ -1042,7 +1042,8 @@ wss.on('connection', (ws, req) => {
     if (['state', 'hit', 'kill', 'shoot', 'chat', 'bots_state', 'match_sync', 'reload', 'grenade', 'ability', 'bot_shot', 'bot_hit', 'bot_kill'].includes(msg.type)) {
       const room = findRoomOfPlayer(pid);
       if (!room) return;
-      if ((msg.type === 'bots_state' || msg.type === 'match_sync') && room.hostId !== pid) return;
+      if (msg.type === 'bots_state' && room.hostId !== pid) return;
+      if (msg.type === 'match_sync' && msg.phase !== 'over' && room.hostId !== pid) return;
       const activeMid = room.activeMatch ? room.activeMatch.matchId : null;
       if (activeMid && msg.matchId && msg.matchId !== activeMid) return;
       if (msg.type === 'hit') {
