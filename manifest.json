@@ -1,15 +1,10 @@
 {
-  "id": "./",
   "name": "Tactical Strike",
-  "short_name": "Tactical Strike",
-  "description": "لعبة تصويب ثلاثية الأبعاد جماعية وفردية - Tactical Strike",
-  "start_url": "./",
+  "short_name": "TacticalStrike",
+  "description": "لعبة تصويب وأكشن أونلاين متعددة اللاعبين مع أصدقاء وغرف ومهمات يومية.",
+  "start_url": "./index.html",
   "scope": "./",
-  "display": "fullscreen",
-  "display_override": [
-    "fullscreen",
-    "standalone"
-  ],
+  "display": "standalone",
   "orientation": "landscape",
   "background_color": "#0b0e14",
   "theme_color": "#0b0e14",
@@ -20,25 +15,13 @@
       "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }

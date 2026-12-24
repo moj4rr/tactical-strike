@@ -20,7 +20,8 @@ let store = {
   avatars: {},   // { [playerId]: "https://... or compressed data:image/..." }
   banners: {},   // { [playerId]: "https://... or compressed data:image/..." }
   profiles: {},  // { [playerId]: { bio, level, kills, wins, matches, rate, title } }
-  wallets: {}    // { [playerId]: { coins, gems, crystals, updatedAt } }
+  wallets: {},   // { [playerId]: { coins, gems, crystals, updatedAt } }
+  queuedInvites: {} // { [targetId]: Array<inviteObj> }
 };
 
 function loadStore() {
@@ -38,6 +39,7 @@ function loadStore() {
         store.loadouts = parsed.loadouts && typeof parsed.loadouts === 'object' ? parsed.loadouts : {};
         store.profiles = parsed.profiles && typeof parsed.profiles === 'object' ? parsed.profiles : {};
         store.wallets = parsed.wallets && typeof parsed.wallets === 'object' ? parsed.wallets : {};
+        store.queuedInvites = parsed.queuedInvites && typeof parsed.queuedInvites === 'object' ? parsed.queuedInvites : {};
       }
     }
   } catch (err) {
@@ -60,11 +62,27 @@ function saveStore() {
 }
 
 loadStore();
+function _persistQueuedInvites() {
+  store.queuedInvites = {};
+  for (const [k, v] of queuedInvites.entries()) {
+    if (Array.isArray(v) && v.length) store.queuedInvites[k] = v;
+  }
+  saveStore();
+}
 
 // ===== Runtime State =====
 const clientsById = new Map(); // playerId -> Set<ws>
 const rooms = new Map();       // roomCode -> { code, hostId, mode, map, fillBots, inMatch, players: Map<playerId, playerObj> }
 const queuedInvites = new Map(); // targetId -> Array<inviteObj> (held while target is in_match)
+try {
+  const _nowInit = Date.now();
+  for (const [tid, arr] of Object.entries(store.queuedInvites || {})) {
+    if (Array.isArray(arr)) {
+      const fresh = arr.filter((x) => x && (_nowInit - (x.queuedAt || 0)) < 10 * 60 * 1000);
+      if (fresh.length) queuedInvites.set(tid, fresh);
+    }
+  }
+} catch (_) {}
 
 function isPlayerInMatch(playerId) {
   return getPlayerStatus(playerId) === 'in_match';
@@ -76,6 +94,7 @@ function queueInviteForPlayer(targetId, inviteObj) {
   const filtered = list.filter((x) => x && x.fromId !== inviteObj.fromId && (Date.now() - (x.queuedAt || 0)) < 10 * 60 * 1000);
   filtered.push(inviteObj);
   queuedInvites.set(targetId, filtered);
+  try { _persistQueuedInvites(); } catch (_) {}
 }
 
 function flushQueuedInvites(targetId) {
@@ -83,6 +102,7 @@ function flushQueuedInvites(targetId) {
   if (isPlayerInMatch(targetId)) return;
   const list = queuedInvites.get(targetId) || [];
   queuedInvites.delete(targetId);
+  try { _persistQueuedInvites(); } catch (_) {}
   const now = Date.now();
   const valid = list.filter((inv) => {
     if (!inv || (now - (inv.queuedAt || 0)) > 10 * 60 * 1000) return false;

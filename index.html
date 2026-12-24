@@ -64994,7 +64994,9 @@ try {
     if (typeof window.recordMissionEvent === 'function' && !window.recordMissionEvent._tsRwWrapped) {
       const orig = window.recordMissionEvent;
       window.recordMissionEvent = function () {
+        const _hadReady = hasClaimableMissions();
         const res = orig.apply(this, arguments);
+        if (!_hadReady && hasClaimableMissions() && window.__TS_PLAY_CHIME) window.__TS_PLAY_CHIME('mission');
         updateMissionDots();
         if ($('rw-pane-missions')?.classList.contains('on')) renderDailyMissionsPane();
         return res;
@@ -65298,6 +65300,71 @@ try {
       }, 1500);
     });
   }
+})();
+
+// === Lobby Notification Chimes (Invite & Daily Mission Complete) + Quick Peer Mute ===
+(function () {
+  let _chimeCtx = null;
+  window.__TS_MUTE_ALL_PEERS = false;
+
+  window.__TS_PLAY_CHIME = function (kind) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!_chimeCtx) _chimeCtx = new Ctx();
+      if (_chimeCtx.state === 'suspended') _chimeCtx.resume().catch(() => {});
+      const now = _chimeCtx.currentTime;
+      const notes = kind === 'mission' ? [523.25, 659.25, 783.99] : [587.33, 880.0];
+      notes.forEach((freq, i) => {
+        const osc = _chimeCtx.createOscillator();
+        const gain = _chimeCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.085);
+        gain.gain.setValueAtTime(0.0001, now + i * 0.085);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.085 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.085 + 0.22);
+        osc.connect(gain);
+        gain.connect(_chimeCtx.destination);
+        osc.start(now + i * 0.085);
+        osc.stop(now + i * 0.085 + 0.24);
+      });
+    } catch (_) {}
+  };
+
+  // Play soft chime whenever incoming invite toast pops up (even over Shop/Vault!)
+  try {
+    const _obs = new MutationObserver(() => {
+      const toast = document.getElementById('ts-invite-toast');
+      if (toast && toast.classList.contains('show')) {
+        if (!toast._tsChimePlayed) {
+          toast._tsChimePlayed = true;
+          window.__TS_PLAY_CHIME('invite');
+        }
+      } else if (toast) {
+        toast._tsChimePlayed = false;
+      }
+    });
+    const _attach = () => {
+      const toast = document.getElementById('ts-invite-toast');
+      if (toast) _obs.observe(toast, { attributes: true, attributeFilter: ['class'] });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _attach);
+    else _attach();
+  } catch (_) {}
+
+  // Quick helper to toggle muting all incoming peer voice/audio safely
+  window.__TS_TOGGLE_MUTE_PEERS = function () {
+    window.__TS_MUTE_ALL_PEERS = !window.__TS_MUTE_ALL_PEERS;
+    try {
+      document.querySelectorAll('audio[id^="ts-peer-audio"], audio.ts-peer-audio').forEach((a) => {
+        a.muted = window.__TS_MUTE_ALL_PEERS;
+      });
+      if (typeof toast === 'function') {
+        toast(window.__TS_MUTE_ALL_PEERS ? '🔇 تم كتم صوت الفريق' : '🔊 تم تشغيل صوت الفريق');
+      }
+    } catch (_) {}
+    return window.__TS_MUTE_ALL_PEERS;
+  };
 })();
   </script>
 </body>
