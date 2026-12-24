@@ -33555,7 +33555,24 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         e.className = 'hud on';
       }
 
-      const col = t => t === 'b' ? '#82b4e2' : '#e68a93';
+      const col = t => {
+        if (G.mode === 'ffa') return t === 'b' ? '#82b4e2' : '#e68a93';
+        const myT = (typeof P === 'object' && P && P.team) ? P.team : 'b';
+        return t === myT ? '#38bdf8' : '#f87171';
+      };
+      function refreshAllTagColors() {
+        try {
+          if (!Array.isArray(pl)) return;
+          const myT = (typeof P === 'object' && P && P.team) ? P.team : 'b';
+          pl.forEach(p => {
+            if (!p || p.human || (G.zombies && p.isZombie)) return;
+            const c = col(p.team);
+            if (p.tag) p.tag.style.color = c;
+            if (p.hb) p.hb.style.background = (G.mode === 'ffa' ? '#f87171' : (p.team === myT ? '#38bdf8' : '#f87171'));
+          });
+        } catch (_) {}
+      }
+      window.__TS_REFRESH_TAG_COLORS = refreshAllTagColors;
       function feed(by, victim) {
         const { it } = activeKillWeaponInfo(by);
         const isMythic = it && it.r === 'خرافي';
@@ -34134,7 +34151,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       }
       function dmg(victim, amount, by, hd, fromNet, skipArmor) {
         if (!victim.alive || victim.inv > 0 || G.phase !== 'play') return;
-        if (victim.human && KS.shield > 0) {
+        const _isRoomDmg = (window.__tsMode === 'room');
+        if (_isRoomDmg && amount > 0) {
+          amount = hd ? 40 : 25;
+        }
+        if (!_isRoomDmg && victim.human && KS.shield > 0) {
           const absorbed = Math.min(KS.shield, amount);
           KS.shield -= absorbed;
           amount -= absorbed;
@@ -34146,8 +34167,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (typeof window.__tsTriggerHitmarker === 'function') { try { window.__tsTriggerHitmarker(!!hd, _hmK); } catch (_) {} }
           if (_hmK && typeof window.__tsTriggerKillBanner === 'function') { try { window.__tsTriggerKillBanner(!!hd, (by.killStreak || 0) + 1, !!window.__tsNadeDmgActive); } catch (_) {} }
         }
-        if (!fromNet && by && by.human && victim && victim.isRemote && typeof window.__TS_ONLINE_NOTIFY_HIT === 'function') {
+        if (!fromNet && by && victim && victim.isRemote && (by.human || (window.__TS_ONLINE && window.__TS_ONLINE.isHost)) && typeof window.__TS_ONLINE_NOTIFY_HIT === 'function') {
           window.__TS_ONLINE_NOTIFY_HIT(victim, Math.max(0, Math.min(200, Math.round(amount || 0))), by, hd);
+        } else if (!fromNet && by && by.human && victim && !victim.human && !victim.isRemote && !victim.isDisabledSlot && window.__TS_ONLINE && window.__TS_ONLINE.active && !window.__TS_ONLINE.isHost && typeof window.__TS_ONLINE_NOTIFY_BOT_HIT === 'function') {
+          window.__TS_ONLINE_NOTIFY_BOT_HIT(victim, Math.max(0, Math.min(200, Math.round(amount || 0))), by, hd);
         }
         if (victim.human) {
           victim.lastDamageTime = performance.now();
@@ -34169,8 +34192,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             by.kills = (by.kills || 0) + 1;
             if (hd) by.headshots = (by.headshots || 0) + 1;
           }
-          if (!fromNet && by && by.human && victim && victim.isRemote && typeof window.__TS_ONLINE_NOTIFY_KILL === 'function') {
+          if (!fromNet && by && victim && victim.isRemote && (by.human || (window.__TS_ONLINE && window.__TS_ONLINE.isHost)) && typeof window.__TS_ONLINE_NOTIFY_KILL === 'function') {
             window.__TS_ONLINE_NOTIFY_KILL(victim, by, hd);
+          } else if (!fromNet && by && by.human && victim && !victim.human && !victim.isRemote && !victim.isDisabledSlot && window.__TS_ONLINE && window.__TS_ONLINE.active && !window.__TS_ONLINE.isHost && typeof window.__TS_ONLINE_NOTIFY_BOT_KILL === 'function') {
+            window.__TS_ONLINE_NOTIFY_BOT_KILL(victim, by, hd);
           }
           clearBotHitFlash(victim);
           createDeathSinkFx(victim);
@@ -34239,6 +34264,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       }
 
       function respawn(p) {
+        if (p && (p.isDisabledSlot || (window.__tsMode === 'room' && !p.human && !p.isRemote))) {
+          p.alive = false; p.rt = 999999; p.resp = 999999;
+          if (p.g) p.g.visible = false;
+          if (p.tag) p.tag.style.display = 'none';
+          return;
+        }
         if (p.human) { endKillcam(); KCH.frames.length = 0; KCH.shots.length = 0; KCH.hits.length = 0; KCH.time = 0; clearDmgDir(); snd('spawn', .6); }
         if (p.human) { const el = $('respawn-countdown'); if (el) { el.style.display = 'none'; el.classList.remove('show'); } }
         // A respawn must never inherit a fading/squashed mesh from the previous life.
@@ -34881,6 +34912,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       }
 
       function ai(b, dt, t) {
+        if (b && (b.isDisabledSlot || (window.__tsMode === 'room' && !b.human && !b.isRemote))) {
+          b.alive = false; b.rt = 999999; b.resp = 999999;
+          if (b.g) b.g.visible = false;
+          if (b.tag) b.tag.style.display = 'none';
+          return;
+        }
         if (!Number.isFinite(b.x) || !Number.isFinite(b.z)) {
           const base = (window.__tsSpawnCenters || ZC)[b.team] || ZC[b.team];
           const slot = SL[b.slot] || [0, 0];
@@ -35086,7 +35123,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             // وزّع اختيار الأهداف: لا تجعل جميع البوتات تطارد الخصم نفسه.
             let assigned = 0;
             for (const ally of pl) if (ally !== b && !ally.human && ally.alive && !foe(ally, b) && ally.tg === o) assigned++;
-            const sc = Math.hypot(o.x - b.x, o.z - b.z) + (v ? 0 : 40) + o.hp * .1 + assigned * 11 + Math.random() * 1.5;
+            const sc = Math.hypot(o.x - b.x, o.z - b.z) + (v ? 0 : 40) + o.hp * .1 + assigned * 18 + Math.random() * 2.5;
             if (sc < best) { best = sc; b.tg = o; b.vis = v; }
           }
         }
@@ -35780,6 +35817,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const res = { me: null, peers: [] };
         try {
           if (!hasThree || !LC || !LC.position) return res;
+          if (document.body && (document.body.classList.contains('vault-open') || document.body.classList.contains('shop-open') || document.body.classList.contains('char-open') || document.body.classList.contains('gear-open') || document.body.classList.contains('bp-open') || document.body.classList.contains('career-open') || document.body.classList.contains('battle-open') || document.body.classList.contains('ts-ff-emotes-open'))) return res;
           const w = window.innerWidth || 800, h = window.innerHeight || 600;
           const v = new THREE.Vector3();
           v.set(0, -0.18, 0);
@@ -38928,6 +38966,19 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           cpRender3DTick(dt, t);
           return;
         }
+        const _tsHideSquadInSubpanel = document.body && (
+          document.body.classList.contains('vault-open') ||
+          document.body.classList.contains('shop-open') ||
+          document.body.classList.contains('char-open') ||
+          document.body.classList.contains('gear-open') ||
+          document.body.classList.contains('bp-open') ||
+          document.body.classList.contains('career-open') ||
+          document.body.classList.contains('battle-open') ||
+          document.body.classList.contains('ts-ff-emotes-open')
+        );
+        if (typeof _lobbySquadGroupMap !== 'undefined' && _lobbySquadGroupMap && _lobbySquadGroupMap.forEach) {
+          _lobbySquadGroupMap.forEach((entry) => { if (entry && entry.wrap) entry.wrap.visible = !_tsHideSquadInSubpanel; });
+        }
         if (R && LS && lc && LS.visible !== false && !document.body.classList.contains('gear-open') && !document.body.classList.contains('battle-open')) R.render(LS, lc);
       }
 
@@ -39756,6 +39807,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         }
 
         G.spawnInit = false;
+        if (window.__tsMode === 'room' || (window.__TS_ONLINE && window.__TS_ONLINE.fillBots === false)) {
+          pl.forEach((p, idx) => {
+            if (idx === 0 || p.human || p.isRemote) return;
+            p.alive = false; p.isDisabledSlot = true; p.rt = 999999; p.resp = 999999;
+            if (p.g) p.g.visible = false;
+            if (p.tag) { p.tag.style.display = 'none'; p._tagShown = false; }
+          });
+        }
         pl.forEach(p => { p.kills = 0; p.deaths = 0; p.headshots = 0; });
         P.kills = 0; P.headshots = 0; P.deaths = 0; P._shotsFired = 0; P._shotsHit = 0;
         P.vy = 0;
@@ -40509,7 +40568,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
           if (P.alive) {
             // استعادة الصحة تدريجياً بعد مرور 3 ثوانٍ كاملة دون تلقي أي إصابة
-            if (G.phase === 'play' && P.hp < 100 && t - P.lastDamageTime >= 3000) {
+            if (G.phase === 'play' && P.hp < 100 && performance.now() - P.lastDamageTime >= 3000) {
               P.hp = Math.min(100, P.hp + 12 * dt);
               $('hpf').style.width = P.hp + '%';
               $('hpnum').innerHTML = '<b class="hp-tag">HP</b> ' + Math.ceil(Math.max(0, P.hp)) + '/100';
@@ -41399,6 +41458,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             }
           }
         }
+        if (typeof window.__TS_ONLINE_APPLY_TICK === 'function') { try { window.__TS_ONLINE_APPLY_TICK(); } catch (_) {} }
         try { if (R && S && cam) { if (LS && LS.visible) LS.visible = false; if (!S.visible) S.visible = true; R.render(S, cam); } } catch (e) { if (window.__TS_REPORT_ERR) window.__TS_REPORT_ERR('renderS', e); }
 
         const vw = window.innerWidth || 800;
@@ -42196,6 +42256,36 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
           return;
         }
+        if (msg.type === 'bot_hit') {
+          if (ONL.isHost && typeof msg.botIdx === 'number') {
+            const _core = window.__TS_CORE;
+            const _pl = (_core && typeof _core.getPlayers === 'function') ? _core.getPlayers() : [];
+            const bot = Array.isArray(_pl) ? _pl[msg.botIdx] : null;
+            if (bot && bot.alive && !bot.human && !bot.isRemote && !bot.isDisabledSlot && _core && typeof _core.applyDamage === 'function') {
+              const attacker = _pl.find(x => x && x.remoteId === msg.fromId) || { name: msg.fromName || 'لاعب', team: msg.fromTeam || 'b', human: false, isRemote: true };
+              _core.applyDamage(bot, Math.max(0, Number(msg.amount) || 0), attacker, !!msg.hd, true);
+            }
+          }
+          return;
+        }
+        if (msg.type === 'bot_kill') {
+          if (typeof msg.botIdx === 'number') {
+            const _core = window.__TS_CORE;
+            const _pl = (_core && typeof _core.getPlayers === 'function') ? _core.getPlayers() : [];
+            const bot = Array.isArray(_pl) ? _pl[msg.botIdx] : null;
+            if (bot && !bot.human && !bot.isRemote && !bot.isDisabledSlot) {
+              if (ONL.isHost && bot.alive && _core && typeof _core.applyDamage === 'function') {
+                const attacker = _pl.find(x => x && x.remoteId === msg.killerId) || { name: msg.killerName || 'لاعب', team: msg.killerTeam || 'b', human: false, isRemote: true };
+                _core.applyDamage(bot, 9999, attacker, !!msg.hd, true);
+              } else if (!ONL.isHost) {
+                bot.alive = false; bot.hp = 0; bot._localKillAt = performance.now();
+                if (bot.g) bot.g.visible = false;
+                if (bot.tag) { bot.tag.style.display = 'none'; bot._tagShown = false; }
+              }
+            }
+          }
+          return;
+        }
         if (msg.type === 'kill') {
           if (ONL.isHost && ONL.mode === 'p2p' && senderId) {
             p2pBroadcast(msg, senderId);
@@ -42258,6 +42348,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (!ONL.active || !ONL.inMatch || !victim || !victim.isRemote || !victim.remoteId) return;
         sendNet({
           type: 'hit',
+          matchId: ONL.matchId || null,
           fromId: ONL.myId,
           fromName: (by && by.name) ? by.name : 'لاعب',
           fromTeam: (by && by.team) ? by.team : 'b',
@@ -42283,7 +42374,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       };
       window.__TS_ONLINE_APPLY_PARTY_SLOTS = function() {
         try {
-          if (!ONL.active || !Array.isArray(ONL.players) || ONL.players.length <= 1) return;
+          const _roomAlwaysNoBots = (window.__tsMode === 'room' || ONL.fillBots === false);
+          if (!_roomAlwaysNoBots && (!ONL.active || !Array.isArray(ONL.players) || ONL.players.length <= 1)) return;
           if (ONL.remoteStates && typeof ONL.remoteStates.clear === 'function') ONL.remoteStates.clear();
           const pl = _getPl();
           if (!Array.isArray(pl) || !pl.length) return;
@@ -42312,6 +42404,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             if (rp.outfit && typeof window.__TS_REBUILD_REMOTE_CHAR === 'function') {
               window.__TS_REBUILD_REMOTE_CHAR(slotObj, rp.outfit);
             }
+            if (rp.loadout && rp.loadout.fire && typeof botApplyWeapon === 'function') {
+              slotObj._netWp = rp.loadout.fire;
+              slotObj.botWp = rp.loadout.fire;
+              try { botApplyWeapon(slotObj); } catch (_) {}
+            }
           }
           const noBots = (ONL.fillBots === false || window.__tsMode === 'room');
           // In Custom Room ('room'): ZERO bots on both teams (real players only: 1v1, 1v2, 1v3, 2v2, 4v4)
@@ -42323,23 +42420,81 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               if (cand.team === 'b') cntB++; else cntR++;
               return;
             }
-            const cur = cand.team === 'b' ? cntB : cntR;
-            if (noBots || cur >= cap) {
+          });
+          pl.forEach((cand, idx) => {
+            if (idx === 0 || cand.isRemote) return;
+            if (noBots) {
               cand.alive = false;
               cand.isDisabledSlot = true;
+              cand.rt = 999999;
               cand.resp = 999999;
               if (cand.g) cand.g.visible = false;
-            } else {
+              if (cand.tag) { cand.tag.style.display = 'none'; cand._tagShown = false; }
+              return;
+            }
+            const ownCnt = cand.team === 'b' ? cntB : cntR;
+            const oppTeam = cand.team === 'b' ? 'r' : 'b';
+            const oppCnt = oppTeam === 'b' ? cntB : cntR;
+            if (ownCnt < cap) {
               if (cand.team === 'b') cntB++; else cntR++;
+            } else if (oppCnt < cap) {
+              cand.team = oppTeam;
+              if (oppTeam === 'b') cntB++; else cntR++;
+              if (window.__TS_CORE && typeof window.__TS_CORE.callRespawn === 'function') {
+                try { window.__TS_CORE.callRespawn(cand); } catch (_) {}
+              }
+            } else {
+              cand.alive = false;
+              cand.isDisabledSlot = true;
+              cand.rt = 999999;
+              cand.resp = 999999;
+              if (cand.g) cand.g.visible = false;
+              if (cand.tag) { cand.tag.style.display = 'none'; cand._tagShown = false; }
             }
           });
+          if (typeof window.__TS_REFRESH_TAG_COLORS === 'function') window.__TS_REFRESH_TAG_COLORS();
         } catch (_) {}
+      };
+
+      window.__TS_ONLINE_NOTIFY_BOT_HIT = function(bot, amount, by, hd) {
+        if (!ONL.active || !ONL.inMatch || ONL.isHost || !bot) return;
+        const pl = _getPl();
+        const bi = Array.isArray(pl) ? pl.indexOf(bot) : -1;
+        if (bi < 1) return;
+        sendNet({
+          type: 'bot_hit',
+          matchId: ONL.matchId || null,
+          botIdx: bi,
+          amount: Math.max(0, Math.min(200, Math.round(amount || 0))),
+          fromId: ONL.myId,
+          fromName: (by && by.name) ? by.name : 'لاعب',
+          fromTeam: (by && by.team) ? by.team : 'b',
+          hd: !!hd
+        });
+      };
+
+      window.__TS_ONLINE_NOTIFY_BOT_KILL = function(bot, by, hd) {
+        if (!ONL.active || !ONL.inMatch || ONL.isHost || !bot) return;
+        const pl = _getPl();
+        const bi = Array.isArray(pl) ? pl.indexOf(bot) : -1;
+        if (bi < 1) return;
+        bot._localKillAt = performance.now();
+        sendNet({
+          type: 'bot_kill',
+          matchId: ONL.matchId || null,
+          botIdx: bi,
+          killerId: ONL.myId,
+          killerName: (by && by.name) ? by.name : 'لاعب',
+          killerTeam: (by && by.team) ? by.team : 'b',
+          hd: !!hd
+        });
       };
 
       window.__TS_ONLINE_NOTIFY_KILL = function(victim, by, hd) {
         if (!ONL.active || !ONL.inMatch || !victim || !victim.isRemote || !victim.remoteId) return;
         sendNet({
           type: 'kill',
+          matchId: ONL.matchId || null,
           killerId: ONL.myId,
           killerName: (by && by.name) ? by.name : 'لاعب',
           killerTeam: (by && by.team) ? by.team : 'b',
@@ -42419,13 +42574,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
         }, 2500);
 
-        const _applyTick = () => {
-          if (!ONL.applyRafActive) return;
-          applyRemoteStatesToPl();
-          ONL.applyTimer = requestAnimationFrame(_applyTick);
-        };
         ONL.applyRafActive = true;
-        ONL.applyTimer = requestAnimationFrame(_applyTick);
+        window.__TS_ONLINE_APPLY_TICK = applyRemoteStatesToPl;
       }
 
       function stopLoops() {
@@ -42507,14 +42657,24 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             const bst = ONL.remoteBots.get(_bi);
             if (!bst) continue;
             const _ox = bp.x, _oz = bp.z;
-            bp.x += (bst.x - bp.x) * 0.35;
-            bp.z += (bst.z - bp.z) * 0.35;
+            if (Math.hypot(bst.x - bp.x, bst.z - bp.z) > 10) {
+              bp.x = bst.x; bp.z = bst.z;
+            } else {
+              bp.x += (bst.x - bp.x) * _posAlpha;
+              bp.z += (bst.z - bp.z) * _posAlpha;
+            }
             let _dy = (bst.yaw || 0) - (bp.yaw || 0);
             while (_dy > Math.PI) _dy -= Math.PI * 2;
             while (_dy < -Math.PI) _dy += Math.PI * 2;
-            bp.yaw = (bp.yaw || 0) + _dy * 0.35;
-            bp.hp = bst.hp;
-            bp.alive = !!bst.alive;
+            bp.yaw = (bp.yaw || 0) + _dy * _rotAlpha;
+            if (bp._localKillAt && (performance.now() - bp._localKillAt) < 1500 && bst.alive) {
+              bp.hp = 0;
+              bp.alive = false;
+            } else {
+              if (!bst.alive) bp._localKillAt = 0;
+              bp.hp = bst.hp;
+              bp.alive = !!bst.alive;
+            }
             if (bst.wp && bp._netWp !== bst.wp && typeof botApplyWeapon === 'function') {
               bp._netWp = bst.wp; bp.botWp = bst.wp;
               try { botApplyWeapon(bp); } catch (_) {}
@@ -46900,13 +47060,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         ? '<span class="ts-rdy-pill host">القائد</span>'
         : (isPReady ? '<span class="ts-rdy-pill ok">مستعد ✓</span>' : '<span class="ts-rdy-pill wait">انتظار</span>');
       const isRoom = window.__tsMode === 'room';
-      const canSwap = isRoom && (isMe || computeIsLeader());
+      const isTeamPicker = isRoom || window.__tsMode === 'team' || window.__tsMode === 'koth' || window.__tsMode === 'sniper';
+      const canSwap = isTeamPicker && (isMe || computeIsLeader());
       const swapBtn = canSwap
         ? '<button type="button" class="ts-sw-btn" data-swid="' + esc(pid) + '" style="margin-right:4px;padding:1px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(15,23,42,.8);color:#fde047;font-size:9.5px;font-weight:800;cursor:pointer">⇄ تبديل</button>'
         : '';
+      const teamLabel = p.team === 'r' ? 'الفريق 2' : 'الفريق 1';
       return '<div class="ts-fs-pmem ' + (p.team === 'r' ? 'r' : 'b') + '">' +
         '<span>' + (p.isHost ? '👑 ' : '') + esc(p.name || 'لاعب') + pill + '</span>' +
-        '<span style="display:inline-flex;align-items:center;gap:4px;font-size:9px;color:' + (p.team === 'r' ? '#fca5a5' : '#7dd3fc') + '">' + (isRoom ? (p.team === 'r' ? '🔴 أحمر' : '🔵 أزرق') : tag) + swapBtn + '</span>' +
+        '<span style="display:inline-flex;align-items:center;gap:4px;font-size:9px;color:' + (p.team === 'r' ? '#cbd5e1' : '#e0f2fe') + '">' + (isTeamPicker ? teamLabel : tag) + swapBtn + '</span>' +
       '</div>';
     }).join('');
     if (window.__tsMode === 'room' && partyPlayers.length >= 1) {
@@ -46968,7 +47130,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           ONL.active = norm.length > 1;
         }
         syncLobby3D();
-      } else if (data && (data.type === 'state' || data.type === 'hit' || data.type === 'kill' || data.type === 'shoot' || data.type === 'chat' || data.type === 'bots_state' || data.type === 'match_sync' || data.type === 'reload' || data.type === 'grenade' || data.type === 'ability' || data.type === 'bot_shot')) {
+      } else if (data && (data.type === 'state' || data.type === 'hit' || data.type === 'kill' || data.type === 'shoot' || data.type === 'chat' || data.type === 'bots_state' || data.type === 'match_sync' || data.type === 'reload' || data.type === 'grenade' || data.type === 'ability' || data.type === 'bot_shot' || data.type === 'bot_hit' || data.type === 'bot_kill')) {
         if (ONL) {
           ONL.mode = 'ws';
           ONL.ws = ws;
@@ -47134,6 +47296,26 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (data.playerId === MY_ID) myPartyReady = _rVal;
           applyPartyRoleUI();
           renderParty();
+          return;
+        }
+        if (data.type === 'host_changed' && data.hostId) {
+          try {
+            const ONL = window.__TS_ONLINE;
+            if (ONL) {
+              ONL.isHost = (data.hostId === MY_ID);
+              if (Array.isArray(ONL.players)) {
+                ONL.players.forEach(p => { p.isHost = (p.id === data.hostId); });
+              }
+            }
+            if (Array.isArray(partyPlayers)) {
+              partyPlayers.forEach(p => { p.isHost = ((p.playerId || p.id) === data.hostId); });
+            }
+            applyPartyRoleUI();
+            renderParty();
+            if (data.hostId === MY_ID) {
+              showToast('👑 أصبحت قائد الفريق ومضيف المباراة تلقائياً');
+            }
+          } catch (_) {}
           return;
         }
         if (data.type === 'party_member_left' && data.playerId) {
@@ -61578,18 +61760,22 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     reader.readAsDataURL(file);
   });
 
-  // Load saved avatar & rectangular banner on boot
-  try {
-    const saved = localStorage.getItem(AV_KEY) || PRESET_BANNERS[2].url;
-    if (saved) applyAvatarWithPreset(saved);
-  } catch (_) {}
-  try {
-    const savedBn = localStorage.getItem(BN_KEY) || RECT_BANNERS[0].url;
-    if (savedBn) {
-      applyBanner(savedBn);
-      syncRectBannerSelected(savedBn);
-    }
-  } catch (_) {}
+  // Load saved avatar & rectangular banner on boot (and expose refresh hook for cloud sync)
+  const __refreshProfileMedia = () => {
+    try {
+      const saved = localStorage.getItem(AV_KEY) || PRESET_BANNERS[2].url;
+      if (saved) applyAvatarWithPreset(saved);
+    } catch (_) {}
+    try {
+      const savedBn = localStorage.getItem(BN_KEY) || RECT_BANNERS[0].url;
+      if (savedBn) {
+        applyBanner(savedBn);
+        syncRectBannerSelected(savedBn);
+      }
+    } catch (_) {}
+  };
+  window.__TS_REFRESH_PROFILE_CARD = __refreshProfileMedia;
+  __refreshProfileMedia();
 
   // Open interactive square (1:1) alignment modal when picking profile avatar
   fileInput.addEventListener('change', () => {
@@ -62990,7 +63176,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     'ts9','ts_bp_v1','ts_btn_scale','ts_career_v1','ts_daily_missions_v1',
     'ts_gear_v1','ts_gfx_quality','ts_haptics','ts_lang','ts_loadout_v1',
     'ts_match_emotes_enabled','ts_mic_pos_match_v1','ts_name','ts_player_name',
-    'ts_profile_v1','ts_rand_map','ts_region','ts_region_v1','ts_res_mode'
+    'ts_profile_v1','ts_rand_map','ts_region','ts_region_v1','ts_res_mode',
+    'ts_player_id_v1','ts_friends_list_v1','ts_friends_v1','ts_emote_loadout_v1',
+    'ts_custom_avatar_v1','ts_custom_banner_v1','ts_rewards_v1','ts_weapon_kills_v1'
   ];
 
   const guestBox = document.getElementById('ts-acc-guest-box');
@@ -63018,7 +63206,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     for (const k of SYNC_KEYS) {
       try {
         const v = localStorage.getItem(k);
-        if (v !== null) data[k] = v;
+        if (v === null) continue;
+        if ((k === 'ts_custom_avatar_v1' || k === 'ts_custom_banner_v1') && v.length > 280000) continue;
+        data[k] = v;
       } catch (_) {}
     }
     return data;
@@ -63111,8 +63301,21 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       const ref = _fbDb.collection('ts_saves').doc(_fbUser.uid);
       const doc = await ref.get();
       if (doc.exists && doc.data() && doc.data().save) {
-        const changed = applyCloudSnapshot(doc.data().save);
-        if (manual) notify(changed > 0 ? '☁️ تم استعادة ومزامنة بياناتك بنجاح' : '☁️ حسابك محدّث بالكامل ✓');
+        const cloudSave = doc.data().save;
+        const changed = applyCloudSnapshot(cloudSave);
+        // Push any local SYNC_KEYS that are missing in cloud (e.g. newly added avatar/banner)
+        const localSnap = collectLocalSnapshot();
+        let hasNewLocal = false;
+        for (const k of Object.keys(localSnap)) {
+          if (typeof cloudSave[k] !== 'string') { hasNewLocal = true; break; }
+        }
+        if (hasNewLocal) {
+          await ref.set({ save: localSnap, updatedAt: Date.now() }, { merge: true });
+        }
+        if (changed > 0 && typeof window.__TS_REFRESH_PROFILE_CARD === 'function') {
+          try { window.__TS_REFRESH_PROFILE_CARD(); } catch (_) {}
+        }
+        if (manual) notify(changed > 0 || hasNewLocal ? '☁️ تم استعادة ومزامنة بياناتك والبطاقة بنجاح ✓' : '☁️ حسابك محدّث بالكامل ✓');
         if (changed > 0 && !manual) {
           notify('☁️ تم تحميل حفظك السحابي — أعد فتح الصفحة لتطبيق كل التغييرات');
         }
@@ -63205,6 +63408,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   const _origSetItem = localStorage.setItem.bind(localStorage);
   localStorage.setItem = function(k, v) {
     _origSetItem(k, v);
+    if (_fbUser && SYNC_KEYS.indexOf(k) !== -1) pushToCloudSoon();
+  };
+  const _origRemoveItem = localStorage.removeItem.bind(localStorage);
+  localStorage.removeItem = function(k) {
+    _origRemoveItem(k);
     if (_fbUser && SYNC_KEYS.indexOf(k) !== -1) pushToCloudSoon();
   };
 

@@ -9,7 +9,7 @@ const { WebSocketServer } = require('ws');
 const PORT = Number(process.env.PORT || 3000);
 
 // ===== Persistent Social Store (friends, pending friend requests, names, outfits) =====
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'social.json');
 
 let store = {
@@ -279,8 +279,18 @@ function leaveCurrentRoom(pid) {
   if (room.players.size === 0) {
     rooms.delete(room.code);
   } else {
-    if (room.hostId === pid) {
+    const _wasHost = (room.hostId === pid);
+    if (_wasHost) {
       room.hostId = room.players.keys().next().value;
+      const newHost = room.players.get(room.hostId);
+      if (newHost) newHost.ready = true;
+      broadcastToRoom(room, {
+        type: 'host_changed',
+        hostId: room.hostId,
+        hostName: (newHost && newHost.name) || store.names[room.hostId] || room.hostId,
+        roomCode: room.code,
+        matchId: room.activeMatch ? room.activeMatch.matchId : null
+      });
     }
     broadcastToRoom(room, {
       type: 'party_member_left',
@@ -880,7 +890,7 @@ wss.on('connection', (ws, req) => {
 
       if (msg.map) room.map = String(msg.map).slice(0, 32);
       if (msg.mode) room.mode = String(msg.mode).slice(0, 32);
-      const keepTeams = !!(msg.keepTeams || room.mode === 'room');
+      const keepTeams = !!(msg.keepTeams || room.mode === 'room' || room.mode === 'team' || room.mode === 'koth' || room.mode === 'sniper');
       const noBots = !!(msg.fillBots === false || room.mode === 'room');
       room.fillBots = !noBots;
       const hostObj = room.players.get(room.hostId);
@@ -994,9 +1004,10 @@ wss.on('connection', (ws, req) => {
     }
 
     // Relay match packets to everyone else in the same room (tagged with active matchId)
-    if (['state', 'hit', 'kill', 'shoot', 'chat', 'bots_state', 'match_sync', 'reload', 'grenade', 'ability', 'bot_shot'].includes(msg.type)) {
+    if (['state', 'hit', 'kill', 'shoot', 'chat', 'bots_state', 'match_sync', 'reload', 'grenade', 'ability', 'bot_shot', 'bot_hit', 'bot_kill'].includes(msg.type)) {
       const room = findRoomOfPlayer(pid);
       if (!room) return;
+      if ((msg.type === 'bots_state' || msg.type === 'match_sync') && room.hostId !== pid) return;
       const activeMid = room.activeMatch ? room.activeMatch.matchId : null;
       if (activeMid && msg.matchId && msg.matchId !== activeMid) return;
       const out = Object.assign({}, msg, { id: pid, fromId: pid, matchId: activeMid || msg.matchId || null });
