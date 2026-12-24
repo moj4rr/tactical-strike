@@ -6835,6 +6835,75 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     -webkit-box-orient: vertical !important;
   }
 </style>
+<style id="ts-strict-lobby-match-isolation">
+  /* ===== STRICT LOBBY <-> MATCH ISOLATION (ZERO MATCH BUTTONS IN LOBBY) ===== */
+  body.lb #tpp-sh-btn,
+  body.lb #cam-toggle-btn,
+  body.lb #onl-hud-mic,
+  body.lb .ts-act-btn,
+  body.lb #ts-ping-btn,
+  body.lb #ts-frag-btn,
+  body.lb #ts-flash-btn,
+  body.lb #ts-smoke-btn,
+  body.lb #ts-grapple-btn,
+  body.lb #ts-wave-hud,
+  body.lb #ts-nade-warn,
+  body.lb #match-emote-btn,
+  body.lb #match-dance-menu,
+  body.lb #match-car-pill,
+  body.lb #stick,
+  body.lb #look,
+  body.lb #mm,
+  body.lb #sc,
+  body.lb #cross,
+  body.lb #tags,
+  body.lb #kills,
+  body.lb #feed,
+  body.lb #bar,
+  body.lb #wp-slot-bar,
+  body.lb .hud,
+  body.lb .btn,
+  body.settings-open #tpp-sh-btn,
+  body.settings-open #cam-toggle-btn,
+  body.settings-open .ts-act-btn,
+  body.settings-open #ts-ping-btn,
+  body.vault-open #tpp-sh-btn,
+  body.vault-open .ts-act-btn,
+  body.vault-open #ts-ping-btn,
+  body.shop-open #tpp-sh-btn,
+  body.shop-open .ts-act-btn,
+  body.shop-open #ts-ping-btn,
+  body.bp-open #tpp-sh-btn,
+  body.bp-open .ts-act-btn,
+  body.bp-open #ts-ping-btn,
+  body.gear-open #tpp-sh-btn,
+  body.gear-open .ts-act-btn,
+  body.gear-open #ts-ping-btn,
+  body.career-open #tpp-sh-btn,
+  body.career-open .ts-act-btn,
+  body.career-open #ts-ping-btn,
+  body.char-open #tpp-sh-btn,
+  body.char-open .ts-act-btn,
+  body.char-open #ts-ping-btn,
+  body.rewards-open #tpp-sh-btn,
+  body.rewards-open .ts-act-btn,
+  body.rewards-open #ts-ping-btn,
+  body.pirate-crate-open #tpp-sh-btn,
+  body.pirate-crate-open .ts-act-btn,
+  body.pirate-crate-open #ts-ping-btn {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* Push Lobby Emote button cleanly below Friends button on mobile landscape */
+  @media (orientation: landscape) and (max-height: 560px) {
+    body.lb #lobby-emote-btn {
+      top: max(142px, calc(env(safe-area-inset-top, 0px) + 136px)) !important;
+    }
+  }
+</style>
 </head>
 <body class="lb">
 <script id="ts-prehide-lobby-js">
@@ -42341,14 +42410,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const _c = window.__TS_CORE;
         const _cfg = (_c && typeof _c.getCfg === 'function') ? _c.getCfg() : null;
         const _G = (_c && typeof _c.getGame === 'function') ? _c.getGame() : null;
-        const inTpp = !!(_cfg && _cfg.camMode === 'tpp' && _G && _G.on && _G.phase === 'play' && !document.body.classList.contains('lb'));
+        const inTpp = !!(_cfg && _cfg.camMode === 'tpp' && _G && _G.on && _G.phase === 'play' && !document.body.classList.contains('lb') && !document.body.classList.contains('settings-open'));
         shBtn.style.display = inTpp ? 'inline-flex' : 'none';
       }, 300) : setInterval(() => {
         if (!shBtn || document.hidden) return;
         const _c = window.__TS_CORE;
         const _cfg = (_c && typeof _c.getCfg === 'function') ? _c.getCfg() : null;
         const _G = (_c && typeof _c.getGame === 'function') ? _c.getGame() : null;
-        const inTpp = !!(_cfg && _cfg.camMode === 'tpp' && _G && _G.on && _G.phase === 'play' && !document.body.classList.contains('lb'));
+        const inTpp = !!(_cfg && _cfg.camMode === 'tpp' && _G && _G.on && _G.phase === 'play' && !document.body.classList.contains('lb') && !document.body.classList.contains('settings-open'));
         shBtn.style.display = inTpp ? 'inline-flex' : 'none';
       }, 300));
 
