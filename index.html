@@ -24392,7 +24392,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         try {
           const _isMobGL = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
           const _initResMode = (() => { try { const v = localStorage.getItem('ts_res_mode'); return (v === 'low' || v === 'high' || v === 'ultra') ? v : (_isMobGL ? 'high' : 'ultra'); } catch (_) { return _isMobGL ? 'high' : 'ultra'; } })();
-          R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: (_initResMode !== 'low') || !_isMobGL, powerPreference: 'high-performance', stencil: false });
+          R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: (!_isMobGL && _initResMode !== 'low'), powerPreference: 'high-performance', stencil: false });
           R.outputEncoding = THREE.sRGBEncoding;
           R.toneMapping = THREE.ACESFilmicToneMapping;
           R.toneMappingExposure = 1.14;
@@ -33308,7 +33308,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (fx.victim !== victim) continue;
           if (fx.rift && S) {
             S.remove(fx.rift);
-            fx.rift.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.dispose()); } });
+            fx.rift.traverse(o => { if (o.geometry && o.geometry !== _tsDeathDarkGeo && o.geometry !== _tsDeathRingGeo) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.dispose()); } }); if (fx.victim && fx.victim.g && fx.baseScale) { fx.victim.g.scale.copy(fx.baseScale); fx.victim.g.position.y = fx.baseY; }
           }
           for (const part of fx.body) {
             part.mesh.material = part.wasArray ? part.originals : part.originals[0];
@@ -33325,50 +33325,38 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         }
       }
 
+      let _tsDeathDarkGeo = null, _tsDeathRingGeo = null;
       function createDeathSinkFx(victim) {
         if (!victim) return;
-        // Restore any previous death animation before starting a fresh one.
         finishDeathSinkFxFor(victim);
-        const fx = { victim, age: 0, duration: 2.05, baseY: victim.g ? victim.g.position.y : 0, meshes: [], rift: null, body: [] };
+        const fx = {
+          victim,
+          age: 0,
+          duration: 0.85,
+          baseY: victim.g ? victim.g.position.y : 0,
+          baseScale: victim.g ? victim.g.scale.clone() : null,
+          meshes: [],
+          rift: null,
+          body: [],
+          riftParts: null
+        };
         if (victim.g) {
-          // Keep the character upright; clone materials so only this dying character fades.
           victim.g.rotation.x = 0;
           victim.g.rotation.z = 0;
-          victim.g.traverse(o => {
-            if (!o.isMesh || !o.material) return;
-            const wasArray = Array.isArray(o.material);
-            const originals = wasArray ? o.material : [o.material];
-            const copies = originals.map(m => {
-              const c = m.clone(); c.transparent = true; c.opacity = 1; c.depthWrite = true; return c;
-            });
-            o.material = wasArray ? copies : copies[0];
-            fx.body.push({ mesh: o, materials: copies, originals, wasArray, baseScale: o.scale.clone(), originalOpacity: originals.map(m => m.opacity), originalDepthWrite: originals.map(m => m.depthWrite) });
-          });
         }
+        // Lightweight pooled-geometry rift ring (zero material cloning, zero shader recompile stutter)
         if (hasThree && S) {
+          if (!_tsDeathDarkGeo) _tsDeathDarkGeo = new THREE.CircleGeometry(0.75, 16);
+          if (!_tsDeathRingGeo) _tsDeathRingGeo = new THREE.RingGeometry(0.78, 0.96, 16);
           const rift = new THREE.Group();
           rift.position.set(victim.x, 0.035, victim.z);
-          const dark = new THREE.Mesh(new THREE.CircleGeometry(.78, 48), new THREE.MeshBasicMaterial({ color: 0x16030a, transparent: true, opacity: .0, depthWrite: false, side: THREE.DoubleSide }));
-          dark.rotation.x = -Math.PI / 2; dark.scale.set(.15, .15, 1); rift.add(dark);
-          const ring = new THREE.Mesh(new THREE.RingGeometry(.82, 1.02, 64), new THREE.MeshBasicMaterial({ color: 0xff1838, transparent: true, opacity: .0, side: THREE.DoubleSide, depthWrite: false }));
-          ring.rotation.x = -Math.PI / 2; ring.scale.set(.2, .2, 1); rift.add(ring);
+          const dark = new THREE.Mesh(_tsDeathDarkGeo, new THREE.MeshBasicMaterial({ color: 0x16030a, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }));
+          dark.rotation.x = -Math.PI / 2; dark.scale.set(0.18, 0.18, 1); rift.add(dark);
+          const ring = new THREE.Mesh(_tsDeathRingGeo, new THREE.MeshBasicMaterial({ color: 0xff1838, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide }));
+          ring.rotation.x = -Math.PI / 2; ring.scale.set(0.22, 0.22, 1); rift.add(ring);
+          S.add(rift);
+          fx.rift = rift;
           fx.riftParts = { dark, ring, cracks: [] };
-          // Jagged, lightning-like fissures radiating from the opening.
-          for (let k = 0; k < 12; k++) {
-            const a = k * Math.PI * 2 / 12 + (Math.random() - .5) * .18;
-            const len = .65 + Math.random() * .8;
-            const pts = [new THREE.Vector3(Math.cos(a)*.18, .012, Math.sin(a)*.18)];
-            let r = .18;
-            for (let j = 0; j < 4; j++) {
-              r += len / 4;
-              const aa = a + (Math.random() - .5) * .42;
-              pts.push(new THREE.Vector3(Math.cos(aa)*r, .014 + Math.random()*.012, Math.sin(aa)*r));
-            }
-            const geo = new THREE.BufferGeometry().setFromPoints(pts);
-            const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: k % 3 === 0 ? 0xffb0bd : 0xff2348, transparent: true, opacity: 0, linewidth: 2 }));
-            rift.add(line); fx.riftParts.cracks.push(line);
-          }
-          S.add(rift); fx.rift = rift;
         }
         deathSinkFx.push(fx);
         if (victim.human) victim.cy = 0;
@@ -33379,12 +33367,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const fx = deathSinkFx[i]; fx.age += dt;
           const t = Math.max(0, Math.min(1, fx.age / fx.duration));
           const smooth = t * t * (3 - 2 * t);
-          // Fade the standing body from the feet upward without tipping it over.
-          for (const part of fx.body) {
-            const fade = Math.max(0, 1 - Math.max(0, (t - .12) / .78));
-            for (const m of part.materials) m.opacity = fade;
-            const sy = Math.max(.035, 1 - smooth * .94);
-            part.mesh.scale.set(part.baseScale.x, part.baseScale.y * sy, part.baseScale.z);
+          // Smoothly sink & shrink the character without cloning materials (zero GPU stutter)
+          if (fx.victim && fx.victim.g && fx.baseScale) {
+            const sy = Math.max(0.02, 1 - smooth * 0.96);
+            fx.victim.g.scale.set(fx.baseScale.x * (1 - smooth * 0.25), fx.baseScale.y * sy, fx.baseScale.z * (1 - smooth * 0.25));
+            fx.victim.g.position.y = fx.baseY - smooth * 0.22;
           }
           if (fx.riftParts) {
             const { dark, ring, cracks } = fx.riftParts;
@@ -33398,7 +33385,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             }
           }
           if (t >= 1) {
-            if (fx.rift && S) { S.remove(fx.rift); fx.rift.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+            if (fx.rift && S) { S.remove(fx.rift); fx.rift.traverse(o => { if (o.geometry && o.geometry !== _tsDeathDarkGeo && o.geometry !== _tsDeathRingGeo) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } if (fx.victim && fx.victim.g && fx.baseScale) { fx.victim.g.scale.copy(fx.baseScale); fx.victim.g.position.y = fx.baseY; if (!fx.victim.alive) fx.victim.g.visible = false; }
             for (const part of fx.body) { part.mesh.material = part.wasArray ? part.originals : part.originals[0]; part.mesh.scale.copy(part.baseScale); part.mesh.visible = true; for (const m of part.materials) m.dispose(); for (let j = 0; j < part.originals.length; j++) { part.originals[j].opacity = part.originalOpacity[j]; part.originals[j].depthWrite = part.originalDepthWrite[j]; part.originals[j].needsUpdate = true; } }
             if (fx.victim && fx.victim.g && !fx.victim.alive && !fx.victim.human) fx.victim.g.visible = false;
             deathSinkFx.splice(i, 1);
@@ -40558,11 +40545,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (P.alive) {
             // استعادة الصحة تدريجياً بعد مرور 3 ثوانٍ كاملة دون تلقي أي إصابة
             if (G.phase === 'play' && P.hp < 100 && performance.now() - P.lastDamageTime >= 3000) {
+              const _prevHpI = Math.ceil(Math.max(0, P.hp));
               P.hp = Math.min(100, P.hp + 12 * dt);
-              $('hpf').style.width = P.hp + '%';
-              $('hpnum').innerHTML = '<b class="hp-tag">HP</b> ' + Math.ceil(Math.max(0, P.hp)) + '/100';
-              document.body.classList.toggle('low-health', P.hp <= 30);
-              setHpBarStyle(P.hp);
+              const _newHpI = Math.ceil(Math.max(0, P.hp));
+              if (_newHpI !== _prevHpI) {
+                $('hpf').style.width = _newHpI + '%';
+                $('hpnum').innerHTML = '<b class="hp-tag">HP</b> ' + _newHpI + '/100';
+                document.body.classList.toggle('low-health', P.hp <= 30);
+                setHpBarStyle(P.hp);
+              }
             }
             const [jx, jy, l] = dirv();
             const safePos = freePlayerPosition(P.x, P.z, .42, P.y);
@@ -42552,7 +42543,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               });
             }
           }
-        }, 33); // Smooth delta-compressed ~30Hz updates with bufferbloat guard
+        }, 50); // Smooth delta-compressed ~30Hz updates with bufferbloat guard
 
         ONL.pingTimer = setInterval(() => {
           if (!ONL.active) return;
