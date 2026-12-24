@@ -772,9 +772,14 @@ wss.on('connection', (ws, req) => {
           outfit: p.outfit || store.outfits[p.id] || null
         }))
       };
-      // Send start_match to teammates (leader already started locally)
+      // Send authoritative room state & start_match to teammates (and sync leader room state)
+      broadcastRoomState(room);
       for (const p of room.players.values()) {
-        if (p.id !== pid) sendToPlayer(p.id, payload);
+        if (p.id !== pid) {
+          sendToPlayer(p.id, payload);
+        } else {
+          sendToPlayer(p.id, Object.assign({}, payload, { type: 'start_match_ack' }));
+        }
         notifyFriendsPresence(p.id);
       }
       return;

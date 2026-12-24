@@ -24987,28 +24987,33 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
                 if (typeof arenaLabel === 'function') arenaLabel();
               } catch (_) {}
               const _m = (typeof window.__tsMode === 'string' && window.__tsMode) ? window.__tsMode : 'team';
-              if (typeof window.__TS_ENTER_MATCH_REAL === 'function') {
-                window.__TS_ENTER_MATCH_REAL(_m, () => {
-                  try {
-                    document.body.classList.remove('lb', 'ts-friends-open', 'settings-open', 'vault-open', 'shop-open', 'bp-open', 'gear-open', 'career-open', 'char-open', 'char-room', 'rewards-open', 'pirate-crate-open', 'battle-open', 'online-open');
-                    document.body.classList.add('ts-match-focus');
-                    const _lbEl = document.getElementById('lobby'); if (_lbEl) _lbEl.style.display = 'none';
-                    startMatch();
-                    document.body.classList.remove('lb');
-                    document.body.classList.add('ts-match-focus');
-                  } catch (e) {
-                    console.error('[TS] party startMatch error:', e);
-                    try { toast('خطأ عند دخول المباراة: ' + ((e && e.message) || e)); } catch (_) {}
+              const _runPartyStart = () => {
+                try {
+                  document.body.classList.remove('lb', 'ts-friends-open', 'settings-open', 'vault-open', 'shop-open', 'bp-open', 'gear-open', 'career-open', 'char-open', 'char-room', 'rewards-open', 'pirate-crate-open', 'battle-open', 'online-open');
+                  document.body.classList.add('ts-match-focus');
+                  const _lbEl = document.getElementById('lobby'); if (_lbEl) _lbEl.style.display = 'none';
+                  const _sbEl = document.getElementById('ts-friends-sidebar'); if (_sbEl) _sbEl.classList.remove('open');
+                  if (typeof window.__TS_SET_PAUSED === 'function') window.__TS_SET_PAUSED(false);
+                  startMatch();
+                  document.body.classList.remove('lb', 'ts-friends-open');
+                  document.body.classList.add('ts-match-focus');
+                  const _o = window.__TS_ONLINE;
+                  if (_o && _o.active && Array.isArray(_o.players) && _o.players.length > 1) {
+                    _o.inMatch = true;
+                    if (typeof window.__TS_ONLINE_APPLY_PARTY_SLOTS === 'function') window.__TS_ONLINE_APPLY_PARTY_SLOTS();
+                    if (typeof window.__TS_ONLINE_START_LOOPS === 'function') window.__TS_ONLINE_START_LOOPS();
                   }
+                } catch (e) {
+                  console.error('[TS] party startMatch error:', e);
                   try {
-                    const _o = window.__TS_ONLINE;
-                    if (_o && _o.active && Array.isArray(_o.players) && _o.players.length > 1) {
-                      _o.inMatch = true;
-                      if (typeof window.__TS_ONLINE_APPLY_PARTY_SLOTS === 'function') window.__TS_ONLINE_APPLY_PARTY_SLOTS();
-                      if (typeof window.__TS_ONLINE_START_LOOPS === 'function') window.__TS_ONLINE_START_LOOPS();
-                    }
+                    document.body.classList.remove('ts-match-focus');
+                    if (typeof showLobby === 'function') showLobby();
                   } catch (_) {}
-                });
+                  try { toast('خطأ عند دخول المباراة: ' + ((e && e.message) || e)); } catch (_) {}
+                }
+              };
+              if (typeof window.__TS_ENTER_MATCH_REAL === 'function') {
+                window.__TS_ENTER_MATCH_REAL(_m, _runPartyStart, { force: true });
               } else {
                 try { startMatch(); } catch (_) {}
               }
@@ -36278,6 +36283,20 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               return;
             }
           }
+          try {
+            const _psNow = Array.isArray(window.__TS_PARTY_STATE.players) ? window.__TS_PARTY_STATE.players : [];
+            const _onlNow = window.__TS_ONLINE;
+            const _myNowId = (window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.getMyId === 'function') ? window.__TS_FRIENDS_API.getMyId() : (_onlNow && _onlNow.myId);
+            if (_onlNow && _psNow.length > 0) {
+              _onlNow.mode = 'ws';
+              if (window.__TS_WS) _onlNow.ws = window.__TS_WS;
+              if (_myNowId) _onlNow.myId = _myNowId;
+              _onlNow.fillBots = !_isRoomMode;
+              _onlNow.players = _psNow.map(p => ({ id: p.playerId || p.id, name: p.name || 'لاعب', team: p.team || 'b', isHost: !!p.isHost }));
+              _onlNow.active = _onlNow.players.length > 1;
+              _onlNow.isHost = true;
+            }
+          } catch (_) {}
           if (window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
             window.__TS_FRIENDS_API.sendWS({
               type: 'start_match',
@@ -36336,28 +36355,33 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           } catch (_) {}
           try { _tsCancelMatchQueue(); } catch (_) {}
           const _m = (typeof window.__tsMode === 'string' && window.__tsMode) ? window.__tsMode : 'team';
+          const _runPartyStart2 = () => {
+            try {
+              document.body.classList.remove('lb', 'ts-friends-open', 'settings-open', 'vault-open', 'shop-open', 'bp-open', 'gear-open', 'career-open', 'char-open', 'char-room', 'rewards-open', 'pirate-crate-open', 'battle-open', 'online-open');
+              document.body.classList.add('ts-match-focus');
+              const _lbEl = document.getElementById('lobby'); if (_lbEl) _lbEl.style.display = 'none';
+              const _sbEl = document.getElementById('ts-friends-sidebar'); if (_sbEl) _sbEl.classList.remove('open');
+              if (typeof window.__TS_SET_PAUSED === 'function') window.__TS_SET_PAUSED(false);
+              startMatch();
+              document.body.classList.remove('lb', 'ts-friends-open');
+              document.body.classList.add('ts-match-focus');
+              const _o = window.__TS_ONLINE;
+              if (_o && _o.active && Array.isArray(_o.players) && _o.players.length > 1) {
+                _o.inMatch = true;
+                if (typeof window.__TS_ONLINE_APPLY_PARTY_SLOTS === 'function') window.__TS_ONLINE_APPLY_PARTY_SLOTS();
+                if (typeof window.__TS_ONLINE_START_LOOPS === 'function') window.__TS_ONLINE_START_LOOPS();
+              }
+            } catch (e) {
+              console.error('[TS] party startMatch error:', e);
+              try {
+                document.body.classList.remove('ts-match-focus');
+                if (typeof showLobby === 'function') showLobby();
+              } catch (_) {}
+              try { toast('خطأ عند دخول المباراة: ' + ((e && e.message) || e)); } catch (_) {}
+            }
+          };
           if (typeof window.__TS_ENTER_MATCH_REAL === 'function') {
-            window.__TS_ENTER_MATCH_REAL(_m, () => {
-                  try {
-                    document.body.classList.remove('lb', 'ts-friends-open', 'settings-open', 'vault-open', 'shop-open', 'bp-open', 'gear-open', 'career-open', 'char-open', 'char-room', 'rewards-open', 'pirate-crate-open', 'battle-open', 'online-open');
-                    document.body.classList.add('ts-match-focus');
-                    const _lbEl = document.getElementById('lobby'); if (_lbEl) _lbEl.style.display = 'none';
-                    startMatch();
-                    document.body.classList.remove('lb');
-                    document.body.classList.add('ts-match-focus');
-                  } catch (e) {
-                    console.error('[TS] party startMatch error:', e);
-                    try { toast('خطأ عند دخول المباراة: ' + ((e && e.message) || e)); } catch (_) {}
-                  }
-                  try {
-                    const _o = window.__TS_ONLINE;
-                    if (_o && _o.active && Array.isArray(_o.players) && _o.players.length > 1) {
-                      _o.inMatch = true;
-                      if (typeof window.__TS_ONLINE_APPLY_PARTY_SLOTS === 'function') window.__TS_ONLINE_APPLY_PARTY_SLOTS();
-                      if (typeof window.__TS_ONLINE_START_LOOPS === 'function') window.__TS_ONLINE_START_LOOPS();
-                    }
-                  } catch (_) {}
-                });
+            window.__TS_ENTER_MATCH_REAL(_m, _runPartyStart2, { force: true });
           } else {
             try { startMatch(); } catch (_) {}
           }
@@ -38773,7 +38797,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const botBodyColor = (team, i) => G.mode === 'ffa' ? BOT_TONES.f[(i - 1) % BOT_TONES.f.length] : BOT_TONES[team][(i % 4) % BOT_TONES[team].length];
         G.spawnInit = true;
         for (let i = 0; i < MATCH_N; i++) {
-          const team = (G.mode === 'ffa' || G.training || G.zombies) ? (i === 0 ? 'b' : 'r') : (i < 4 ? 'b' : 'r');
+          let team = (G.mode === 'ffa' || G.training || G.zombies) ? (i === 0 ? 'b' : 'r') : (i < 4 ? 'b' : 'r');
+          if (i === 0 && G.mode === 'team' && window.__TS_ONLINE && window.__TS_ONLINE.active && Array.isArray(window.__TS_ONLINE.players) && window.__TS_ONLINE.players.length > 1) {
+            const _myOnl = window.__TS_ONLINE.players.find(x => (x.id || x.playerId) === window.__TS_ONLINE.myId);
+            if (_myOnl && (_myOnl.team === 'b' || _myOnl.team === 'r')) team = _myOnl.team;
+          }
           const _zClasses = ['brute', 'runner', 'normal', 'brute', 'runner', 'normal'];
           const _zc = (G.zombies && i > 0) ? _zClasses[(i - 1) % _zClasses.length] : null;
           const _zName = _zc === 'brute' ? 'زومبي عملاق' : _zc === 'runner' ? 'زومبي سريع' : _zc === 'normal' ? 'زومبي زاحف' : ('لاعب ' + (i + 1));
@@ -41789,7 +41817,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const myEntry = ONL.players.find(x => (x.id || x.playerId) === ONL.myId);
           const myTeam = (myEntry && myEntry.team) ? myEntry.team : (pl[0].team || 'b');
           pl[0].team = myTeam;
-          const remotes = ONL.players.filter(x => (x.id || x.playerId) && (x.id || x.playerId) !== ONL.myId);
+          const remotes = ONL.players
+            .filter(x => (x.id || x.playerId) && (x.id || x.playerId) !== ONL.myId)
+            .slice()
+            .sort((a, b) => String(a.id || a.playerId).localeCompare(String(b.id || b.playerId)));
           const used = new Set([0]);
           for (const rp of remotes) {
             const rpId = rp.id || rp.playerId;
@@ -43002,7 +43033,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       transition: transform 0.12s ease, border-color 0.2s ease;
     }
     #ts-lang-btn:active { transform: scale(0.94); }
-    body:not(.lb) #ts-lang-btn, body.in-match #ts-lang-btn, body.settings-open #ts-lang-btn, body.online-open #ts-lang-btn, body.vault-open #ts-lang-btn, body.char-room #ts-lang-btn, body.char-open #ts-lang-btn, body.gear-open #ts-lang-btn, body.battle-open #ts-lang-btn, body.rewards-open #ts-lang-btn, body.bp-open #ts-lang-btn, body.shop-open #ts-lang-btn, body.shop-tryon #ts-lang-btn, body.mission-open #ts-lang-btn, body.career-open #ts-lang-btn { display: none !important; }
+    body:not(.lb) #ts-lang-btn, body.ts-match-focus #ts-lang-btn, body.in-match #ts-lang-btn, body.settings-open #ts-lang-btn, body.online-open #ts-lang-btn, body.vault-open #ts-lang-btn, body.char-room #ts-lang-btn, body.char-open #ts-lang-btn, body.gear-open #ts-lang-btn, body.battle-open #ts-lang-btn, body.rewards-open #ts-lang-btn, body.bp-open #ts-lang-btn, body.shop-open #ts-lang-btn, body.shop-tryon #ts-lang-btn, body.mission-open #ts-lang-btn, body.career-open #ts-lang-btn { display: none !important; }
   </style>
   <button id="ts-lang-btn" type="button" aria-label="Switch language">🌐 EN</button>
   <script id="ts-lang-js">
@@ -44924,6 +44955,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   #ts-fr-toggle .ts-fr-mail-badge.show { display: inline-block; }
 
   body:not(.lb) #ts-fr-toggle,
+  body.ts-match-focus #ts-fr-toggle,
   body.char-room #ts-fr-toggle,
   body.vault-open #ts-fr-toggle,
   body.shop-open #ts-fr-toggle,
@@ -45377,6 +45409,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     box-shadow: 0 0 8px #4ade80;
   }
   body:not(.lb) #ts-lobby-mic-btn,
+  body.ts-match-focus #ts-lobby-mic-btn,
   body.char-room #ts-lobby-mic-btn,
   body.vault-open #ts-lobby-mic-btn,
   body.shop-open #ts-lobby-mic-btn,
@@ -46600,20 +46633,43 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               window.__TS_ONLINE.inMatch = true;
             }
           } catch (_) {}
+          showToast('🎮 القائد بدأ المباراة — جارٍ دخولك مع فريقك...');
+          const _mMode = data.mode || data.roomMode || 'team';
           if (typeof window.__TS_LAUNCH_PARTY_MATCH === 'function') {
-            showToast('🎮 القائد بدأ المباراة — جارٍ دخولك مع فريقك...');
-            window.__TS_LAUNCH_PARTY_MATCH(data.map, data.mode || data.roomMode);
-            setTimeout(() => {
-              try {
-                if (window.__TS_ONLINE && window.__TS_ONLINE.inMatch) {
-                  document.body.classList.remove('lb');
-                  document.body.classList.add('ts-match-focus');
-                  const _lbEl = document.getElementById('lobby'); if (_lbEl) _lbEl.style.display = 'none';
-                  const _sbEl = document.getElementById('ts-friends-sidebar'); if (_sbEl) _sbEl.classList.remove('open');
-                }
-              } catch (_) {}
-            }, 600);
+            window.__TS_LAUNCH_PARTY_MATCH(data.map, _mMode);
+          } else if (window.__TS_CORE && typeof window.__TS_CORE.startMatch === 'function') {
+            try {
+              if (_mMode) window.__tsMode = _mMode;
+              if (data.map && typeof window.__tsSetSelectedMap === 'function') window.__tsSetSelectedMap(data.map);
+              document.body.classList.remove('lb', 'ts-friends-open');
+              document.body.classList.add('ts-match-focus');
+              const _lbEl = document.getElementById('lobby'); if (_lbEl) _lbEl.style.display = 'none';
+              window.__TS_CORE.startMatch();
+              if (typeof window.__TS_ONLINE_APPLY_PARTY_SLOTS === 'function') window.__TS_ONLINE_APPLY_PARTY_SLOTS();
+              if (typeof window.__TS_ONLINE_START_LOOPS === 'function') window.__TS_ONLINE_START_LOOPS();
+            } catch (e) { console.error('[TS] fallback party startMatch error:', e); }
           }
+          setTimeout(() => {
+            try {
+              const _refs = (typeof window.__TS_GET_LOBBY_REFS === 'function') ? window.__TS_GET_LOBBY_REFS() : {};
+              const _G = _refs && _refs.G;
+              if (_G && !_G.on && window.__TS_CORE && typeof window.__TS_CORE.startMatch === 'function') {
+                // Match didn't finish starting — force clean start instead of leaving player stuck
+                window.__TS_CORE.startMatch();
+                if (typeof window.__TS_ONLINE_APPLY_PARTY_SLOTS === 'function') window.__TS_ONLINE_APPLY_PARTY_SLOTS();
+                if (typeof window.__TS_ONLINE_START_LOOPS === 'function') window.__TS_ONLINE_START_LOOPS();
+              }
+              if (_G && _G.on && !_G.lobby) {
+                document.body.classList.remove('lb', 'ts-friends-open');
+                document.body.classList.add('ts-match-focus');
+                const _lbEl = document.getElementById('lobby'); if (_lbEl) _lbEl.style.display = 'none';
+                const _sbEl = document.getElementById('ts-friends-sidebar'); if (_sbEl) _sbEl.classList.remove('open');
+              } else if (_G && !_G.on) {
+                document.body.classList.remove('ts-match-focus');
+                if (typeof window.__TS_SHOW_LOBBY === 'function') window.__TS_SHOW_LOBBY();
+              }
+            } catch (_) {}
+          }, 1600);
           return;
         }
         if (data.type === 'state' || data.type === 'hit' || data.type === 'shoot' || data.type === 'kill' || data.type === 'chat') {
@@ -50057,9 +50113,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
      */
     window.__TS_RUN_REAL_LOADER = async function (steps, initialMsg, opts) {
       const now = Date.now();
+      const _forceLoader = !!(opts && opts.force);
       if (window.__TS_LOADER_RUNNING) {
-        // Guard against stuck loader lock after 12 seconds
-        if (_loaderStartAt && (now - _loaderStartAt) > 6000) {
+        // Guard against stuck loader lock after 6 seconds, or allow forced party match entry
+        if (_forceLoader || (_loaderStartAt && (now - _loaderStartAt) > 6000)) {
           window.__TS_LOADER_RUNNING = false;
         } else {
           return;
@@ -50141,14 +50198,16 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       return window.__TS_RUN_REAL_LOADER(steps, msg, { minMs: 850, stepMs: 90 });
     };
 
-    window.__TS_ENTER_MATCH_REAL = function (modeName, launchFn) {
+    window.__TS_ENTER_MATCH_REAL = function (modeName, launchFn, opts) {
       const isEn = (typeof window.__TS_GET_LANG === 'function') ? window.__TS_GET_LANG() === 'en' : false;
       return window.__TS_RUN_REAL_LOADER([
         {
           pct: 12,
           msg: isEn ? 'Sleeping Lobby & background pages...' : 'جارٍ إيقاف اللوبي والصفحات الخلفية...',
           run: () => {
+            document.body.classList.remove('lb');
             document.body.classList.add('ts-match-focus');
+            try { const _lbEl = document.getElementById('lobby'); if (_lbEl) _lbEl.style.display = 'none'; } catch (_) {}
             try { const _LS = (window.__TS_CORE && typeof window.__TS_CORE.getLobbyScene === 'function') ? window.__TS_CORE.getLobbyScene() : null; if (_LS) _LS.visible = false; } catch (_) {}
           }
         },
@@ -50162,6 +50221,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           msg: isEn ? 'Spawning players & weapons...' : 'جارٍ تجهيز اللاعبين والأسلحة...',
           run: () => {
             if (typeof launchFn === 'function') launchFn();
+            try {
+              const _lbEl = document.getElementById('lobby'); if (_lbEl) _lbEl.style.display = 'none';
+              document.body.classList.remove('lb', 'ts-friends-open');
+              document.body.classList.add('ts-match-focus');
+            } catch (_) {}
           }
         },
         {
@@ -50197,7 +50261,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             } catch (_) {}
           }
         }
-      ], isEn ? ('Entering ' + modeName + '...') : ('جارٍ الدخول إلى ' + modeName + '...'), { minMs: 1000, stepMs: 100 });
+      ], isEn ? ('Entering ' + modeName + '...') : ('جارٍ الدخول إلى ' + modeName + '...'), Object.assign({ minMs: 1000, stepMs: 100 }, opts || {}));
     };
 
     window.__TS_RETURN_LOBBY_REAL = function (lobbyFn) {
