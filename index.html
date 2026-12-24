@@ -2052,7 +2052,7 @@
 
     #missions-panel {
       display: none; position: fixed; inset: 0; width: 100%; height: 100%; max-height: 100%;
-      z-index: 120; flex-direction: column; gap: 14px; overflow-y: auto; box-sizing: border-box;
+      z-index: 2147483640 !important; flex-direction: column; gap: 14px; overflow-y: auto; box-sizing: border-box;
       padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
       background: radial-gradient(ellipse at 50% 0%, rgba(65,79,96,.98), rgba(13,18,26,.99) 58%);
       border: 0; border-radius: 0; color: #f8fafc; box-shadow: none; direction: rtl;
@@ -46270,7 +46270,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     transition: transform 0.25s ease;
     pointer-events: none;
   }
-  #ts-invite-toast.show { transform: translateX(-50%) translateY(0); pointer-events: auto; }
+  #ts-invite-toast.show { display: flex !important; visibility: visible !important; opacity: 1 !important; transform: translateX(-50%) translateY(0) !important; pointer-events: auto !important; z-index: 2147483640 !important; }
   #ts-invite-toast .ts-inv-msg { font-size: 11.5px; font-weight: 800; text-align: center; }
   #ts-invite-toast .ts-inv-btns { display: flex; gap: 6px; }
   #ts-invite-toast .ts-inv-btns button {
@@ -47636,7 +47636,52 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     renderFriends();
   }
 
+  let deferredInvites = [];
+  let deferredInvTimer = null;
+
+  function isLocalPlayerInMatch() {
+    try {
+      const b = document.body;
+      if (!b) return false;
+      if (b.classList.contains('in-match') || b.classList.contains('ts-match-focus')) return true;
+      const inLobbySubScreen = b.classList.contains('vault-open') || b.classList.contains('shop-open') ||
+        b.classList.contains('shop-tryon') || b.classList.contains('bp-open') ||
+        b.classList.contains('gear-open') || b.classList.contains('char-room') ||
+        b.classList.contains('char-open') || b.classList.contains('career-open') ||
+        b.classList.contains('rewards-open') || b.classList.contains('pirate-crate-open') ||
+        b.classList.contains('settings-open') || b.classList.contains('online-open');
+      if (inLobbySubScreen) return false;
+      return !b.classList.contains('lb');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function flushDeferredInvites() {
+    if (!deferredInvites.length || isLocalPlayerInMatch()) return;
+    clearTimeout(deferredInvTimer);
+    deferredInvTimer = setTimeout(() => {
+      if (!deferredInvites.length || isLocalPlayerInMatch()) return;
+      const next = deferredInvites.pop();
+      deferredInvites = [];
+      if (next) showInvitePopup(next);
+    }, 450);
+  }
+
+  try {
+    const _invLobbyObs = new MutationObserver(() => {
+      if (!isLocalPlayerInMatch() && deferredInvites.length) flushDeferredInvites();
+    });
+    if (document.body) _invLobbyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  } catch (_) {}
+
   function showInvitePopup(inv) {
+    if (!inv) return;
+    if (isLocalPlayerInMatch()) {
+      deferredInvites = deferredInvites.filter(x => x && x.fromId !== inv.fromId);
+      deferredInvites.push(inv);
+      return;
+    }
     pendingInvite = inv;
     const toastEl = $('ts-invite-toast');
     const msgEl = $('ts-inv-msg');
@@ -47733,7 +47778,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           return;
         }
         if (data.type === 'invite_sent') {
-          showToast('تم إرسال الدعوة إلى ' + (data.targetName || data.targetId) + ' ✓');
+          if (data.queued) {
+            showToast('صاحبك في مباراة — ستصله الدعوة فور خروجه للوبي ✓');
+          } else {
+            showToast('تم إرسال الدعوة إلى ' + (data.targetName || data.targetId) + ' ✓');
+          }
           return;
         }
         if (data.type === 'invite_declined') {

@@ -62,6 +62,43 @@ loadStore();
 // ===== Runtime State =====
 const clientsById = new Map(); // playerId -> Set<ws>
 const rooms = new Map();       // roomCode -> { code, hostId, mode, map, fillBots, inMatch, players: Map<playerId, playerObj> }
+const queuedInvites = new Map(); // targetId -> Array<inviteObj> (held while target is in_match)
+
+function isPlayerInMatch(playerId) {
+  return getPlayerStatus(playerId) === 'in_match';
+}
+
+function queueInviteForPlayer(targetId, inviteObj) {
+  if (!targetId || !inviteObj) return;
+  const list = queuedInvites.get(targetId) || [];
+  const filtered = list.filter((x) => x && x.fromId !== inviteObj.fromId && (Date.now() - (x.queuedAt || 0)) < 10 * 60 * 1000);
+  filtered.push(inviteObj);
+  queuedInvites.set(targetId, filtered);
+}
+
+function flushQueuedInvites(targetId) {
+  if (!targetId || !queuedInvites.has(targetId) || !isOnline(targetId)) return;
+  if (isPlayerInMatch(targetId)) return;
+  const list = queuedInvites.get(targetId) || [];
+  queuedInvites.delete(targetId);
+  const now = Date.now();
+  const valid = list.filter((inv) => {
+    if (!inv || (now - (inv.queuedAt || 0)) > 10 * 60 * 1000) return false;
+    return rooms.has(inv.partyId) || !!findRoomOfPlayer(inv.fromId);
+  });
+  if (!valid.length) return;
+  setTimeout(() => {
+    if (!isOnline(targetId) || isPlayerInMatch(targetId)) {
+      valid.forEach((inv) => queueInviteForPlayer(targetId, inv));
+      return;
+    }
+    valid.forEach((inv) => {
+      if (rooms.has(inv.partyId) || findRoomOfPlayer(inv.fromId)) {
+        sendToPlayer(targetId, inv);
+      }
+    });
+  }, 450);
+}
 
 function cleanId(v) {
   return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
@@ -579,20 +616,33 @@ wss.on('connection', (ws, req) => {
         rooms.set(code, room);
         broadcastRoomState(room);
       }
-      sendToPlayer(targetId, {
+      const invitePayload = {
         type: 'friend_invite',
         fromId: pid,
         fromName: store.names[pid] || ws.playerName || ('لاعب #' + pid.slice(-4)),
         partyId: room.code,
         relation: 'ally',
         roomMode: room.mode,
-        map: room.map
-      });
-      sendJSON(ws, {
-        type: 'invite_sent',
-        targetId,
-        targetName: store.names[targetId] || targetId
-      });
+        map: room.map,
+        queuedAt: Date.now()
+      };
+      if (isPlayerInMatch(targetId)) {
+        queueInviteForPlayer(targetId, invitePayload);
+        sendJSON(ws, {
+          type: 'invite_sent',
+          targetId,
+          targetName: store.names[targetId] || targetId,
+          queued: true
+        });
+      } else {
+        sendToPlayer(targetId, invitePayload);
+        sendJSON(ws, {
+          type: 'invite_sent',
+          targetId,
+          targetName: store.names[targetId] || targetId,
+          queued: false
+        });
+      }
       return;
     }
 
@@ -608,6 +658,10 @@ wss.on('connection', (ws, req) => {
             byName: store.names[pid] || ws.playerName || pid
           });
         }
+        return;
+      }
+      if (isPlayerInMatch(pid)) {
+        sendJSON(ws, { type: 'error', message: 'لا يمكنك قبول الدعوة أثناء المباراة، اخرج إلى اللوبي أولاً' });
         return;
       }
       const room = rooms.get(String(msg.partyId || '')) || findRoomOfPlayer(fromId);
@@ -1035,6 +1089,10 @@ wss.on('connection', (ws, req) => {
       }
       broadcastRoomState(room);
       notifyFriendsPresence(pid);
+      flushQueuedInvites(pid);
+      for (const m of room.players.values()) {
+        if (m.id !== pid && !m.inMatch) flushQueuedInvites(m.id);
+      }
       return;
     }
 
