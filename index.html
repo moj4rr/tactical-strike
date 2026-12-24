@@ -34220,9 +34220,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (typeof window.__tsTriggerHitmarker === 'function') { try { window.__tsTriggerHitmarker(!!hd, _hmK); } catch (_) {} }
           if (_hmK && typeof window.__tsTriggerKillBanner === 'function') { try { window.__tsTriggerKillBanner(!!hd, (by.killStreak || 0) + 1, !!window.__tsNadeDmgActive); } catch (_) {} }
         }
-        if (!fromNet && by && victim && victim.isRemote && (by.human || (window.__TS_ONLINE && window.__TS_ONLINE.isHost)) && typeof window.__TS_ONLINE_NOTIFY_HIT === 'function') {
-          window.__TS_ONLINE_NOTIFY_HIT(victim, Math.max(0, Math.min(200, Math.round(amount || 0))), by, hd);
-        } else if (!fromNet && by && by.human && victim && !victim.human && !victim.isRemote && !victim.isDisabledSlot && window.__TS_ONLINE && window.__TS_ONLINE.active && !window.__TS_ONLINE.isHost && typeof window.__TS_ONLINE_NOTIFY_BOT_HIT === 'function') {
+        if (!fromNet && by && by.human && victim && !victim.human && !victim.isRemote && !victim.isDisabledSlot && window.__TS_ONLINE && window.__TS_ONLINE.active && !window.__TS_ONLINE.isHost && typeof window.__TS_ONLINE_NOTIFY_BOT_HIT === 'function') {
           window.__TS_ONLINE_NOTIFY_BOT_HIT(victim, Math.max(0, Math.min(200, Math.round(amount || 0))), by, hd);
         }
         if (victim.human) {
@@ -34783,7 +34781,16 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             const hd = !!h.object.userData.head;
             const zoneInfo = resolveBodyZoneAndHeightRatio(o, h.point, hd);
             let d = Math.max(1, Math.round(calcRifleDamage(zoneInfo, h.distance || 0) * (WP[P.wp].dm || 1) * _modS.dmMul));
-            if (wpBase(P.wp) === 'sniper' && P.wp !== 'dmr') { const _sMul = (WP[P.wp].dm || 3.2) / (WP.sniper.dm || 3.2); d = Math.round((zoneInfo.zone === 'head' ? 110 : zoneInfo.zone === 'torso' ? 70 : 40) * _sMul); }
+            const _wpB = wpBase(P.wp);
+            if (_wpB === 'sniper' && P.wp !== 'dmr') { const _sMul = (WP[P.wp].dm || 3.2) / (WP.sniper.dm || 3.2); d = Math.round((zoneInfo.zone === 'head' ? 110 : zoneInfo.zone === 'torso' ? 70 : 40) * _sMul); }
+            if (window.__tsMode === 'room') {
+              const _isHsR = zoneInfo.zone === 'head';
+              const _rCap = (_wpB === 'sniper' && P.wp !== 'dmr') ? (_isHsR ? 110 : 70)
+                : (P.wp === 'dmr') ? (_isHsR ? 65 : 40)
+                : (_wpB === 'shotgun') ? (_isHsR ? 18 : 12)
+                : (_isHsR ? 42 : 26);
+              d = Math.max(1, Math.min(_rCap, d));
+            }
             if (!o.alive || o.isDisabledSlot || _inOwnSpawnSafe(o)) continue;
             const ok = o.alive && o.inv <= 0 && G.phase === 'play';
             const hsFlag = zoneInfo.zone === 'head';
@@ -42322,6 +42329,19 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (ONL.isHost && ONL.mode === 'p2p' && senderId) {
             p2pBroadcast(msg, senderId);
           }
+          if (msg.hitId) {
+            if (!ONL._seenHits) ONL._seenHits = new Map();
+            const _hNow = performance.now();
+            const _hKey = (msg.fromId || senderId || '') + '|' + String(msg.hitId);
+            const _hPrev = ONL._seenHits.get(_hKey) || 0;
+            if (_hPrev && (_hNow - _hPrev) < 4000) return;
+            ONL._seenHits.set(_hKey, _hNow);
+            if (ONL._seenHits.size > 400) {
+              for (const [k, t] of ONL._seenHits) {
+                if (_hNow - t > 4000) ONL._seenHits.delete(k);
+              }
+            }
+          }
           const _core = window.__TS_CORE;
           const _P = (_core && typeof _core.getPlayer === 'function') ? _core.getPlayer() : null;
           if (msg.targetId === ONL.myId && _P && _P.alive && _core && typeof _core.applyDamage === 'function') {
@@ -42331,7 +42351,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               : { name: msg.fromName || 'لاعب', team: msg.fromTeam || 'r', human: false };
             const _inAmt = Math.max(0, Number(msg.amount) || 0);
             const _roomHit = (window.__tsMode === 'room');
-            const _finalAmt = (_roomHit && _inAmt > 0) ? Math.max(1, Math.min(200, Math.round(_inAmt))) : _inAmt;
+            let _finalAmt = _inAmt;
+            if (_roomHit && _inAmt > 0) {
+              const _hWp = String(msg.wp || 'smg').toLowerCase();
+              const _hSniper = (_hWp.includes('sniper') && _hWp !== 'dmr');
+              const _hDmr = (_hWp === 'dmr');
+              const _hShotgun = _hWp.includes('shotgun');
+              const _hCap = _hSniper ? (msg.hd ? 110 : 70) : _hDmr ? (msg.hd ? 65 : 40) : _hShotgun ? (msg.hd ? 18 : 12) : (msg.hd ? 42 : 26);
+              _finalAmt = Math.max(1, Math.min(_hCap, Math.round(_inAmt)));
+            }
             _core.applyDamage(_P, _finalAmt, attacker, !!msg.hd, true, _roomHit);
           }
           return;
@@ -42514,8 +42542,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       };
       window.__TS_ONLINE_NOTIFY_HIT = function(victim, amount, by, hd) {
         if (!ONL.active || !ONL.inMatch || !victim || !victim.isRemote || !victim.remoteId) return;
+        ONL._hitSeq = (ONL._hitSeq || 0) + 1;
+        const _wpKey = (by && by.unarmed) ? 'melee' : ((by && by.wp) ? by.wp : 'smg');
         sendNet({
           type: 'hit',
+          hitId: (ONL.myId || 'p') + '-' + ONL._hitSeq + '-' + Date.now().toString(36),
+          wp: _wpKey,
           matchId: ONL.matchId || null,
           fromId: ONL.myId,
           fromName: (by && by.name) ? by.name : 'لاعب',
@@ -43326,8 +43358,16 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           try { if (ONL.ws && ONL.ws.readyState === 1) ONL.ws.send(JSON.stringify(actionMsg)); } catch (_) {}
         };
         if (ONL.ws && ONL.ws.readyState === 1) { sendAction(); return true; }
+        if (window.__TS_WS && window.__TS_WS.readyState === 1) {
+          ONL.ws = window.__TS_WS;
+          ONL.active = true;
+          setStatus('متصل بالسيرفر ✓', 'ok');
+          sendAction();
+          startLoops();
+          return true;
+        }
         try {
-          if (ONL.ws) { try { ONL.ws.close(); } catch (_) {} }
+          if (ONL.ws && ONL.ws !== window.__TS_WS) { try { ONL.ws.close(); } catch (_) {} }
           const ws = new WebSocket(url);
           ONL.ws = ws;
           ws.onopen = () => {
@@ -47328,7 +47368,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           ONL.ws = ws;
           ONL.myId = MY_ID;
           ONL.roomCode = data.roomCode || data.partyId || ONL.roomCode || '';
-          ONL.roomMode = '4v4';
+          ONL.roomMode = data.roomMode || data.mode || ONL.roomMode || '4v4';
           ONL.fillBots = (data.roomMode === 'room' || data.mode === 'room' || data.fillBots === false) ? false : true;
           ONL.players = norm;
           ONL.isHost = computeIsLeader();

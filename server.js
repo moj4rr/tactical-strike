@@ -33,6 +33,9 @@ function loadStore() {
         store.outfits = parsed.outfits && typeof parsed.outfits === 'object' ? parsed.outfits : {};
         store.avatars = parsed.avatars && typeof parsed.avatars === 'object' ? parsed.avatars : {};
         store.banners = parsed.banners && typeof parsed.banners === 'object' ? parsed.banners : {};
+        store.presets = parsed.presets && typeof parsed.presets === 'object' ? parsed.presets : {};
+        store.loadouts = parsed.loadouts && typeof parsed.loadouts === 'object' ? parsed.loadouts : {};
+        store.profiles = parsed.profiles && typeof parsed.profiles === 'object' ? parsed.profiles : {};
       }
     }
   } catch (err) {
@@ -113,8 +116,13 @@ function sendToPlayer(playerId, obj) {
   if (!set || !set.size) return false;
   let sent = false;
   for (const ws of set) {
+    if (ws.readyState > 1) {
+      set.delete(ws);
+      continue;
+    }
     if (sendJSON(ws, obj)) sent = true;
   }
+  if (set.size === 0) clientsById.delete(playerId);
   return sent;
 }
 function isOnline(playerId) {
@@ -277,14 +285,18 @@ function checkRoomForfeit(room) {
     if (!isOnline(id)) continue;
     if (p && p.team === 'r') onlineR++; else onlineB++;
   }
-  if (onlineB === 0 && onlineR > 0) {
+  if ((onlineB === 0 && onlineR > 0) || (onlineR === 0 && onlineB > 0)) {
+    const winnerTeam = onlineR > 0 ? 'r' : 'b';
     const mid = room.activeMatch.matchId || null;
+    room.inMatch = false;
     room.activeMatch = null;
-    broadcastToRoom(room, { type: 'room_forfeit', winnerTeam: 'r', matchId: mid, roomCode: room.code });
-  } else if (onlineR === 0 && onlineB > 0) {
-    const mid = room.activeMatch.matchId || null;
-    room.activeMatch = null;
-    broadcastToRoom(room, { type: 'room_forfeit', winnerTeam: 'b', matchId: mid, roomCode: room.code });
+    for (const m of room.players.values()) {
+      m.inMatch = false;
+      m.joinedMatchId = null;
+      m.ready = (m.id === room.hostId);
+    }
+    broadcastToRoom(room, { type: 'room_forfeit', winnerTeam, matchId: mid, roomCode: room.code });
+    broadcastRoomState(room);
   }
 }
 
@@ -552,7 +564,7 @@ wss.on('connection', (ws, req) => {
           hostId: pid,
           mode: msg.roomMode || 'team',
           map: msg.map || 'port',
-          fillBots: true,
+          fillBots: (msg.roomMode || 'team') !== 'room',
           inMatch: false,
           players: new Map()
         };
@@ -773,12 +785,12 @@ wss.on('connection', (ws, req) => {
       if (!targetId) return;
       store.profiles = store.profiles || {};
       const prof = store.profiles[targetId] || {};
-      const isOnline = isOnline(targetId);
+      const online = isOnline(targetId);
       sendToPlayer(pid, {
         type: 'profile_data',
         playerId: targetId,
         name: store.names[targetId] || ('لاعب #' + targetId.slice(-4)),
-        online: isOnline,
+        online,
         avatar: store.avatars[targetId] || '',
         banner: store.banners[targetId] || '',
         bio: prof.bio || 'جاهز للمعركة',
@@ -1029,6 +1041,32 @@ wss.on('connection', (ws, req) => {
       if ((msg.type === 'bots_state' || msg.type === 'match_sync') && room.hostId !== pid) return;
       const activeMid = room.activeMatch ? room.activeMatch.matchId : null;
       if (activeMid && msg.matchId && msg.matchId !== activeMid) return;
+      if (msg.type === 'hit') {
+        if (msg.hitId) {
+          if (!room._seenHitIds) room._seenHitIds = new Map();
+          const nowTs = Date.now();
+          const hKey = pid + '|' + String(msg.hitId).slice(0, 64);
+          if (room._seenHitIds.has(hKey) && (nowTs - room._seenHitIds.get(hKey)) < 4000) return;
+          room._seenHitIds.set(hKey, nowTs);
+          if (room._seenHitIds.size > 500) {
+            for (const [k, t] of room._seenHitIds) {
+              if (nowTs - t > 4000) room._seenHitIds.delete(k);
+            }
+          }
+        }
+        let amt = Math.max(0, Number(msg.amount) || 0);
+        if (room.mode === 'room' && amt > 0) {
+          const wp = String(msg.wp || 'smg').toLowerCase();
+          const isSniper = (wp.includes('sniper') && wp !== 'dmr');
+          const isDmr = (wp === 'dmr');
+          const isShotgun = wp.includes('shotgun');
+          const cap = isSniper ? (msg.hd ? 110 : 70) : isDmr ? (msg.hd ? 65 : 40) : isShotgun ? (msg.hd ? 18 : 12) : (msg.hd ? 42 : 26);
+          amt = Math.min(cap, Math.round(amt));
+        } else {
+          amt = Math.min(200, Math.round(amt));
+        }
+        msg.amount = amt;
+      }
       const out = Object.assign({}, msg, { id: pid, fromId: pid, matchId: activeMid || msg.matchId || null });
       broadcastToRoom(room, out, pid);
     }
