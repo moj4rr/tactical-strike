@@ -17138,6 +17138,100 @@ body:not(.lb) #ts-rematch-quick.show {
       height: 40px !important;
     }
   }
+
+/* === PWA Install Prompt Card === */
+#ts-pwa-install-card {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%) translateY(150%);
+  z-index: 2147483642;
+  direction: rtl;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 440px);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(11, 18, 32, 0.96), rgba(22, 36, 58, 0.95));
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68), 0 0 18px rgba(250, 204, 21, 0.14);
+  color: #f8fafc;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  opacity: 0;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+#ts-pwa-install-card.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+body:not(.lb) #ts-pwa-install-card.show,
+body.ts-match-focus #ts-pwa-install-card.show,
+body.in-match #ts-pwa-install-card.show {
+  display: none !important;
+}
+#ts-pwa-install-card .ts-pwa-ic {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 9px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+#ts-pwa-install-card .ts-pwa-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+#ts-pwa-install-card .ts-pwa-txt b {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #fde68a;
+  white-space: nowrap;
+}
+#ts-pwa-install-card .ts-pwa-txt span {
+  font-size: 10.5px;
+  color: #cbd5e1;
+  line-height: 1.3;
+}
+#ts-pwa-install-card .ts-pwa-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#ts-pwa-install-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: none;
+  background: linear-gradient(180deg, #facc15, #d97706);
+  color: #1c1304;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+}
+#ts-pwa-later-btn {
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
   </style>
 </head>
 <body class="lb">
@@ -64792,6 +64886,100 @@ try {
     setTimeout(attachRematchButton, 1200);
   }
 })();;
+
+// === PWA Install Prompt Card (only shown when NOT installed) ===
+(function () {
+  let deferredPrompt = null;
+  const isStandalone = () => {
+    try {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true ||
+        document.referrer.indexOf('android-app://') === 0 ||
+        localStorage.getItem('ts_pwa_installed') === '1';
+    } catch (_) {
+      return false;
+    }
+  };
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent || '') && !window.MSStream;
+
+  function hideCard() {
+    const el = document.getElementById('ts-pwa-install-card');
+    if (el) el.classList.remove('show');
+  }
+
+  function showInstallCard(mode) {
+    if (isStandalone()) return;
+    try { if (sessionStorage.getItem('ts_pwa_dismissed') === '1') return; } catch (_) {}
+    let card = document.getElementById('ts-pwa-install-card');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'ts-pwa-install-card';
+      card.setAttribute('role', 'dialog');
+      card.setAttribute('aria-label', 'تحميل اللعبة');
+      document.body.appendChild(card);
+    }
+    const isIosGuide = mode === 'ios';
+    card.innerHTML =
+      '<div class="ts-pwa-ic">📲</div>' +
+      '<div class="ts-pwa-txt">' +
+        '<b>حمّل لعبة Tactical Strike</b>' +
+        '<span>' + (isIosGuide
+          ? 'اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية» للتثبيت.'
+          : 'ثبّت اللعبة على جهازك للعب أسرع وبشاشة كاملة.') + '</span>' +
+      '</div>' +
+      '<div class="ts-pwa-acts">' +
+        (isIosGuide ? '' : '<button type="button" id="ts-pwa-install-btn">تحميل الآن</button>') +
+        '<button type="button" id="ts-pwa-later-btn">' + (isIosGuide ? 'حسناً' : 'لاحقاً') + '</button>' +
+      '</div>';
+
+    const laterBtn = card.querySelector('#ts-pwa-later-btn');
+    if (laterBtn) {
+      laterBtn.addEventListener('click', () => {
+        try { sessionStorage.setItem('ts_pwa_dismissed', '1'); } catch (_) {}
+        hideCard();
+      });
+    }
+    const installBtn = card.querySelector('#ts-pwa-install-btn');
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        try {
+          deferredPrompt.prompt();
+          const choice = await deferredPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            try { localStorage.setItem('ts_pwa_installed', '1'); } catch (_) {}
+            hideCard();
+          }
+        } catch (_) {}
+        deferredPrompt = null;
+      });
+    }
+    requestAnimationFrame(() => card.classList.add('show'));
+  }
+
+  if (isStandalone()) return;
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    setTimeout(() => showInstallCard('native'), 900);
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    try { localStorage.setItem('ts_pwa_installed', '1'); } catch (_) {}
+    hideCard();
+  });
+
+  // Fallback for iPhone/iPad Safari (no beforeinstallprompt event)
+  if (isIOS()) {
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        if (!isStandalone()) showInstallCard('ios');
+      }, 1500);
+    });
+  }
+})();
   </script>
 </body>
 </html>
