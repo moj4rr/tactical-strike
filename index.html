@@ -34124,7 +34124,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (!victim.alive || victim.inv > 0 || G.phase !== 'play') return;
         const _isRoomDmg = (window.__tsMode === 'room');
         if (_isRoomDmg && amount > 0) {
-          amount = hd ? 40 : 25;
+          amount = (hd || amount >= 100) ? 100 : 25;
         }
         if (!_isRoomDmg && victim.human && KS.shield > 0) {
           const absorbed = Math.min(KS.shield, amount);
@@ -34342,7 +34342,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           p.hp = 100;
         }
         p.alive = true;
-        p.inv = G.mode === 'ffa' ? FFA_SPAWN_PROTECT : 1.5;
+        p.inv = (window.__tsMode === 'room') ? 1.0 : (G.mode === 'ffa' ? FFA_SPAWN_PROTECT : 1.5);
         if (p.human) {
           setScope(false);
           Object.assign(P, { y: 0, vy: 0, vx: 0, vz: 0, landing: 0, sl: 0, cy: 0, yaw: G.mode === 'ffa' ? ffaYaw(p) + Math.PI : teamYaw(p) + Math.PI, pit: 0, rel: 0 });
@@ -39783,6 +39783,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         }
 
         G.spawnInit = false;
+        if (window.__tsMode === 'room') {
+          if (window.__TS_ONLINE) window.__TS_ONLINE.fillBots = false;
+        }
         if (window.__tsMode === 'room' || (window.__TS_ONLINE && window.__TS_ONLINE.fillBots === false)) {
           pl.forEach((p, idx) => {
             if (idx === 0 || p.human || p.isRemote) return;
@@ -42186,7 +42189,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             const attacker = Array.isArray(_pl)
               ? (_pl.find(x => x && x.remoteId === msg.fromId) || { name: msg.fromName || 'لاعب', team: msg.fromTeam || (_P.team === 'b' ? 'r' : 'b'), human: false, isRemote: true })
               : { name: msg.fromName || 'لاعب', team: msg.fromTeam || 'r', human: false };
-            _core.applyDamage(_P, Math.max(0, Number(msg.amount) || 0), attacker, !!msg.hd, true, false);
+            const _inAmt = Math.max(0, Number(msg.amount) || 0);
+            const _roomHit = (window.__tsMode === 'room');
+            const _finalAmt = (_roomHit && _inAmt > 0) ? ((msg.hd || _inAmt >= 100) ? 100 : 25) : _inAmt;
+            _core.applyDamage(_P, _finalAmt, attacker, !!msg.hd, true, _roomHit);
           }
           return;
         }
@@ -42599,7 +42605,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           while (_dby > Math.PI) _dby -= Math.PI * 2;
           while (_dby < -Math.PI) _dby += Math.PI * 2;
           p._netBodyYaw += _dby * _rotAlpha;
-          p.hp = st.hp;
+          p.hp = (typeof st.hp === 'number') ? st.hp : p.hp;
           p.alive = st.alive;
           if (st.wp && p._netWp !== st.wp && typeof botApplyWeapon === 'function') {
             p._netWp = st.wp;
@@ -42835,7 +42841,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       function startOnlineMatchLocally() {
         ONL.inMatch = true;
         closeOnlineModal();
-        try { if (ONL.roomMode === 'ffa') window.__tsMode = 'ffa'; else if (window.__tsMode !== 'ffa') window.__tsMode = 'team'; } catch (_) {}
+        try { if (ONL.roomMode === 'ffa') window.__tsMode = 'ffa'; else if (window.__tsMode !== 'ffa' && window.__tsMode !== 'room' && window.__tsMode !== 'koth' && window.__tsMode !== 'sniper' && window.__tsMode !== 'gun' && window.__tsMode !== 'zombies') window.__tsMode = 'team'; } catch (_) {}
         if (typeof startMatch === 'function') {
           startMatch();
           // Map remote human players onto team slots so bot AI never overrides them
