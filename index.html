@@ -42311,17 +42311,19 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const _y = Math.round((P.y || 0) * 100) / 100;
           const _z = Math.round(P.z * 100) / 100;
           const _yaw = Math.round((P.yaw || 0) * 1000) / 1000;
+          const _rawBodyYaw = (typeof P._tppCharYaw === 'number' && isFinite(P._tppCharYaw)) ? P._tppCharYaw : ((P.yaw || 0) + Math.PI);
+          const _cy = Math.round(_rawBodyYaw * 1000) / 1000;
           const _pit = Math.round((P.pit || 0) * 1000) / 1000;
           const _hp = Math.round(P.hp || 0);
           const _alive = !!P.alive;
           const _wp = P.wp || 'smg';
           const _pose = (typeof window.__TS_GET_LOCAL_POSE === 'function') ? window.__TS_GET_LOCAL_POSE() : { st: 'stand', sl: 0, em: '' };
-          const _sig = _x + '|' + _y + '|' + _z + '|' + _yaw + '|' + _pit + '|' + _hp + '|' + _alive + '|' + _wp + '|' + _pose.st + '|' + _pose.sl + '|' + _pose.em;
+          const _sig = _x + '|' + _y + '|' + _z + '|' + _yaw + '|' + _cy + '|' + _pit + '|' + _hp + '|' + _alive + '|' + _wp + '|' + _pose.st + '|' + _pose.sl + '|' + _pose.em;
           const _now = performance.now();
           if (_sig === _lastStSig && (_now - _lastStAt) < 450) return;
           _lastStSig = _sig;
           _lastStAt = _now;
-          sendNet({ type: 'state', matchId: ONL.matchId || null, id: ONL.myId, x: _x, y: _y, z: _z, yaw: _yaw, pit: _pit, hp: _hp, alive: _alive, wp: _wp, st: _pose.st, sl: _pose.sl, em: _pose.em });
+          sendNet({ type: 'state', matchId: ONL.matchId || null, id: ONL.myId, x: _x, y: _y, z: _z, yaw: _yaw, cy: _cy, pit: _pit, hp: _hp, alive: _alive, wp: _wp, st: _pose.st, sl: _pose.sl, em: _pose.em });
           if (ONL.isHost && (++_botTickCnt % 2 === 0)) {
             const _plNow = _getPl();
             if (Array.isArray(_plNow) && _plNow.length > 1) {
@@ -42355,7 +42357,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               });
             }
           }
-        }, 50); // Low-latency delta-compressed ~20Hz updates with bufferbloat guard
+        }, 33); // Smooth delta-compressed ~30Hz updates with bufferbloat guard
 
         ONL.pingTimer = setInterval(() => {
           if (!ONL.active) return;
@@ -42385,19 +42387,37 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       function applyRemoteStatesToPl() {
         const pl = _getPl();
         if (document.hidden || !ONL.active || !ONL.inMatch || !Array.isArray(pl)) return;
+        const _nowT = performance.now();
+        const _dt = Math.min(0.05, Math.max(0.001, (_nowT - (ONL._lastApplyT || _nowT)) / 1000));
+        ONL._lastApplyT = _nowT;
+        const _posAlpha = 1 - Math.exp(-16 * _dt);
+        const _rotAlpha = 1 - Math.exp(-20 * _dt);
         for (const p of pl) {
           if (!p || p.human || !p.isRemote || !p.remoteId) continue;
           const st = ONL.remoteStates.get(p.remoteId);
           if (!st) continue;
           const _oldX = p.x, _oldZ = p.z;
-          p.x += (st.x - p.x) * 0.35;
-          p.z += (st.z - p.z) * 0.35;
-          if (typeof p._netY !== 'number') p._netY = st.y || 0;
-          p._netY += ((st.y || 0) - p._netY) * 0.35;
+          const _distSnap = Math.hypot(st.x - p.x, st.z - p.z);
+          if (_distSnap > 10) {
+            p.x = st.x; p.z = st.z; p._netY = st.y || 0;
+          } else {
+            p.x += (st.x - p.x) * _posAlpha;
+            p.z += (st.z - p.z) * _posAlpha;
+            if (typeof p._netY !== 'number') p._netY = st.y || 0;
+            p._netY += ((st.y || 0) - p._netY) * _posAlpha;
+          }
+          // Smooth camera yaw
           let _dyaw = (st.yaw || 0) - (p.yaw || 0);
           while (_dyaw > Math.PI) _dyaw -= Math.PI * 2;
           while (_dyaw < -Math.PI) _dyaw += Math.PI * 2;
-          p.yaw = (p.yaw || 0) + _dyaw * 0.4;
+          p.yaw = (p.yaw || 0) + _dyaw * _rotAlpha;
+          // Smooth true body facing yaw (fixes backwards 180deg flip & missing TPP turns!)
+          const _targetBodyYaw = (typeof st.cy === 'number' && isFinite(st.cy)) ? st.cy : ((st.yaw || 0) + Math.PI);
+          if (typeof p._netBodyYaw !== 'number' || !isFinite(p._netBodyYaw)) p._netBodyYaw = _targetBodyYaw;
+          let _dby = _targetBodyYaw - p._netBodyYaw;
+          while (_dby > Math.PI) _dby -= Math.PI * 2;
+          while (_dby < -Math.PI) _dby += Math.PI * 2;
+          p._netBodyYaw += _dby * _rotAlpha;
           p.hp = st.hp;
           p.alive = st.alive;
           if (st.wp && p._netWp !== st.wp && typeof botApplyWeapon === 'function') {
@@ -42408,15 +42428,21 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (p.g) {
             p.g.position.set(p.x, p._netY, p.z);
             p.g.rotation.order = 'YXZ';
-            p.g.rotation.y = p.yaw;
+            p.g.rotation.y = p._netBodyYaw;
             if (p.alive) p.g.rotation.z = 0;
             p.g.visible = !!p.alive;
             const _spd = Math.hypot(p.x - _oldX, p.z - _oldZ);
-            if (!st.em && !st.sl && st.st !== 'prone' && _spd > 0.005 && p.g.userData && p.g.userData.lg && p.g.userData.lg.length >= 2) {
-              p._netAnimPh = (p._netAnimPh || 0) + Math.min(0.4, _spd * 2.2);
-              const _sw = Math.sin(p._netAnimPh) * 0.55;
-              p.g.userData.lg[0].rotation.x = _sw;
-              p.g.userData.lg[1].rotation.x = -_sw;
+            if (!st.em && !st.sl && st.st !== 'prone' && p.g.userData && p.g.userData.lg && p.g.userData.lg.length >= 2) {
+              if (_spd > 0.004) {
+                p._netAnimPh = (p._netAnimPh || 0) + Math.min(0.45, _spd * 2.4);
+                const _sw = Math.sin(p._netAnimPh) * 0.58;
+                p.g.userData.lg[0].rotation.x += (_sw - p.g.userData.lg[0].rotation.x) * _rotAlpha;
+                p.g.userData.lg[1].rotation.x += (-_sw - p.g.userData.lg[1].rotation.x) * _rotAlpha;
+              } else {
+                const _idleAlpha = 1 - Math.exp(-12 * _dt);
+                p.g.userData.lg[0].rotation.x *= (1 - _idleAlpha);
+                p.g.userData.lg[1].rotation.x *= (1 - _idleAlpha);
+              }
             }
             if (typeof window.__TS_APPLY_REMOTE_POSE === 'function') {
               window.__TS_APPLY_REMOTE_POSE(p, st);
@@ -45906,8 +45932,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     background: #4ade80;
     box-shadow: 0 0 8px #4ade80;
   }
-  body:not(.lb) #ts-lobby-mic-btn,
-  body.ts-match-focus #ts-lobby-mic-btn,
+  body:not(.lb):not(.ts-match-focus):not(.in-match) #ts-lobby-mic-btn,
   body.char-room #ts-lobby-mic-btn,
   body.vault-open #ts-lobby-mic-btn,
   body.shop-open #ts-lobby-mic-btn,
@@ -50706,10 +50731,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
      */
     window.__TS_RUN_REAL_LOADER = async function (steps, initialMsg, opts) {
       const now = Date.now();
-      const _forceLoader = !!(opts && opts.force);
       if (window.__TS_LOADER_RUNNING) {
-        // Guard against stuck loader lock after 6 seconds, or allow forced party match entry
-        if (_forceLoader || (_loaderStartAt && (now - _loaderStartAt) > 6000)) {
+        // Never stack or restart a second loading screen while one is already running (only unlock if stuck > 12s)
+        if (_loaderStartAt && (now - _loaderStartAt) > 12000) {
           window.__TS_LOADER_RUNNING = false;
         } else {
           return;
@@ -50875,7 +50899,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             } catch (_) {}
           }
         }
-      ], isEn ? ('Entering ' + modeName + '...') : ('جارٍ الدخول إلى ' + modeName + '...'), Object.assign({ minMs: 1000, stepMs: 100 }, opts || {}));
+      ], isEn ? ('Entering ' + modeName + '...') : ('جارٍ الدخول إلى ' + modeName + '...'), Object.assign({ minMs: 3800, stepMs: 260 }, opts || {}));
     };
 
     window.__TS_RETURN_LOBBY_REAL = function (lobbyFn) {
@@ -62517,6 +62541,25 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   body.lb #ts-lobby-mic-btn.show {
     display: inline-flex !important;
   }
+  body.ts-match-focus #ts-lobby-mic-btn.show,
+  body.in-match #ts-lobby-mic-btn.show {
+    display: inline-flex !important;
+    z-index: 950 !important;
+    touch-action: none !important;
+    cursor: grab !important;
+    transform: none !important;
+  }
+  #ts-lobby-mic-btn.ts-mic-custom-pos {
+    transform: none !important;
+    right: auto !important;
+    bottom: auto !important;
+    touch-action: none !important;
+  }
+  #ts-lobby-mic-btn.ts-mic-dragging {
+    cursor: grabbing !important;
+    opacity: 0.92 !important;
+    box-shadow: 0 0 0 2px rgba(250,204,21,0.85), 0 8px 20px rgba(0,0,0,0.55) !important;
+  }
   #ts-lobby-mic-btn.on {
     background: rgba(22, 101, 52, 0.90) !important;
     border-color: rgba(74, 222, 128, 0.80) !important;
@@ -62661,6 +62704,127 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       };
     } catch (_) { return { fire: 'smg', melee: 'fists', ability: 'dash', grenades: ['frag', 'flash'] }; }
   };
+})();
+</script>
+
+<script>
+(function(){
+  const KEY_MATCH = 'ts_mic_pos_match_v1';
+  const el = document.getElementById('ts-lobby-mic-btn');
+  if (!el) return;
+
+  function inMatchNow() {
+    const b = document.body;
+    return b && (b.classList.contains('ts-match-focus') || b.classList.contains('in-match')) && !b.classList.contains('lb');
+  }
+
+  function applySavedMatchPos() {
+    if (!inMatchNow()) {
+      el.classList.remove('ts-mic-custom-pos');
+      return;
+    }
+    el.classList.add('ts-mic-custom-pos');
+    const vw = window.innerWidth || 800;
+    const vh = window.innerHeight || 600;
+    const rect = el.getBoundingClientRect();
+    const w = Math.max(60, rect.width || 72);
+    const h = Math.max(28, rect.height || 30);
+    let leftPx = Math.max(8, vw - w - 12);
+    let topPx = 56;
+    try {
+      const raw = localStorage.getItem(KEY_MATCH);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (typeof p.lp === 'number' && typeof p.tp === 'number') {
+          leftPx = p.lp * vw;
+          topPx = p.tp * vh;
+        }
+      }
+    } catch (_) {}
+    leftPx = Math.max(4, Math.min(vw - w - 4, leftPx));
+    topPx = Math.max(4, Math.min(vh - h - 4, topPx));
+    el.style.left = Math.round(leftPx) + 'px';
+    el.style.top = Math.round(topPx) + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+  }
+
+  // Drag handler (quick tap still toggles mic/speaker normally)
+  let dragging = false, moved = false, startX = 0, startY = 0, origL = 0, origT = 0, blockClick = false;
+  el.addEventListener('pointerdown', function(e) {
+    if (!inMatchNow()) return;
+    dragging = true;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    const r = el.getBoundingClientRect();
+    origL = r.left;
+    origT = r.top;
+    el.classList.add('ts-mic-custom-pos');
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  }, true);
+
+  window.addEventListener('pointermove', function(e) {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!moved && Math.hypot(dx, dy) > 6) {
+      moved = true;
+      el.classList.add('ts-mic-dragging');
+    }
+    if (!moved) return;
+    const vw = window.innerWidth || 800;
+    const vh = window.innerHeight || 600;
+    const r = el.getBoundingClientRect();
+    const w = Math.max(60, r.width || 72);
+    const h = Math.max(28, r.height || 30);
+    const nx = Math.max(4, Math.min(vw - w - 4, origL + dx));
+    const ny = Math.max(4, Math.min(vh - h - 4, origT + dy));
+    el.style.left = Math.round(nx) + 'px';
+    el.style.top = Math.round(ny) + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+  }, { passive: true });
+
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    el.classList.remove('ts-mic-dragging');
+    if (moved) {
+      blockClick = true;
+      setTimeout(() => { blockClick = false; }, 120);
+      const vw = window.innerWidth || 800;
+      const vh = window.innerHeight || 600;
+      const r = el.getBoundingClientRect();
+      try {
+        localStorage.setItem(KEY_MATCH, JSON.stringify({
+          lp: r.left / vw,
+          tp: r.top / vh
+        }));
+      } catch (_) {}
+    }
+  }
+  window.addEventListener('pointerup', endDrag, true);
+  window.addEventListener('pointercancel', endDrag, true);
+
+  el.addEventListener('click', function(e) {
+    if (blockClick) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  }, true);
+
+  // Sync position whenever entering/leaving a match or resizing screen
+  let lastState = inMatchNow();
+  const obs = new MutationObserver(() => {
+    const cur = inMatchNow();
+    if (cur !== lastState) {
+      lastState = cur;
+      setTimeout(applySavedMatchPos, 60);
+    }
+  });
+  obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', () => { if (inMatchNow()) applySavedMatchPos(); });
 })();
 </script>
 </body>

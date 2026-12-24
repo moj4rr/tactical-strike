@@ -924,7 +924,7 @@ wss.on('connection', (ws, req) => {
       }
 
       // Server-side auto-retry if a teammate didn't confirm match_joined within 2.5s or 6s
-      [2500, 6000].forEach((delayMs) => {
+      [8000, 14000].forEach((delayMs) => {
         setTimeout(() => {
           const curRoom = rooms.get(room.code);
           if (!curRoom || !curRoom.inMatch || !curRoom.activeMatch || curRoom.activeMatch.matchId !== matchId) return;
