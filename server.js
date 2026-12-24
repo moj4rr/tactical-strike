@@ -19,7 +19,8 @@ let store = {
   outfits: {}, presets: {}, loadouts: {},   // { [playerId]: { top, bottom, shoes, back, head, mask, charSpec } }
   avatars: {},   // { [playerId]: "https://... or compressed data:image/..." }
   banners: {},   // { [playerId]: "https://... or compressed data:image/..." }
-  profiles: {}   // { [playerId]: { bio, level, kills, wins, matches, rate, title } }
+  profiles: {},  // { [playerId]: { bio, level, kills, wins, matches, rate, title } }
+  wallets: {}    // { [playerId]: { coins, gems, crystals, updatedAt } }
 };
 
 function loadStore() {
@@ -36,6 +37,7 @@ function loadStore() {
         store.presets = parsed.presets && typeof parsed.presets === 'object' ? parsed.presets : {};
         store.loadouts = parsed.loadouts && typeof parsed.loadouts === 'object' ? parsed.loadouts : {};
         store.profiles = parsed.profiles && typeof parsed.profiles === 'object' ? parsed.profiles : {};
+        store.wallets = parsed.wallets && typeof parsed.wallets === 'object' ? parsed.wallets : {};
       }
     }
   } catch (err) {
@@ -814,6 +816,38 @@ wss.on('connection', (ws, req) => {
         saveStore();
         notifyFriendsPresence(pid);
       }
+      return;
+    }
+
+
+    // 10d. Persistent Wallet Sync (coins, gems, crystals saved to server store)
+    if (msg.type === 'wallet_get') {
+      store.wallets = store.wallets || {};
+      const w = store.wallets[pid] || null;
+      sendJSON(ws, { type: 'wallet_state', wallet: w });
+      return;
+    }
+    if (msg.type === 'wallet_sync') {
+      store.wallets = store.wallets || {};
+      const incoming = (msg.wallet && typeof msg.wallet === 'object') ? msg.wallet : {};
+      const prev = store.wallets[pid] || { coins: 0, gems: 0, crystals: 0, updatedAt: 0 };
+      const cleanNum = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+      const nextCoins = cleanNum(incoming.coins, 50000000);
+      const nextGems = cleanNum(incoming.gems, 500000);
+      const nextCrystals = cleanNum(incoming.crystals, 100000);
+      // Soft anti-cheat jump cap per sync (+250k coins / +5k gems / +100 crystals) unless initial migration
+      const isInitial = !prev.updatedAt;
+      const safeCoins = isInitial ? nextCoins : Math.min(nextCoins, prev.coins + 250000);
+      const safeGems = isInitial ? nextGems : Math.min(nextGems, prev.gems + 5000);
+      const safeCrystals = isInitial ? nextCrystals : Math.min(nextCrystals, prev.crystals + 100);
+      store.wallets[pid] = {
+        coins: safeCoins,
+        gems: safeGems,
+        crystals: safeCrystals,
+        updatedAt: Date.now()
+      };
+      saveStore();
+      sendJSON(ws, { type: 'wallet_state', wallet: store.wallets[pid] });
       return;
     }
 
