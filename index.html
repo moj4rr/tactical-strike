@@ -24407,7 +24407,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (!hasThree) return;
         try {
           const _isMobGL = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-          const _initResMode = (() => { try { const v = localStorage.getItem('ts_res_mode'); return (v === 'low' || v === 'high' || v === 'ultra') ? v : 'ultra'; } catch (_) { return 'ultra'; } })();
+          const _initResMode = (() => { try { const v = localStorage.getItem('ts_res_mode'); return (v === 'low' || v === 'high' || v === 'ultra') ? v : (_isMobGL ? 'high' : 'ultra'); } catch (_) { return _isMobGL ? 'high' : 'ultra'; } })();
           R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: (_initResMode !== 'low') || !_isMobGL, powerPreference: 'high-performance', stencil: false });
           R.outputEncoding = THREE.sRGBEncoding;
           R.toneMapping = THREE.ACESFilmicToneMapping;
@@ -39905,14 +39905,32 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         }
       };
 
-      let fc = 0, ft = performance.now(), low = 0, _autoBenchDone = false, _autoBenchSamples = [];
+      let fc = 0, ft = performance.now(), _fpsLastFrame = performance.now(), _fpsLastUi = performance.now(), _fpsSamples = [], low = 0, _autoBenchDone = false, _autoBenchSamples = [];
       function fpsTick(t) {
+        const _nowF = (typeof t === 'number' && isFinite(t) && t > 0) ? t : performance.now();
+        const _fdt = _nowF - _fpsLastFrame;
+        _fpsLastFrame = _nowF;
+        if (_fdt > 0.2 && _fdt < 500) {
+          _fpsSamples.push(_fdt);
+          if (_fpsSamples.length > 60) _fpsSamples.shift();
+        }
+        if (_nowF - _fpsLastUi >= 250 && _fpsSamples.length >= 4) {
+          _fpsLastUi = _nowF;
+          let _sumDt = 0;
+          for (let _i = 0; _i < _fpsSamples.length; _i++) _sumDt += _fpsSamples[_i];
+          const _avgDt = _sumDt / _fpsSamples.length;
+          const _exactFps = Math.max(0, Math.min(360, 1000 / _avgDt));
+          const _fe = $('fps');
+          if (_fe) {
+            _fe.textContent = 'FPS ' + _exactFps.toFixed(1) + ' (' + _avgDt.toFixed(1) + 'ms) · ' + Q_NAMES[cfg.q];
+            _fe.style.color = _exactFps >= 58 ? '#4ade80' : (_exactFps >= 40 ? '#facc15' : '#f87171');
+          }
+        }
         fc++;
-        if (t - ft >= 1000) {
-          const f = Math.round(fc * 1000 / (t - ft));
+        if (_nowF - ft >= 1000) {
+          const f = Math.round(fc * 1000 / (_nowF - ft));
           fc = 0;
-          ft = t;
-          const _fe = $('fps'); if (_fe) { _fe.textContent = 'FPS ' + f + ' · ' + Q_NAMES[cfg.q]; _fe.style.color = f >= 58 ? '#4ade80' : (f >= 40 ? '#facc15' : '#f87171'); }
+          ft = _nowF;
           const _rmAuto = (typeof getResMode === 'function') ? getResMode() : 'ultra';
           if (!_autoBenchDone && cfg.auto && _rmAuto === 'low' && f > 0 && f < 240) {
             _autoBenchSamples.push(f);
@@ -49592,17 +49610,25 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   function getLtSteps() {
     const isEn = getLang() === 'en';
     return isEn ? [
-      { el: 'tmap', title: '🗺️ Modes & Maps', desc: 'Tap here to choose a mode (4v4, Free For All, Gun Game) and pick a map!' },
-      { el: 'tgear', title: '🎒 Gear & Weapons', desc: 'Pick your primary weapon and equip your shotgun, sniper, and pistol before entering a match.' },
-      { el: 'tvault', title: '🧰 Vault & Emotes', desc: 'Find your free starter uniform and Emotes tab (7 emote wheel slots).' },
-      { el: 'tshop', title: '🛒 Store', desc: 'Browse outfits, weapon skins, and the Pirate Crate here using coins and gems.' },
-      { el: 'bstart', title: '⚔️ Start Playing!', desc: 'You are ready! Tap Start to queue into your first real match. Good luck! 🔥' }
+      { el: 'tmap', title: '🗺️ Modes, Maps & Custom Room', desc: 'Choose 4v4, Free For All, Gun Game, Sniper Only, King of the Hill, Zombies, or Custom Room — and pick a map (or Random Map).' },
+      { el: 'tchar', title: '🧍 Characters & Appearance', desc: 'Customize your hero, hair, face, and skin tone here. Your real look syncs live with teammates in the lobby and inside matches!' },
+      { el: 'tgear', title: '🎒 Gear, Abilities & Grenades', desc: 'Equip your primary weapon, melee weapon, tactical ability (Dash / Grapple), and 2 grenade slots before every match.' },
+      { el: 'tvault', title: '🧰 Vault & Emotes', desc: 'Find your outfits and Emotes tab (7 wheel slots + Booyah emote). All emotes sync live with your friends!' },
+      { el: 'tshop', title: '🛒 Store & Crates', desc: 'Unlock new outfits, weapon skins, and crates using coins and gems you earn from matches.' },
+      { el: 'tbattlepass', title: '🎫 Battle Pass & Missions', desc: 'Complete daily missions and level up your Battle Pass to claim free and premium rewards.' },
+      { el: 'ts-fr-toggle', title: '👥 Friends, Party & Voice Chat', desc: 'Add friends, invite them to your squad, and talk using the Mic & Speaker pill. Inside a match, you can drag the mic button anywhere on screen and its position saves automatically!' },
+      { el: 'career-quick', title: '☁️ Profile, Settings & Google Save', desc: 'Open your profile and Settings (⚙️) to pick your server region, FPS, FPP/TPP camera, and sign in with Google to save your progress across devices.' },
+      { el: 'bstart', title: '⚔️ Ready & Start Match!', desc: 'When playing in a squad, members tap "Ready" first — then the leader taps Start so everyone enters the exact same match together with one loading screen. Good luck! 🔥' }
     ] : [
-      { el: 'tmap', title: '🗺️ الأطوار والخرائط', desc: 'اضغط هنا عشان تختار طور اللعب (4 ضد 4، كل لاعب لنفسه، السلاح المتدرج) وتختار الخريطة!' },
-      { el: 'tgear', title: '🎒 العتاد والأسلحة', desc: 'من هنا تختار سلاحك الأساسي وتجهّز الشوتجن والسنايبر والمسدس قبل الجيم.' },
-      { el: 'tvault', title: '🧰 الخزنة والرقصات', desc: 'هنا تلقى لبسك الموحد المجاني وخانة الرقصات (7 رقصات + رقصة البويا التلقائية عند الفوز).' },
-      { el: 'tshop', title: '🛒 المتجر', desc: 'الملابس والأطقم الأخرى تلقاها هنا وتقدر تشتريها بالعملات والجواهر.' },
-      { el: 'bstart', title: '⚔️ ابدأ اللعب!', desc: 'الحين صرت جاهز! اضغط هذا الزر وادخل أول مباراة حقيقية. بالتوفيق 🔥' }
+      { el: 'tmap', title: '🗺️ الأطوار والخرائط والروم', desc: 'اختر طور اللعب (4 ضد 4، كل لاعب لنفسه، السلاح المتدرج، قنص فقط، السيطرة، الزومبي، أو روم مخصص) وحدد الخريطة أو فعّل الماب العشوائي!' },
+      { el: 'tchar', title: '🧍 الشخصيات والمظهر', desc: 'خصّص شخصيتك والشعر والوجه والملابس من هنا — مظهرك الحقيقي يظهر متزامناً عند أصدقائك داخل اللوبي والمباراة!' },
+      { el: 'tgear', title: '🎒 العتاد والقدرات والقنابل', desc: 'جهّز سلاحك الأساسي، سلاح المواجهة، القدرة التكتيكية (اندفاع / خطّاف)، والقنابل قبل دخول المباراة.' },
+      { el: 'tvault', title: '🧰 الخزنة والرقصات', desc: 'تجد هنا ملابسك المملوكة وخانة الرقصات (7 خانات + رقصة البويا عند الفوز)، وكل الرقصات تظهر متزامنة لأصحابك!' },
+      { el: 'tshop', title: '🛒 المتجر والصناديق', desc: 'اشترِ أطقم وملابس وسكنات أسلحة وصناديق بالعملات والجواهر التي تكسبها من المباريات.' },
+      { el: 'tbattlepass', title: '🎫 الباتل باس والمهام', desc: 'أنجز المهام اليومية وارفع مستوى الباتل باس لتحصد مكافآت مجانية ومميزة.' },
+      { el: 'ts-fr-toggle', title: '👥 الأصدقاء والفريق والمايك', desc: 'أضف أصدقاءك وادعهم لفريقك وتكلم بالمايك! وداخل المباراة تقدر تسحب زر المايك لأي مكان في الشاشة وينحفظ مكانه تلقائياً.' },
+      { el: 'career-quick', title: '☁️ الملف والإعدادات وحفظ Google', desc: 'افتح ملفك والإعدادات (⚙️) لاختيار السيرفر والفريمات ومنظور FPP/TPP، وسجّل دخولك بحساب Google لحفظ تقدمك وأسلحتك على كل أجهزتك.' },
+      { el: 'bstart', title: '⚔️ مستعد وابدأ المباراة!', desc: 'مع الفريق: يضغط الأعضاء «مستعد» ثم يبدأ القائد، فينتقل الجميع معاً إلى نفس المباراة وبشاشة تحميل واحدة وحركة متزامنة. بالتوفيق! 🔥' }
     ];
   }
   let LT_STEPS = getLtSteps();
@@ -51437,17 +51463,20 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       const resMode = (typeof window.__TS_GET_RES_MODE === 'function') ? window.__TS_GET_RES_MODE() : 'ultra';
       if (r && r.setPixelRatio) {
         const dpr = window.devicePixelRatio || 1;
-        if (resMode === 'ultra') {
-          r.setPixelRatio(Math.max(1.0, Math.min(dpr, 3.0)));
+        const _isMob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (q === 'low') {
+          r.setPixelRatio(Math.max(0.75, Math.min(dpr, 1.0)));
+        } else if (resMode === 'ultra') {
+          r.setPixelRatio(Math.max(1.0, Math.min(dpr, _isMob ? 1.5 : 2.5)));
         } else if (resMode === 'high') {
-          r.setPixelRatio(Math.max(Math.min(dpr, 1.5), Math.min(dpr, 2.0)));
+          r.setPixelRatio(Math.max(1.0, Math.min(dpr, _isMob ? 1.25 : 1.75)));
         } else {
           r.setPixelRatio(Math.max(0.75, Math.min(dpr, 1.0)));
         }
-        try { document.body.classList.toggle('low-fx', resMode === 'low' && q === 'low'); } catch (_) {}
+        try { document.body.classList.toggle('low-fx', resMode === 'low' || q === 'low'); } catch (_) {}
       }
       if (r && r.shadowMap) {
-        r.shadowMap.enabled = (resMode !== 'low') || q !== 'low';
+        r.shadowMap.enabled = (resMode !== 'low') && (q !== 'low');
         r.shadowMap.needsUpdate = true;
       }
     } catch (_) {}
