@@ -5730,6 +5730,10 @@
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
+  body.low-fx #top, body.low-fx #cross, body.low-fx #sc {
+    filter: none !important;
+    box-shadow: none !important;
+  }
 </style>
   <meta name="theme-color" content="#060a12">
   <style id="ts-universal-lobby-fix">
@@ -6748,6 +6752,89 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     .arm-cats-row { padding: 2px 10px 4px !important; }
   }
 </style>
+<style id="ts-bp-overlap-fix">
+  /* Clean non-overlapping Battle Pass reward cards & claim pills on all screen sizes */
+  .bp-row {
+    align-items: stretch !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+  .bp-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 2px !important;
+    padding: 15px 4px 6px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  .bp-num {
+    top: 2px !important;
+    right: 3px !important;
+    left: auto !important;
+    height: auto !important;
+    min-height: 14px !important;
+    line-height: 1.15 !important;
+    padding: 1px 5px !important;
+    font-size: 9px !important;
+  }
+  .bp-ico {
+    font-size: clamp(18px, 4vh, 30px) !important;
+    line-height: 1.05 !important;
+    margin: 2px 0 1px !important;
+    flex: 0 0 auto !important;
+  }
+  .bp-rar {
+    height: auto !important;
+    min-height: 14px !important;
+    line-height: 1.15 !important;
+    padding: 1px 6px !important;
+    font-size: 8.5px !important;
+    flex: 0 0 auto !important;
+  }
+  .bp-nm {
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+    padding: 0 2px !important;
+    padding-bottom: 0 !important;
+    margin: 0 !important;
+    text-align: center !important;
+    overflow: hidden !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    flex: 1 1 auto !important;
+  }
+  .bp-chip {
+    position: static !important;
+    top: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    margin-top: auto !important;
+    width: calc(100% - 4px) !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 18px !important;
+    padding: 2px 4px !important;
+    font-size: 9px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    text-align: center !important;
+    box-sizing: border-box !important;
+    flex: 0 0 auto !important;
+  }
+  /* Prevent left preview card text from colliding with the 100% XP bar */
+  #bp-prev-nm, .bp-prev-nm, #bp-info-nm {
+    line-height: 1.25 !important;
+    margin-bottom: 4px !important;
+    overflow: hidden !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+  }
+</style>
 </head>
 <body class="lb">
 <script id="ts-prehide-lobby-js">
@@ -7141,6 +7228,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         </div>
       </div>
 
+      <div class="set-sec" id="set-region-sec">
+        <div class="set-hdr">🌍 السيرفر / القارة (لتحسين البنق)</div>
+        <div class="r2" id="ts-set-region-row" style="flex-wrap:wrap;gap:6px;"></div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:5px;line-height:1.45;">اختر أقرب قارة لك للحصول على أفضل بنج (Ping).</div>
+      </div>
+
       <div class="set-sec">
         <div class="set-hdr">🛠️ تخصيص أزرار التحكم</div>
         <div class="r2">
@@ -7308,7 +7401,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       </div>
     </div>
 
-    <button id="lobby-rewards-btn" type="button" aria-label="المكافآت اليومية وصندوق الحظ">
+    <button id="lobby-rewards-btn" type="button" aria-label="المكافآت اليومية">
       <span id="lrb-rew-dot"></span>
       <span>🎁</span>
       <span>المكافآت والحظ</span>
@@ -12355,21 +12448,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             _sndTone(.46, 1568, 1568, v * .18, 'sine'),
             _sndNoise(.24, 5200, 2200, v * .12, 'highpass')
           ), 235);
-        } else if (k === 'wheel_tick') {
-          // Crisp mechanical peg click for the daily lucky spin wheel
-          const rp = 0.94 + Math.random() * 0.12;
-          _sndTone(.026, 1280 * rp, 480 * rp, v * .26, 'triangle');
-          _sndNoise(.016, 4800 * rp, 1800 * rp, v * .18, 'highpass');
-        } else if (k === 'wheel_win') {
-          // Uplifting reward chime when the daily spin wheel stops
-          _sndTone(.12, 587.33, 587.33, v * .26, 'triangle');
-          setTimeout(() => AC && _sndTone(.12, 739.99, 739.99, v * .28, 'triangle'), 80);
-          setTimeout(() => AC && _sndTone(.16, 880, 880, v * .30, 'triangle'), 160);
-          setTimeout(() => AC && (
-            _sndTone(.42, 1174.66, 1174.66, v * .32, 'sine'),
-            _sndTone(.36, 1479.98, 1479.98, v * .18, 'triangle'),
-            _sndNoise(.20, 4800, 2000, v * .11, 'highpass')
-          ), 245);
+
         } else if (k === 'mock_laugh') {
           // Comedic mocking "HA-ha-ha-ha-ha!" cadence with breathy bursts
           [0, 145, 290, 435, 595].forEach((delay, idx) => {
@@ -24004,12 +24083,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (!hasThree) return;
         try {
           const _isMobGL = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-          R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance', stencil: false });
+          R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !_isMobGL, powerPreference: 'high-performance', stencil: false });
           R.outputEncoding = THREE.sRGBEncoding;
           R.toneMapping = THREE.ACESFilmicToneMapping;
           R.toneMappingExposure = 1.14;
           R.shadowMap.enabled = true;
-          R.shadowMap.type = THREE.PCFSoftShadowMap;
+          R.shadowMap.type = _isMobGL ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
 
           S = new THREE.Scene();
           S.background = new THREE.Color(0x7c8691);
@@ -32207,7 +32286,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const NS = 'http://www.w3.org/2000/svg';
         const svg = document.createElementNS(NS, 'svg');
         svg.setAttribute('viewBox', '0 0 400 400');
-        const N = Math.min(7, LOBBY_WHEEL_SLOTS.length || 7), outer = 194, inner = 82, midR = (outer + inner) / 2;
+        const N = 7, outer = 194, inner = 82, midR = (outer + inner) / 2;
         const mk = (tag, attrs) => {
           const el = document.createElementNS(NS, tag);
           Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k, v));
@@ -32222,13 +32301,20 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         };
         LOBBY_WHEEL_SLOTS.slice(0, 7).forEach((slot,i) => {
           const a0=-Math.PI/2-Math.PI/N+i*2*Math.PI/N, a1=a0+2*Math.PI/N, mid=(a0+a1)/2;
-          const path=mk('path',{d:wedge(a0,a1),class:'md-slice'+(matchEmoteType===slot.id?' playing':'')});
-          path.addEventListener('click',ev=>{ev.stopPropagation();_selectMatchEmote(slot.id);});
+          const isEmpty = !slot || !slot.id;
+          const path=mk('path',{d:wedge(a0,a1),class:'md-slice'+(isEmpty?' empty':(matchEmoteType===slot.id?' playing':''))});
+          if (!isEmpty) {
+            path.addEventListener('click',ev=>{ev.stopPropagation();_selectMatchEmote(slot.id);});
+          } else {
+            path.setAttribute('fill', 'rgba(14,17,24,0.45)');
+          }
           svg.appendChild(path);
-          const tx=200+Math.cos(mid)*midR, ty=200+Math.sin(mid)*midR;
-          const ico=mk('text',{x:tx,y:ty-11,class:'md-icon'}); ico.textContent=slot.icon;
-          const lbl=mk('text',{x:tx,y:ty+17,class:'md-label'}); lbl.textContent=slot.label;
-          svg.append(ico,lbl);
+          if (!isEmpty) {
+            const tx=200+Math.cos(mid)*midR, ty=200+Math.sin(mid)*midR;
+            const ico=mk('text',{x:tx,y:ty-11,class:'md-icon'}); ico.textContent=slot.icon;
+            const lbl=mk('text',{x:tx,y:ty+17,class:'md-label'}); lbl.textContent=slot.label;
+            svg.append(ico,lbl);
+          }
         });
         svg.appendChild(mk('circle',{cx:200,cy:200,r:inner,class:'md-ring'}));
         svg.appendChild(mk('circle',{cx:200,cy:200,r:43,class:'md-center'}));
@@ -34909,7 +34995,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       // ---------- Settings & Per-Device Quality Profiles ----------
       const qb = [];
       const Q_NAMES = ['منخفض', 'متوسط', 'عالي', 'Ultra', 'Extreme'];
-      const Q_CAP = [1.25, 1.50, 1.75, 2.00, 2.25];
+      const Q_CAP = [0.82, 1.00, 1.25, 1.60, 2.00];
       const Q_SHADOW = [512, 1024, 1536, 2048, 2048];
       const Q_FOG = [0.0095, 0.0078, 0.0068, 0.0058, 0.005];
       const Q_EXPOSURE = [1.02, 1.08, 1.14, 1.18, 1.24];
@@ -34990,19 +35076,26 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           // Smooth high-FPS cap: prevent iPad/mobile Retina from rendering 4x pixels + 4096 shadows
           const _isMobQ = !!(DEVICE_PROFILE && DEVICE_PROFILE.isMobile);
           const _wantHighFps = !cfg.fpsCap || cfg.fpsCap >= 115;
+          const _profCap = (DEVICE_PROFILE && typeof DEVICE_PROFILE.maxDpr === 'number') ? DEVICE_PROFILE.maxDpr : 1.0;
           const _mobCap = _isMobQ
             ? (_wantHighFps
-                ? (cfg.q <= 0 ? 1.20 : cfg.q === 1 ? 1.45 : cfg.q === 2 ? 1.75 : 2.00)
-                : (cfg.q <= 0 ? 1.25 : cfg.q === 1 ? 1.50 : cfg.q === 2 ? 1.85 : 2.00))
+                ? (cfg.q <= 0 ? Math.min(0.80, _profCap) : cfg.q === 1 ? Math.min(0.95, _profCap) : cfg.q === 2 ? Math.min(1.20, _profCap) : Math.min(1.50, _profCap))
+                : (cfg.q <= 0 ? Math.min(0.85, _profCap) : cfg.q === 1 ? Math.min(1.00, _profCap) : cfg.q === 2 ? Math.min(1.25, _profCap) : Math.min(1.55, _profCap)))
             : 2.25;
           const _dyn = (typeof window.__tsDynScale === 'number') ? window.__tsDynScale : 1.0;
-          const qDpr = Math.max(1.20, Math.min(window.devicePixelRatio || 1, Q_CAP[cfg.q], _mobCap) * _dyn);
+          const _minDpr = _isMobQ ? 0.62 : 0.75;
+          const qDpr = Math.max(_minDpr, Math.min(window.devicePixelRatio || 1, Q_CAP[cfg.q], _mobCap) * _dyn);
           window.__tsAdaptiveCap = _mobCap;
           try { document.body.classList.toggle('low-fx', cfg.q <= 0); } catch (_) {}
           R.setPixelRatio(qDpr);
-          R.setSize(w, h);
+          R.setSize(w, h, false);
           R.toneMappingExposure = Q_EXPOSURE[cfg.q];
           R.shadowMap.enabled = cfg.q > 0;
+          try {
+            if (typeof fillLight !== 'undefined' && fillLight) fillLight.visible = cfg.q >= 1;
+            if (typeof rimLight !== 'undefined' && rimLight) rimLight.visible = cfg.q >= 2;
+            if (window.__tsHemiLight) window.__tsHemiLight.intensity = cfg.q <= 0 ? 1.38 : (cfg.q === 1 ? 1.15 : 0.98);
+          } catch (_) {}
         }
         if (R && R.shadowMap) {
           const _isMobSh = !!(DEVICE_PROFILE && DEVICE_PROFILE.isMobile);
@@ -35504,13 +35597,22 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (cfg.gyro) { cfg.gyro = false; }
         else {
           try {
-            if (typeof DeviceMotionEvent === 'undefined') { toast('جهازك أو متصفحك لا يدعم الجيروسكوب'); return; }
-            if (typeof DeviceMotionEvent.requestPermission === 'function') {
+            if (typeof DeviceMotionEvent === 'undefined' && typeof DeviceOrientationEvent === 'undefined') {
+              toast('جهازك أو متصفحك لا يدعم الجيروسكوب'); return;
+            }
+            if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
               const r = await DeviceMotionEvent.requestPermission();
               if (r !== 'granted') { toast('تم رفض إذن الجيروسكوب'); return; }
             }
-            cfg.gyro = true; gyroLast = performance.now();
-          } catch (e) { toast('تعذّر تفعيل الجيروسكوب'); return; }
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+              try { await DeviceOrientationEvent.requestPermission(); } catch (_) {}
+            }
+            cfg.gyro = true;
+            window.__gyroHasMotion = false;
+            _doLast = null;
+            gyroLast = performance.now();
+            toast('🎯 تم تفعيل الجيروسكوب — حرّك الجوال للتصويب');
+          } catch (e) { toast('تعذّر تفعيل الجيروسكوب — افتح اللعبة عبر HTTPS'); return; }
         }
         syncB(); save();
       };
@@ -35527,9 +35629,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (ang === 90) { left = b; up = -g; } else if (ang === 270) { left = -b; up = g; } else if (ang === 180) { left = -g; up = -b; } else { left = g; up = b; }
         const dz = v => Math.abs(v) < .35 ? 0 : v;
         const k = Math.PI / 180 * (cfg.gyroSens || 1) * (cam ? cam.fov / 75 : 1);
+        const _mag = Math.abs(r.alpha || 0) + Math.abs(r.beta || 0) + Math.abs(r.gamma || 0);
+        if (_mag > 0.01) window.__gyroHasMotion = true;
         P.yaw += dz(left) * dt * k * (cfg.gyroX === -1 ? -1 : 1);
         P.pit = Math.max(-1.3, Math.min(1.3, P.pit + dz(up) * dt * k * (cfg.gyroY === -1 ? -1 : 1)));
-        window.__gyroHasMotion = true;
       });
       let _doLast = null;
       window.addEventListener('deviceorientation', ev => {
@@ -37393,7 +37496,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (!lobbyWheelSvg) return;
         const NS = 'http://www.w3.org/2000/svg';
         lobbyWheelSvg.innerHTML = '';
-        const N = Math.min(7, LOBBY_WHEEL_SLOTS.length || 7), R_OUT = 186, R_IN = 104, R_MID = (R_OUT + R_IN) * 0.5;
+        const N = 7, R_OUT = 186, R_IN = 104, R_MID = (R_OUT + R_IN) * 0.5;
         const mk = (tag, attrs) => {
           const el = document.createElementNS(NS, tag);
           Object.keys(attrs).forEach(k => el.setAttribute(k, attrs[k]));
@@ -37450,6 +37553,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         lobbyWheelSvg.appendChild(mk('line', { x1: -R_IN, y1: 0, x2: R_IN, y2: 0, class: 'w-cross' }));
         lobbyWheelSvg.appendChild(mk('line', { x1: 0, y1: -R_IN, x2: 0, y2: R_IN, class: 'w-cross' }));
         lobbyWheelSvg.appendChild(mk('circle', { cx: 0, cy: 0, r: R_IN, class: 'w-inner-ring' }));
+        lobbyWheelSvg.appendChild(mk('circle', { cx: 0, cy: 0, r: R_OUT, fill: 'none', stroke: 'rgba(255,255,255,0.22)', 'stroke-width': '1.2', 'pointer-events': 'none' }));
         lobbyWheelSvg.appendChild(mk('circle', { cx: 0, cy: 0, r: 42, class: 'w-reticle-ring' }));
       }
       window.__TS_BUILD_LOBBY_WHEEL = buildLobbyDanceWheel;
@@ -40497,24 +40601,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           { day: 4, coins: 0, gems: 2, extraSpin: 0, label: '2 جوهرة' },
           { day: 5, coins: 500, gems: 0, extraSpin: 0, label: '500 عملة M' },
           { day: 6, coins: 0, gems: 3, extraSpin: 0, label: '3 جواهر' },
-          { day: 7, coins: 1000, gems: 5, extraSpin: 1, label: '1,000 عملة M<br>5 جواهر بنفسجية<br>+ لفة حظ مجانية' }
-        ];
-
-        const WHEEL_PRIZES = [
-          { type: 'coins', val: 50,  txt: '50 M',   color: '#1e3a8a', wStd: 22, wPrem: 6 },
-          { type: 'gems',  val: 1,   txt: '1 جوهرة', color: '#6b21a8', wStd: 16, wPrem: 10 },
-          { type: 'coins', val: 120, txt: '120 M',  color: '#0f766e', wStd: 18, wPrem: 10 },
-          { type: 'gems',  val: 2,   txt: '2 جوهرة', color: '#9333ea', wStd: 11, wPrem: 15 },
-          { type: 'coins', val: 250, txt: '250 M',  color: '#b45309', wStd: 10, wPrem: 18 },
-          { type: 'gems',  val: 3,   txt: '3 جواهر', color: '#581c87', wStd: 6,  wPrem: 17 },
-          { type: 'coins', val: 500, txt: '500 M',  color: '#ca8a04', wStd: 4,  wPrem: 14 },
-          { type: 'gems',  val: 5,   txt: '5 جواهر', color: '#be185d', wStd: 2,  wPrem: 10 }
+          { day: 7, coins: 1000, gems: 5, label: '1,000 عملة M<br>5 جواهر بنفسجية' }
         ];
 
         const coinSvg = '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#facc15" stroke="#ca8a04" stroke-width="1.6"/><text x="12" y="16.2" text-anchor="middle" font-size="12.5" font-weight="900" font-family="system-ui,sans-serif" fill="#451a03">M</text></svg>';
         const gemSvg  = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3L4 10L12 21L20 10L12 3Z" fill="#a855f7" stroke="#6b21a8" stroke-width="1.2"/><path d="M12 3L8 10H16L12 3Z" fill="#f3e8ff"/><path d="M8 10L12 21L16 10H8Z" fill="#7e22ce" opacity="0.85"/></svg>';
 
-        let rwState = { streak: 0, lastClaimDate: '', freeSpinDate: '', extraFreeSpins: 0, history: [] };
+        let rwState = { streak: 0, lastClaimDate: '', history: [] };
         try {
           const raw = localStorage.getItem(RW_KEY);
           if (raw) {
@@ -40523,8 +40616,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               rwState = {
                 streak: Math.max(0, Math.min(7, Number(parsed.streak) || 0)),
                 lastClaimDate: typeof parsed.lastClaimDate === 'string' ? parsed.lastClaimDate : '',
-                freeSpinDate: typeof parsed.freeSpinDate === 'string' ? parsed.freeSpinDate : '',
-                extraFreeSpins: Math.max(0, Number(parsed.extraFreeSpins) || 0),
                 history: Array.isArray(parsed.history) ? parsed.history.slice(0, 12) : []
               };
             }
@@ -40537,7 +40628,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         };
 
         const isDailyClaimedToday = () => rwState.lastClaimDate === todayStr();
-        const hasFreeSpin = () => (rwState.freeSpinDate !== todayStr()) || (rwState.extraFreeSpins > 0);
         const currentDayIndex = () => {
           const t = todayStr();
           if (rwState.lastClaimDate === t) return rwState.streak;
@@ -40550,7 +40640,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         function updateRwBadge() {
           const dot = $('lrb-rew-dot');
           if (!dot) return;
-          if (!isDailyClaimedToday() || hasFreeSpin()) dot.classList.add('on');
+          if (!isDailyClaimedToday()) dot.classList.add('on');
           else dot.classList.remove('on');
         }
 
@@ -40558,27 +40648,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const c = $('rw-coins-n'), g = $('rw-gems-n');
           if (c) c.textContent = (Number(bp.coins) || 0).toLocaleString('en-US');
           if (g) g.textContent = (Number(bp.gems) || 0).toLocaleString('en-US');
-        }
-
-        function buildWheelSVG() {
-          const svg = $('rw-wheel-svg');
-          if (!svg || svg.dataset.built === '1') return;
-          svg.dataset.built = '1';
-          const cx = 150, cy = 150, r = 148, n = WHEEL_PRIZES.length, step = (Math.PI * 2) / n;
-          let out = '';
-          for (let i = 0; i < n; i++) {
-            const p = WHEEL_PRIZES[i];
-            const a0 = -Math.PI / 2 + i * step;
-            const a1 = a0 + step;
-            const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
-            const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
-            const midDeg = -90 + (i + 0.5) * (360 / n);
-            out += `<path d="M${cx},${cy} L${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 0,1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" fill="${p.color}" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>`;
-            out += `<g transform="translate(${cx},${cy}) rotate(${midDeg})">`;
-            out += `<text x="92" y="4" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="900" font-family="system-ui,sans-serif" style="text-shadow:0 1px 3px rgba(0,0,0,.85)">${p.txt}</text>`;
-            out += `</g>`;
-          }
-          svg.innerHTML = out;
         }
 
         function renderDailyPane() {
@@ -40617,164 +40686,17 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           btn.disabled = claimed;
           btn.textContent = claimed ? '✓ تم استلام مكافأة اليوم' : `استلام مكافأة اليوم ${targetDay}`;
         }
-
-        function renderSpinPane() {
-          buildWheelSVG();
-          const stdBtn = $('rw-spin-std-btn');
-          const premBtn = $('rw-spin-prem-btn');
-          const hist = $('rw-hist-list');
-          if (stdBtn) {
-            if (rwState.freeSpinDate !== todayStr()) stdBtn.textContent = '🎁 لفة مجانية يومية';
-            else if (rwState.extraFreeSpins > 0) stdBtn.textContent = `🎁 لفة مجانية (${rwState.extraFreeSpins})`;
-            else stdBtn.textContent = 'لفة عادية (100 عملة M)';
-          }
-          if (premBtn) premBtn.textContent = 'لفة مميزة (1 جوهرة بنفسجية — حظ مضاعف)';
-          if (hist) {
-            if (!rwState.history.length) hist.innerHTML = '<div class="rw-hist-item" style="opacity:.65">لم تقم بأي لفة بعد</div>';
-            else hist.innerHTML = rwState.history.map(h => `<div class="rw-hist-item">• ${h}</div>`).join('');
-          }
-        }
-
         function renderAllRw() {
           syncRwBalance();
           renderDailyPane();
-          renderSpinPane();
           updateRwBadge();
         }
 
-        let rwSpinning = false;
-        let rwCurrentRot = 0;
-
-        function pickWeightedIndex(premium) {
-          const weights = WHEEL_PRIZES.map(p => premium ? p.wPrem : p.wStd);
-          const total = weights.reduce((a, b) => a + b, 0);
-          let r = Math.random() * total;
-          for (let i = 0; i < weights.length; i++) {
-            r -= weights[i];
-            if (r <= 0) return i;
-          }
-          return 0;
-        }
-
-        function doSpin(premium) {
-          if (rwSpinning) return;
-          au();
-          const banner = $('rw-prize-banner');
-          if (premium) {
-            if ((Number(bp.gems) || 0) < 1) {
-              if (banner) { banner.className = 'rw-prize-banner'; banner.textContent = 'تحتاج إلى جوهرة بنفسجية واحدة على الأقل!'; }
-              try { toast('تحتاج جوهرة بنفسجية واحدة للّفة المميزة'); } catch (_) {}
-              return;
-            }
-            bp.gems = Math.max(0, (Number(bp.gems) || 0) - 1);
-            saveBP();
-          } else {
-            if (rwState.freeSpinDate !== todayStr()) {
-              rwState.freeSpinDate = todayStr();
-            } else if (rwState.extraFreeSpins > 0) {
-              rwState.extraFreeSpins -= 1;
-            } else {
-              if ((Number(bp.coins) || 0) < 100) {
-                if (banner) { banner.className = 'rw-prize-banner'; banner.textContent = 'تحتاج 100 عملة M لإجراء لفة جديدة!'; }
-                try { toast('تحتاج 100 عملة M للّفة'); } catch (_) {}
-                return;
-              }
-              bp.coins = Math.max(0, (Number(bp.coins) || 0) - 100);
-              saveBP();
-            }
-            saveRw();
-          }
-
-          syncRwBalance();
-          rwSpinning = true;
-          const stdBtn = $('rw-spin-std-btn'), premBtn = $('rw-spin-prem-btn');
-          if (stdBtn) stdBtn.disabled = true;
-          if (premBtn) premBtn.disabled = true;
-          if (banner) { banner.className = 'rw-prize-banner'; banner.textContent = 'جاري تدوير العجلة...'; }
-
-          const winIdx = pickWeightedIndex(premium);
-          const sliceDeg = 360 / WHEEL_PRIZES.length;
-          const startRot = rwCurrentRot;
-          const targetMod = (360 - ((winIdx + 0.5) * sliceDeg)) % 360;
-          const curMod = ((rwCurrentRot % 360) + 360) % 360;
-          const delta = (targetMod - curMod + 360) % 360;
-          const totalRot = 360 * 6 + delta;
-          rwCurrentRot += totalRot;
-
-          const svg = $('rw-wheel-svg');
-          if (svg) svg.style.transform = `rotate(${rwCurrentRot}deg)`;
-
-          // Play mechanical peg ticks synced with cubic-bezier(0.16, 0.88, 0.22, 1) over 4200ms
-          const spinStart = performance.now();
-          const spinDur = 4200;
-          let lastPeg = Math.floor(startRot / sliceDeg);
-          let lastTickTime = 0;
-          const bezierX = (u) => 3 * (1 - u) * (1 - u) * u * 0.16 + 3 * (1 - u) * u * u * 0.22 + u * u * u;
-          const bezierY = (u) => 3 * (1 - u) * (1 - u) * u * 0.88 + 3 * (1 - u) * u * u * 1.0 + u * u * u;
-          const easeWheel = (t) => {
-            if (t <= 0) return 0;
-            if (t >= 1) return 1;
-            let lo = 0, hi = 1;
-            for (let i = 0; i < 16; i++) {
-              const mid = (lo + hi) * 0.5;
-              if (bezierX(mid) < t) lo = mid; else hi = mid;
-            }
-            return bezierY((lo + hi) * 0.5);
-          };
-          const tickWheel = (now) => {
-            if (!rwSpinning) return;
-            const elapsed = now - spinStart;
-            const t = Math.min(1, elapsed / spinDur);
-            const curRot = startRot + totalRot * easeWheel(t);
-            const peg = Math.floor(curRot / sliceDeg);
-            if (peg > lastPeg) {
-              lastPeg = peg;
-              if (now - lastTickTime >= 36) {
-                lastTickTime = now;
-                try { au(); snd('wheel_tick', 0.72 + (1 - t) * 0.28); } catch (_) {}
-              }
-            }
-            if (t < 1) requestAnimationFrame(tickWheel);
-          };
-          requestAnimationFrame(tickWheel);
-
-          setTimeout(() => {
-            try { au(); snd('wheel_win', 1); } catch (_) {}
-            const prize = WHEEL_PRIZES[winIdx];
-            if (prize.type === 'coins') {
-              bp.coins = (Number(bp.coins) || 0) + prize.val;
-            } else {
-              bp.gems = (Number(bp.gems) || 0) + prize.val;
-            }
-            saveBP();
-            const label = prize.type === 'coins' ? `${prize.val} عملة M` : `${prize.val} جوهرة بنفسجية`;
-            rwState.history.unshift(`${premium ? '[مميزة] ' : ''}فزت بـ ${label}`);
-            rwState.history = rwState.history.slice(0, 12);
-            saveRw();
-            syncRwBalance();
-            if (banner) { banner.className = 'rw-prize-banner win'; banner.textContent = `🎉 مبروك! ربحت ${label}!`; }
-            try { toast(`مبروك! ربحت ${label}`); } catch (_) {}
-            rwSpinning = false;
-            if (stdBtn) stdBtn.disabled = false;
-            if (premBtn) premBtn.disabled = false;
-            renderSpinPane();
-          }, 4300);
-        }
-
-        function openRewardsPage(tab) {
+        function openRewardsPage() {
           au();
           document.body.classList.add('rewards-open');
-          if (tab === 'spin') {
-            $('rw-tab-daily')?.classList.remove('on');
-            $('rw-tab-spin')?.classList.add('on');
-            $('rw-pane-daily')?.classList.remove('on');
-            $('rw-pane-spin')?.classList.add('on');
-          } else {
-            $('rw-tab-daily')?.classList.add('on');
-            $('rw-tab-spin')?.classList.remove('on');
-            $('rw-pane-daily')?.classList.add('on');
-            $('rw-pane-spin')?.classList.remove('on');
-          }
+          $('rw-tab-daily')?.classList.add('on');
+          $('rw-pane-daily')?.classList.add('on');
           renderAllRw();
         }
 
@@ -40782,15 +40704,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const openBtn = $('lobby-rewards-btn');
           const closeBtn = $('rw-close-btn');
           const tabDaily = $('rw-tab-daily');
-          const tabSpin = $('rw-tab-spin');
           const claimBtn = $('rw-claim-btn');
-          const stdBtn = $('rw-spin-std-btn');
-          const premBtn = $('rw-spin-prem-btn');
 
-          if (openBtn) openBtn.onclick = () => openRewardsPage('daily');
+          if (openBtn) openBtn.onclick = () => openRewardsPage();
           if (closeBtn) closeBtn.onclick = () => { au(); document.body.classList.remove('rewards-open'); updateRwBadge(); };
-          if (tabDaily) tabDaily.onclick = () => { au(); openRewardsPage('daily'); };
-          if (tabSpin) tabSpin.onclick = () => { au(); openRewardsPage('spin'); };
+          if (tabDaily) tabDaily.onclick = () => { au(); openRewardsPage(); };
 
           if (claimBtn) claimBtn.onclick = () => {
             if (isDailyClaimedToday()) return;
@@ -40799,7 +40717,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             const r = DAILY_REWARDS[dayNum - 1];
             if (r.coins) bp.coins = (Number(bp.coins) || 0) + r.coins;
             if (r.gems) bp.gems = (Number(bp.gems) || 0) + r.gems;
-            if (r.extraSpin) rwState.extraFreeSpins += r.extraSpin;
             rwState.streak = dayNum;
             rwState.lastClaimDate = todayStr();
             rwState.history.unshift(`مكافأة اليوم ${dayNum}: ${r.label}`);
@@ -40810,9 +40727,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             try { toast(`تم استلام مكافأة اليوم ${dayNum}: ${r.label}!`); } catch (_) {}
           };
 
-          if (stdBtn) stdBtn.onclick = () => doSpin(false);
-          if (premBtn) premBtn.onclick = () => doSpin(true);
-
           updateRwBadge();
         };
 
@@ -40821,14 +40735,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       })();
     })();
   </script>
-  <!-- Daily Rewards & Lucky Spin Page -->
+  <!-- Daily Rewards Page -->
   <div id="rewards-page" role="dialog" aria-label="مركز المكافآت والحظ">
     <div class="rw-shell">
       <div class="rw-top">
-        <div class="rw-title"><span>🎁</span><span>المكافآت والحظ</span></div>
+        <div class="rw-title"><span>🎁</span><span>المكافآت اليومية</span></div>
         <div class="rw-tabs">
           <button class="rw-tab on" id="rw-tab-daily" type="button">📅 المكافأة اليومية</button>
-          <button class="rw-tab" id="rw-tab-spin" type="button">🎡 صندوق الحظ</button>
         </div>
         <div class="rw-top-right">
           <div class="rw-bal-group">
@@ -40863,26 +40776,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           </div>
         </div>
 
-        <div class="rw-pane" id="rw-pane-spin">
-          <div class="rw-spin-layout">
-            <div class="rw-wheel-stage">
-              <div class="rw-pointer"></div>
-              <svg id="rw-wheel-svg" viewBox="0 0 300 300"></svg>
-              <div class="rw-hub">★</div>
-            </div>
-            <div class="rw-spin-side">
-              <div class="rw-prize-banner" id="rw-prize-banner">جرّب حظك الآن واربح عملات M أو جواهر بنفسجية!</div>
-              <div class="rw-spin-btns">
-                <button class="rw-btn-gold" id="rw-spin-std-btn" type="button">لفة مجانية يومية</button>
-                <button class="rw-btn-purple" id="rw-spin-prem-btn" type="button">لفة مميزة (1 جوهرة — حظ مضاعف)</button>
-              </div>
-              <div class="rw-hist">
-                <div class="rw-hist-title">آخر الجوائز</div>
-                <div id="rw-hist-list"><div class="rw-hist-item" style="opacity:.65">لم تقم بأي لفة بعد</div></div>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -44964,6 +44857,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   let friends = loadFriends();
   let pendingRequests = []; // [{ fromId, fromName, ts }]
   let partyPlayers = [];
+  let myPartyReady = false;
+  const partyReadyMap = new Map();
   let activeTab = 'friends';
   let ws = null;
   let reconnectTimer = null;
@@ -45287,6 +45182,57 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       }
     }
   }
+
+  function computeIsLeader() {
+    if (!partyPlayers || !partyPlayers.length) return true;
+    const me = partyPlayers.find(p => (p.playerId || p.id) === MY_ID);
+    return !!(me && me.isHost);
+  }
+
+  function applyPartyRoleUI() {
+    const inParty = !!(partyPlayers && partyPlayers.length > 0);
+    const isLeader = inParty ? computeIsLeader() : true;
+    window.__TS_PARTY_STATE = {
+      inParty,
+      isLeader,
+      count: inParty ? partyPlayers.length : 0,
+      players: inParty ? partyPlayers : []
+    };
+    const tmap = $('tmap');
+    if (tmap) tmap.classList.toggle('ts-leader-locked', inParty && !isLeader);
+    const bstart = $('bstart');
+    if (bstart) {
+      if (inParty && !isLeader) {
+        bstart.classList.add('ts-ready-mode');
+        bstart.classList.toggle('ts-ready-on', !!myPartyReady);
+        bstart.textContent = myPartyReady ? 'جاهز ✓ (إلغاء)' : 'مستعد';
+      } else {
+        bstart.classList.remove('ts-ready-mode', 'ts-ready-on');
+        if (bstart.textContent === 'مستعد' || bstart.textContent === 'جاهز ✓ (إلغاء)') {
+          bstart.textContent = 'ابدأ اللعب';
+        }
+      }
+    }
+  }
+
+  window.__TS_PARTY_TOGGLE_READY = function () {
+    if (!partyPlayers || !partyPlayers.length || computeIsLeader()) return;
+    myPartyReady = !myPartyReady;
+    partyReadyMap.set(MY_ID, myPartyReady);
+    sendWS({ type: 'party_ready', ready: myPartyReady });
+    applyPartyRoleUI();
+    renderParty();
+    showToast(myPartyReady ? '✓ أنت مستعد — بانتظار القائد لبدء المباراة' : 'تم إلغاء الاستعداد');
+  };
+
+  window.__TS_PARTY_ALL_READY = function () {
+    if (!partyPlayers || partyPlayers.length <= 1) return true;
+    return partyPlayers.every(p => {
+      if (p.isHost) return true;
+      const pid = p.playerId || p.id;
+      return typeof p.ready === 'boolean' ? p.ready : !!partyReadyMap.get(pid);
+    });
+  };
 
   function renderParty() {
     const wrap = $('ts-fs-party');
@@ -46259,14 +46205,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         : (Array.isArray(window.__TS_LOBBY_WHEEL_SLOTS) ? window.__TS_LOBBY_WHEEL_SLOTS : null);
       if (targetSlots) {
         const newSlots = [];
-        loadout.slots.slice(0, 7).forEach(id => {
+        for (let i = 0; i < 7; i++) {
+          const id = loadout.slots[i];
           const m = id ? getEmoteMeta(id) : null;
           if (m) newSlots.push({ id: m.id, icon: m.icon, label: emName(m), unlockLevel: 1 });
-        });
-        if (!newSlots.length) {
-          const m = ALL_EMOTES[0];
-          newSlots.push({ id: m.id, icon: m.icon, label: emName(m), unlockLevel: 1 });
+          else newSlots.push({ id: null, icon: '', label: '', unlockLevel: 1 });
         }
+
         // Strictly capped at 7 emotes (no 8th slice)
         targetSlots.length = 0;
         newSlots.forEach(s => targetSlots.push(s));
@@ -46422,12 +46367,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           try { const sb = document.getElementById('tshop'); if (sb) sb.click(); } catch (_) {}
           return;
         }
-        if (selectedSlot === 'booyah') {
-          loadout.booyah = selMeta.id;
-        } else {
-          for (let i = 0; i < 7; i++) if (loadout.slots[i] === selMeta.id) loadout.slots[i] = null;
-          loadout.slots[selectedSlot] = selMeta.id;
-        }
+        for (let i = 0; i < 7; i++) if (loadout.slots[i] === selMeta.id) loadout.slots[i] = null;
+        loadout.slots[selectedSlot] = selMeta.id;
         saveLoadout(loadout);
         applyToGameWheel();
         previewEmote(selMeta.id);
@@ -46443,10 +46384,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     const unequipBtn = ov.querySelector('#ts-ff-unequip');
     if (unequipBtn) {
       unequipBtn.onclick = () => {
-        if (selectedSlot === 'booyah') loadout.booyah = null;
-        else loadout.slots[selectedSlot] = null;
+        if (typeof selectedSlot === 'number' && selectedSlot >= 0 && selectedSlot < 7) loadout.slots[selectedSlot] = null;
         saveLoadout(loadout);
         applyToGameWheel();
+        try { if (typeof window.toast === 'function') window.toast(evIsEn() ? 'Removed from wheel — updated in Lobby & Match' : '✓ تمت إزالة الرقصة — تم التحديث في اللوبي والمباراة'); } catch (_) {}
         renderFFOverlay();
       };
     }
@@ -46557,12 +46498,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     if (equipBtn) {
       equipBtn.onclick = () => {
         if (!selMeta || !isEmoteOwned(selMeta.id)) return;
-        if (selectedSlot === 'booyah') {
-          loadout.booyah = selMeta.id;
-        } else {
-          for (let i = 0; i < 7; i++) if (loadout.slots[i] === selMeta.id) loadout.slots[i] = null;
-          loadout.slots[selectedSlot] = selMeta.id;
-        }
+        for (let i = 0; i < 7; i++) if (loadout.slots[i] === selMeta.id) loadout.slots[i] = null;
+        loadout.slots[selectedSlot] = selMeta.id;
         saveLoadout(loadout);
         applyToGameWheel();
         previewEmote(selMeta.id);
@@ -46578,10 +46515,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     const unequipBtn = container.querySelector('#ts-ev-unequip');
     if (unequipBtn) {
       unequipBtn.onclick = () => {
-        if (selectedSlot === 'booyah') loadout.booyah = null;
-        else loadout.slots[selectedSlot] = null;
+        if (typeof selectedSlot === 'number' && selectedSlot >= 0 && selectedSlot < 7) loadout.slots[selectedSlot] = null;
         saveLoadout(loadout);
         applyToGameWheel();
+        try { if (typeof window.toast === 'function') window.toast(evIsEn() ? 'Removed from wheel — updated in Lobby & Match' : '✓ تمت إزالة الرقصة — تم التحديث في اللوبي والمباراة'); } catch (_) {}
         renderVaultEmotes(container);
       };
     }
@@ -48669,21 +48606,50 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       document.body.classList.add('ts-pc-showing-coin');
     }
   }
+  function isPrizeOwned(p, bp) {
+    return !!(p && p.kind === 'outfit' && bp && Array.isArray(bp.ownedV) && bp.ownedV.includes(p.outfitId));
+  }
+  function getUnownedPrizes(bp) {
+    return PRIZES.filter(p => !isPrizeOwned(p, bp));
+  }
+  function syncPirateSpinBtns() {
+    const bp = getBP();
+    const unowned = getUnownedPrizes(bp);
+    const allOwned = unowned.length === 0;
+    const en = pcIsEn();
+    if (spinBtn) {
+      spinBtn.disabled = spinning || allOwned;
+      spinBtn.textContent = allOwned
+        ? (en ? '✓ All Prizes Owned' : '✓ حصلت على جميع الجوائز')
+        : (en ? '🔓 Open (10 💎)' : '🔓 افتح بـ 10 💎');
+    }
+    if (spinCoinsBtn) {
+      spinCoinsBtn.disabled = spinning || allOwned;
+      spinCoinsBtn.textContent = allOwned
+        ? (en ? '✓ All Prizes Owned' : '✓ حصلت على جميع الجوائز')
+        : (en ? '🔓 Open (20,000 🪙)' : '🔓 افتح بـ 20,000 🪙');
+    }
+  }
   function renderPrizeGrid() {
     if (!grid) return;
-    grid.innerHTML = PRIZES.map(p =>
-      '<div class="ts-pc-item" data-pid="' + p.id + '" style="--c:' + p.color + '">' +
+    const bp = getBP();
+    const en = pcIsEn();
+    grid.innerHTML = PRIZES.map(p => {
+      const owned = isPrizeOwned(p, bp);
+      const badge = owned ? (en ? '✓ Owned' : '✓ مملوك') : (pTierTxt(p) + ' • ' + p.w + '%');
+      return '<div class="ts-pc-item' + (owned ? ' owned' : '') + '" data-pid="' + p.id + '" style="--c:' + p.color + (owned ? ';opacity:.55' : '') + '">' +
         '<div class="ti">' + p.icon + '</div>' +
         '<div class="tn">' + pNameTxt(p) + '</div>' +
-        '<div class="tr">' + pTierTxt(p) + ' • ' + p.w + '%</div>' +
-      '</div>'
-    ).join('');
+        '<div class="tr"' + (owned ? ' style="color:#4ade80;font-weight:800"' : '') + '>' + badge + '</div>' +
+      '</div>';
+    }).join('');
     grid.querySelectorAll('.ts-pc-item').forEach(el => {
       el.onclick = () => {
         const p = PRIZES.find(x => x.id === el.dataset.pid);
         if (p) selectPreview(p);
       };
     });
+    syncPirateSpinBtns();
   }
   function syncPirateLang() {
     const en = pcIsEn();
@@ -48720,14 +48686,16 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     if (sc && bp) sc.textContent = cn;
   }
 
-  function rollPrize() {
-    const total = PRIZES.reduce((s, p) => s + p.w, 0);
+  function rollPrize(bp) {
+    const pool = getUnownedPrizes(bp);
+    if (!pool.length) return null;
+    const total = pool.reduce((s, p) => s + p.w, 0);
     let r = Math.random() * total;
-    for (const p of PRIZES) {
+    for (const p of pool) {
       r -= p.w;
       if (r <= 0) return p;
     }
-    return PRIZES[PRIZES.length - 1];
+    return pool[pool.length - 1];
   }
 
   function syncTabHighlight(crateActive) {
@@ -48794,6 +48762,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     if (spinning) return;
     const bp = getBP();
     if (!bp) return;
+    if (getUnownedPrizes(bp).length === 0) {
+      if (window.__TS_CORE && window.__TS_CORE.showToast) {
+        window.__TS_CORE.showToast(pcIsEn() ? '🎉 You already own all Pirate Crate prizes!' : '🎉 مبروك! حصلت على جميع جوائز صندوق القراصنة!');
+      }
+      syncPirateSpinBtns();
+      return;
+    }
     if (payMode === 'coins') {
       if ((Number(bp.coins) || 0) < COINS_COST) {
         if (window.__TS_CORE && window.__TS_CORE.showToast) {
@@ -48820,7 +48795,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     if (window.__TS_CORE && window.__TS_CORE.saveBPOnly) window.__TS_CORE.saveBPOnly();
     syncGems();
 
-    const prize = rollPrize();
+    const prize = rollPrize(bp);
+    if (!prize) {
+      spinning = false;
+      syncPirateSpinBtns();
+      return;
+    }
     stage.style.setProperty('--aura', prize.color);
 
     let note = pcIsEn() ? 'Added to your balance!' : 'أُضيفت إلى رصيدك!';
@@ -48828,16 +48808,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       bp.coins = (Number(bp.coins) || 0) + prize.val;
     } else if (prize.kind === 'outfit') {
       if (!Array.isArray(bp.ownedV)) bp.ownedV = [];
-      if (bp.ownedV.includes(prize.outfitId)) {
-        bp.coins = (Number(bp.coins) || 0) + 1000;
-        note = pcIsEn() ? 'Already owned — refunded +1,000 coins 🪙' : 'مملوك مسبقاً — تم تعويضك بـ +1,000 عملة 🪙';
-      } else {
-        bp.ownedV.push(prize.outfitId);
-        note = pcIsEn() ? '🎉 Added to your Vault!' : '🎉 مبروك! أُضيف السكن إلى خزنتك';
-      }
+      if (!bp.ownedV.includes(prize.outfitId)) bp.ownedV.push(prize.outfitId);
+      note = pcIsEn() ? '🎉 Added to your Vault!' : '🎉 مبروك! أُضيف السكن إلى خزنتك';
     }
     if (window.__TS_CORE && window.__TS_CORE.saveBPOnly) window.__TS_CORE.saveBPOnly();
     syncGems();
+    renderPrizeGrid();
 
     if (pTier) pTier.textContent = pTierTxt(prize);
     if (pIcon) pIcon.textContent = prize.icon;
@@ -48849,8 +48825,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
     const unlockSpin = () => {
       spinning = false;
-      if (spinBtn) spinBtn.disabled = false;
-      if (spinCoinsBtn) spinCoinsBtn.disabled = false;
+      syncPirateSpinBtns();
     };
     if (typeof window.__TS_PC_CINE_PLAY === 'function') {
       window.__TS_PC_CINE_PLAY({
@@ -49573,7 +49548,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       const r = (window.__TS_CORE && typeof window.__TS_CORE.getRenderer === 'function') ? window.__TS_CORE.getRenderer() : null;
       if (r && r.setPixelRatio) {
         const dpr = window.devicePixelRatio || 1;
-        r.setPixelRatio(q === 'low' ? 1.0 : q === 'med' ? Math.min(1.5, dpr) : Math.min(2.0, dpr));
+        const _isMobQ2 = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        r.setPixelRatio(q === 'low' ? (_isMobQ2 ? 0.78 : 0.90) : q === 'med' ? Math.min(_isMobQ2 ? 1.0 : 1.35, dpr) : Math.min(_isMobQ2 ? 1.35 : 1.85, dpr));
+        try { document.body.classList.toggle('low-fx', q === 'low'); } catch (_) {}
       }
       if (r && r.shadowMap) {
         r.shadowMap.enabled = q !== 'low';
@@ -57464,12 +57441,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     } catch (_) { return false; }
   };
 
+  const _bedSec = (document.getElementById('bed') && document.getElementById('bed').closest('.set-sec')) || secs[4] || secs[3];
+  const _regSec = document.getElementById('set-region-sec') || null;
   const tabDefs = [
-    { key: 'ctrl', ar: '🎛️ التحكم والصوت', en: '🎛️ Controls & Audio', sec: secs[0] },
-    { key: 'gyro', ar: '🎯 الجيروسكوب',    en: '🎯 Gyroscope',        sec: secs[1] },
-    { key: 'gfx',  ar: '🖥️ الجرافيكس',     en: '🖥️ Graphics & FPS',   sec: secs[2] },
-    { key: 'hud',  ar: '🛠️ الأزرار',       en: '🛠️ HUD Buttons',      sec: secs[3] }
-  ];
+    { key: 'ctrl',   ar: '🎛️ التحكم والصوت', en: '🎛️ Controls & Audio', sec: secs[0] },
+    { key: 'gyro',   ar: '🎯 الجيروسكوب',    en: '🎯 Gyroscope',        sec: secs[1] },
+    { key: 'gfx',    ar: '🖥️ الجرافيكس',     en: '🖥️ Graphics & FPS',   sec: secs[2] },
+    { key: 'hud',    ar: '🛠️ الأزرار',       en: '🛠️ HUD Buttons',      sec: _bedSec },
+    { key: 'server', ar: '🌍 السيرفر',       en: '🌍 Server / Ping',    sec: _regSec }
+  ].filter(d => !!d.sec);
 
   const shell = document.createElement('div');
   shell.className = 'ts-set-shell';
@@ -60202,6 +60182,64 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   } else {
     init();
   }
+})();
+</script>
+<script id="ts-settings-region-js">
+(function () {
+  const REGIONS = [
+    { id: 'eu_me', nameAr: 'الشرق الأوسط وأوروبا', nameEn: 'Middle East & Europe', icon: '🌍' },
+    { id: 'asia',  nameAr: 'آسيا', nameEn: 'Asia', icon: '🌏' },
+    { id: 'us',    nameAr: 'أمريكا الشمالية', nameEn: 'North America', icon: '🌎' },
+    { id: 'sa',    nameAr: 'أمريكا الجنوبية', nameEn: 'South America', icon: '🌎' },
+    { id: 'af',    nameAr: 'أفريقيا', nameEn: 'Africa', icon: '🌍' }
+  ];
+  function getCurRegion() {
+    try {
+      const r = localStorage.getItem('ts_region_v1') || localStorage.getItem('ts_region') || '';
+      if (r && REGIONS.some(x => x.id === r)) return r;
+    } catch (_) {}
+    return 'eu_me';
+  }
+  function isEn() {
+    try {
+      if (typeof window.__TS_GET_LANG === 'function') return window.__TS_GET_LANG() === 'en';
+      return document.documentElement.lang === 'en';
+    } catch (_) { return false; }
+  }
+  function renderRegionRow() {
+    const row = document.getElementById('ts-set-region-row');
+    if (!row) return;
+    const cur = getCurRegion();
+    const en = isEn();
+    row.innerHTML = REGIONS.map(r =>
+      '<button type="button" data-reg="' + r.id + '"' + (r.id === cur ? ' class="on"' : '') + '>' +
+      r.icon + ' ' + (en ? r.nameEn : r.nameAr) + '</button>'
+    ).join('');
+    row.querySelectorAll('button[data-reg]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-reg');
+        const info = REGIONS.find(x => x.id === id);
+        try {
+          if (typeof window.TS_SET_REGION === 'function') window.TS_SET_REGION(id);
+          localStorage.setItem('ts_region_v1', id);
+          localStorage.setItem('ts_region', id);
+        } catch (_) {}
+        renderRegionRow();
+        try {
+          const msg = en
+            ? ('✓ Server changed to: ' + (info ? info.nameEn : id))
+            : ('✓ تم تغيير السيرفر إلى: ' + (info ? info.nameAr : id));
+          if (typeof window.toast === 'function') window.toast(msg);
+        } catch (_) {}
+      });
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderRegionRow, { once: true });
+  } else {
+    renderRegionRow();
+  }
+  window.__TS_RENDER_SETTINGS_REGION = renderRegionRow;
 })();
 </script>
 </body>
