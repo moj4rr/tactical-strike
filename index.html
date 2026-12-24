@@ -36057,7 +36057,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const em = st.em ? String(st.em) : '';
           const stance = st.st ? String(st.st) : 'stand';
           const sliding = !!st.sl;
+          const _u = ch.userData || {};
           if (em) {
+            if (_u.botGuns) {
+              for (const _gk in _u.botGuns) { if (_u.botGuns[_gk]) _u.botGuns[_gk].visible = false; }
+            }
             if (p._netEmote !== em) {
               p._netEmote = em;
               p._netEmoteStart = performance.now();
@@ -36079,39 +36083,57 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             const fadeIn = Math.min(1, elapsed / 850);
             const fadeOut = (em === 'seated' || em === 'throne' || em === 'swing') ? 1 : Math.max(0, Math.min(1, (dur - elapsed) / 1200));
             const pose = Math.min(fadeIn, fadeOut);
+            ch.rotation.order = 'YXZ';
             ch.rotation.x = 0;
+            ch.rotation.z = 0;
             ch.position.y = p._netY || 0;
-            if (typeof _resetAllLobbyEmotePoses === 'function') _resetAllLobbyEmotePoses(ch, em);
-            if (em === 'floor' && typeof setLobbyFloorFlowPose === 'function') setLobbyFloorFlowPose(ch, pose, 0.5 + 0.5 * Math.sin(elapsed * 0.00105));
-            else if (em === 'slide' && typeof setLobbySlidePose === 'function') setLobbySlidePose(ch, true, elapsed, dur);
-            else if (em === 'coffee' && typeof setLobbyCoffeePose === 'function') setLobbyCoffeePose(ch, true, elapsed, dur);
-            else if (em === 'swing' && typeof setLobbySwingPose === 'function') setLobbySwingPose(ch, true, elapsed, dur);
-            else if (em === 'throne' && typeof setLobbyThronePose === 'function') setLobbyThronePose(ch, true, elapsed, dur);
-            else if (em === 'deadlift' && typeof setLobbyDeadliftPose === 'function') setLobbyDeadliftPose(ch, true, elapsed, dur);
-            else if (em === 'mocklaugh' && typeof setLobbyMockLaughPose === 'function') setLobbyMockLaughPose(ch, true, elapsed, dur);
-            else if (em === 'flex' && typeof setLobbyFlexPose === 'function') setLobbyFlexPose(ch, true, elapsed, dur);
-            else if (em === 'warflag' && typeof setLobbyWarFlagPose === 'function') setLobbyWarFlagPose(ch, true, elapsed, dur);
-            else if (em === 'ferrari' && typeof setLobbyFerrariPose === 'function') setLobbyFerrariPose(ch, true, elapsed, dur);
-            else if (em === 'love' && typeof setLobbyLovePose === 'function') setLobbyLovePose(ch, true, elapsed, dur);
-            else if (em === 'sleep' && typeof setLobbySleepPose === 'function') setLobbySleepPose(ch, true, elapsed, dur);
-            else if (em === 'diedarms' && typeof setLobbyDiedArmsPose === 'function') setLobbyDiedArmsPose(ch, true, elapsed, dur);
+            const _savedLS = (typeof LS !== 'undefined') ? LS : null;
+            if (typeof S !== 'undefined' && S) LS = S;
+            try {
+              if (typeof _resetAllLobbyEmotePoses === 'function') _resetAllLobbyEmotePoses(ch, em);
+              if (em === 'seated' && typeof setLobbyEmotePose === 'function') setLobbyEmotePose(ch, pose);
+              else if (em === 'floor' && typeof setLobbyFloorFlowPose === 'function') setLobbyFloorFlowPose(ch, pose, 0.5 + 0.5 * Math.sin(elapsed * 0.00105));
+              else if (em === 'slide' && typeof setLobbySlidePose === 'function') setLobbySlidePose(ch, true, elapsed, dur);
+              else if (em === 'coffee' && typeof setLobbyCoffeePose === 'function') setLobbyCoffeePose(ch, true, elapsed, dur);
+              else if (em === 'swing' && typeof setLobbySwingPose === 'function') setLobbySwingPose(ch, true, elapsed, dur);
+              else if (em === 'throne' && typeof setLobbyThronePose === 'function') setLobbyThronePose(ch, true, elapsed, dur);
+              else if (em === 'deadlift' && typeof setLobbyDeadliftPose === 'function') setLobbyDeadliftPose(ch, true, elapsed, dur);
+              else if (em === 'mocklaugh' && typeof setLobbyMockLaughPose === 'function') setLobbyMockLaughPose(ch, true, elapsed, dur);
+              else if (em === 'flex' && typeof setLobbyFlexPose === 'function') setLobbyFlexPose(ch, true, elapsed, dur);
+              else if (em === 'warflag' && typeof setLobbyWarFlagPose === 'function') setLobbyWarFlagPose(ch, true, elapsed, dur);
+              else if (em === 'ferrari' && typeof setLobbyFerrariPose === 'function') setLobbyFerrariPose(ch, true, elapsed, dur);
+              else if (em === 'love' && typeof setLobbyLovePose === 'function') setLobbyLovePose(ch, true, elapsed, dur);
+              else if (em === 'sleep' && typeof setLobbySleepPose === 'function') setLobbySleepPose(ch, true, elapsed, dur);
+              else if (em === 'diedarms' && typeof setLobbyDiedArmsPose === 'function') setLobbyDiedArmsPose(ch, true, elapsed, dur);
+            } finally {
+              if (_savedLS !== null) LS = _savedLS;
+            }
             return;
           }
           if (p._netEmote) {
             p._netEmote = '';
             p._netEmoteStart = 0;
+            const _savedLS2 = (typeof LS !== 'undefined') ? LS : null;
+            if (typeof S !== 'undefined' && S) LS = S;
             try {
               if (typeof _resetAllLobbyEmotePoses === 'function') _resetAllLobbyEmotePoses(ch, '');
               if (typeof _applyLobbyEmoteFace === 'function') _applyLobbyEmoteFace(ch, 'default');
+              if (typeof botApplyWeapon === 'function') botApplyWeapon(p);
             } catch (_) {}
+            finally {
+              if (_savedLS2 !== null) LS = _savedLS2;
+            }
           }
-          // Apply real-time stance (crouch / prone) & slide — always upright YXZ with zero sideways roll!
+          // Apply real-time stance (crouch / prone) & slide matching local TPP exactly!
           if (ch.rotation) {
             ch.rotation.order = 'YXZ';
             ch.rotation.z = 0;
           }
-          const targetRx = sliding ? -0.58 : (stance === 'prone' ? -1.35 : (stance === 'crouch' ? 0.12 : 0));
-          const targetYOff = sliding ? -0.42 : (stance === 'prone' ? -0.32 : (stance === 'crouch' ? -0.32 : 0));
+          const _isProneNet = (!sliding && stance === 'prone');
+          const _isCrouchNet = (!sliding && stance === 'crouch');
+          // +Math.PI * 0.46 = face DOWN on stomach (matches local TPP line 41060!)
+          const targetRx = sliding ? -0.52 : (_isProneNet ? (Math.PI * 0.46) : (_isCrouchNet ? 0.10 : 0));
+          const targetYOff = sliding ? -0.36 : (_isProneNet ? 0.30 : (_isCrouchNet ? -0.34 : 0));
           if (!sliding && stance === 'stand') {
             p._netRx = 0;
             p._netYOff = 0;
@@ -36121,16 +36143,32 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
           ch.rotation.x = p._netRx;
           ch.position.y = (p._netY || 0) + p._netYOff;
-          if (ch.userData && ch.userData.lg && ch.userData.lg.length >= 2) {
+          // Actively pose arms to hold the rifle cleanly in the right hand (never hanging at sides!)
+          if (_u.sa && _u.sa.length >= 2) {
+            _u.sa[1].rotation.x = _isProneNet ? -1.45 : -1.04;
+            _u.sa[1].rotation.z = -0.14;
+            _u.sa[0].rotation.x = _isProneNet ? -1.35 : -0.78;
+            _u.sa[0].rotation.z = 0.28;
+            const _fa0 = _u.sa[0].children && _u.sa[0].children.find(c => c && c.type === 'Group');
+            const _fa1 = _u.sa[1].children && _u.sa[1].children.find(c => c && c.type === 'Group');
+            if (_fa0) _fa0.rotation.x = -0.55;
+            if (_fa1) _fa1.rotation.x = -0.35;
+          }
+          if (_u.botRifle) {
+            _u.botRifle.visible = true;
+            _u.botRifle.position.set(0.24, _isProneNet ? 0.56 : (sliding ? 0.78 : (_isCrouchNet ? 0.90 : 1.04)), 0.46);
+            _u.botRifle.rotation.x = _isProneNet ? (-Math.PI * 0.46) : -0.04;
+          }
+          if (_u.lg && _u.lg.length >= 2) {
             if (sliding) {
-              ch.userData.lg[0].rotation.x = 0.85;
-              ch.userData.lg[1].rotation.x = 0.35;
-            } else if (stance === 'crouch') {
-              ch.userData.lg[0].rotation.x = -0.52;
-              ch.userData.lg[1].rotation.x = -0.52;
-            } else if (stance === 'prone') {
-              ch.userData.lg[0].rotation.x = 0;
-              ch.userData.lg[1].rotation.x = 0;
+              _u.lg[0].rotation.x = 0.85;
+              _u.lg[1].rotation.x = 0.35;
+            } else if (_isCrouchNet) {
+              _u.lg[0].rotation.x = -0.68;
+              _u.lg[1].rotation.x = -0.68;
+            } else if (_isProneNet) {
+              _u.lg[0].rotation.x = 0;
+              _u.lg[1].rotation.x = 0;
             }
           }
         } catch (_) {}
@@ -39086,8 +39124,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const rifle = new THREE.Group();
         rifle.name = 'BotMythicEnergyRifle';
         // Character faces +Z. Pose both arms forward so the hands visibly hold the rifle.
-        rifle.position.set(0, 1.00, 0.42);
-        rifle.rotation.x = -0.05;
+        rifle.position.set(0.24, 1.04, 0.46);
+        rifle.rotation.x = -0.04;
         if (character.userData && character.userData.sa) {
           character.userData.sa.forEach((shoulder, index) => {
             const side = index === 0 ? -1 : 1;
