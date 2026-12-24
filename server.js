@@ -270,6 +270,24 @@ function findRoomOfPlayer(pid) {
   }
   return null;
 }
+function checkRoomForfeit(room) {
+  if (!room || room.mode !== 'room' || !room.activeMatch) return;
+  let onlineB = 0, onlineR = 0;
+  for (const [id, p] of room.players.entries()) {
+    if (!isOnline(id)) continue;
+    if (p && p.team === 'r') onlineR++; else onlineB++;
+  }
+  if (onlineB === 0 && onlineR > 0) {
+    const mid = room.activeMatch.matchId || null;
+    room.activeMatch = null;
+    broadcastToRoom(room, { type: 'room_forfeit', winnerTeam: 'r', matchId: mid, roomCode: room.code });
+  } else if (onlineR === 0 && onlineB > 0) {
+    const mid = room.activeMatch.matchId || null;
+    room.activeMatch = null;
+    broadcastToRoom(room, { type: 'room_forfeit', winnerTeam: 'b', matchId: mid, roomCode: room.code });
+  }
+}
+
 function leaveCurrentRoom(pid) {
   cancelDisconnectTimer(pid);
   const room = findRoomOfPlayer(pid);
@@ -299,6 +317,7 @@ function leaveCurrentRoom(pid) {
       roomCode: room.code
     });
     broadcastRoomState(room);
+    checkRoomForfeit(room);
   }
   notifyFriendsPresence(pid);
 }
@@ -1024,6 +1043,11 @@ wss.on('connection', (ws, req) => {
       if (set.size === 0) {
         clientsById.delete(pid);
         notifyFriendsPresence(pid);
+        // In active Room mode match: if no opponent remains online, trigger instant forfeit win after 2s!
+        const _curRoom = findRoomOfPlayer(pid);
+        if (_curRoom && _curRoom.mode === 'room' && _curRoom.activeMatch) {
+          setTimeout(() => { if (!isOnline(pid)) checkRoomForfeit(_curRoom); }, 2000);
+        }
         // 20-second grace window so mobile Wi-Fi/4G blips don't kick players from the party/match
         cancelDisconnectTimer(pid);
         const timer = setTimeout(() => {
