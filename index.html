@@ -33627,6 +33627,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       function end(winTeam) {
         if (G.phase === 'over') return;
         const ffa = G.mode === 'ffa', won = ffa ? winTeam === P : winTeam === P.team;
+        if (!ffa && window.__TS_ONLINE && window.__TS_ONLINE.active && window.__TS_ONLINE.isHost && typeof window.__TS_ONLINE_NOTIFY_MATCH_END === 'function') {
+          try { window.__TS_ONLINE_NOTIFY_MATCH_END(G.sc ? G.sc.b : 0, G.sc ? G.sc.r : 0, winTeam); } catch (_) {}
+        }
         if (won) {
           firing = false;
           recordMissionEvent('wins', 1);
@@ -42473,6 +42476,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
                 try { if (_c && typeof _c.hideSpawnWalls === 'function') _c.hideSpawnWalls(); } catch (_) {}
               }
               if (_c && typeof _c.callScore === 'function') _c.callScore();
+              if (_G.phase !== 'over' && _c && typeof _c.callEnd === 'function') {
+                const _wLimM = (window.__tsMode === 'room') ? 20 : (_G.sniper ? 25 : 40);
+                if (msg.phase === 'over') {
+                  const _win = (msg.winner === 'b' || msg.winner === 'r') ? msg.winner : ((_G.sc.b || 0) >= (_G.sc.r || 0) ? 'b' : 'r');
+                  _c.callEnd(_win);
+                } else if (!_G.koth && ((_G.sc.b || 0) >= _wLimM || (_G.sc.r || 0) >= _wLimM)) {
+                  _c.callEnd((_G.sc.b || 0) >= _wLimM ? 'b' : 'r');
+                }
+              }
             }
           }
           return;
@@ -42602,6 +42614,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         }
       }
 
+      window.__TS_ONLINE_NOTIFY_MATCH_END = function(scB, scR, winner) {
+        if (!ONL.active || !ONL.isHost) return;
+        const _w = (winner === 'b' || winner === 'r') ? winner : ((Number(scB) || 0) >= (Number(scR) || 0) ? 'b' : 'r');
+        sendNet({ type: 'match_sync', matchId: ONL.matchId || null, scB: Math.round(Number(scB) || 0), scR: Math.round(Number(scR) || 0), t: 0, phase: 'over', winner: _w });
+      };
       window.__TS_ONLINE_NOTIFY_RELOAD = function(wp, x, z) {
         if (!ONL.active || !ONL.inMatch) return;
         sendNet({ type: 'reload', id: ONL.myId, fromId: ONL.myId, wp: wp || 'smg', x: Math.round((Number(x) || 0) * 10) / 10, z: Math.round((Number(z) || 0) * 10) / 10 });
