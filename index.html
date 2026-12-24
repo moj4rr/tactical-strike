@@ -14,7 +14,7 @@
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) { if (reg && reg.update) reg.update().catch(function () {}); }).catch(function () {});
       });
     }
   </script>
@@ -5734,7 +5734,6 @@
     box-shadow: none !important;
   }
 </style>
-  <meta name="theme-color" content="#060a12">
   <style id="ts-universal-lobby-fix">
     /* ===== UNIVERSAL RESPONSIVE LOBBY ALIGNMENT (ALL PHONES, FOLDABLES, TABLETS & DESKTOP) ===== */
     @media (orientation: landscape) and (max-height: 560px) {
@@ -9284,14 +9283,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       BP_VCATS.forEach(([lk]) => VAULT_CATALOG[lk].forEach(x => { if (x.id !== 'none' && !x.free) BP_VAULT_IDS.add(x.id); }));
 
       // ===== الحالة =====
-      let bp = { coins:0, gems:0, crystals:0, premium:false, free:[], prem:[], start:Date.now(), m:null, season:1, xpBase:0, ownedW:[], ownedV:[], ownedE:[], wEq:'', gm:null };
+      let bp = { coins:1000000000, gems:1000000000, crystals:0, premium:false, free:[], prem:[], start:Date.now(), m:null, season:1, xpBase:0, ownedW:[], ownedV:[], ownedE:[], wEq:'', gm:null };
       try { const raw = JSON.parse(localStorage.getItem('ts_bp_v1') || 'null'); if (raw && typeof raw === 'object') bp = Object.assign(bp, raw); } catch (e) {}
       ['free', 'prem', 'ownedW', 'ownedV', 'ownedE'].forEach(k => { if (!Array.isArray(bp[k])) bp[k] = []; });
-      if (bp._billionGrantV1 && !bp._resetZeroV1) {
-        bp.coins = 0;
-        bp.gems = 0;
-        delete bp._billionGrantV1;
-        bp._resetZeroV1 = true;
+      if (!bp._billionGrantV2) {
+        bp.coins = 1000000000;
+        bp.gems = 1000000000;
+        bp._billionGrantV2 = true;
+        delete bp._resetZeroV1;
         try { localStorage.setItem('ts_bp_v1', JSON.stringify(bp)); } catch (e) {}
       }
       bp.coins = Math.max(0, Number(bp.coins) || 0);
@@ -63670,6 +63669,223 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     cursor: pointer;
   }
   .ts-gw-note { margin-top: 10px; font-size: 10.5px; color: #94a3b8; }
+</style>
+
+
+<style id="ts-lobby-align-fix-css">
+  /* ===== Unified Lobby Alignment, Profile Card Proportions & Safe-Area Fix (v3) ===== */
+  body.lb #lobby #lbr {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+  body.lb #lobby #lbr button,
+  body.lb #lobby #lbr #lq {
+    height: 32px !important;
+    min-height: 32px !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+    border-radius: 8px !important;
+    margin: 0 !important;
+    background: rgba(15, 23, 36, 0.80) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    color: #f8fafc !important;
+    text-shadow: none !important;
+  }
+  body.lb #lobby #lbr #lq {
+    width: auto !important;
+    min-width: 58px !important;
+    padding: 0 10px !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+  }
+  body.lb #lobby #lbr #lfs,
+  body.lb #lobby #lbr #lgear {
+    width: 32px !important;
+    min-width: 32px !important;
+    padding: 0 !important;
+    font-size: 14px !important;
+  }
+
+  /* Properly proportioned Profile Card (#career-quick) + clean gap before #lobby-res-bar */
+  body.lb #career-quick {
+    top: max(8px, env(safe-area-inset-top, 0px)) !important;
+    left: max(12px, env(safe-area-inset-left, 0px)) !important;
+    width: 224px !important;
+    height: 54px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  body.lb #career-quick .cq-avatar {
+    width: 54px !important;
+    height: 54px !important;
+    flex: 0 0 54px !important;
+  }
+  body.lb #career-quick .cq-info {
+    padding: 6px 10px 9px 10px !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    box-sizing: border-box !important;
+  }
+  body.lb #career-quick .cq-name {
+    font-size: 12.5px !important;
+    line-height: 1.2 !important;
+  }
+  body.lb #career-quick .cq-level {
+    font-size: 10.5px !important;
+    line-height: 1.15 !important;
+  }
+
+  /* Resource bar vertically centered with 12px gap after profile card */
+  body.lb #lobby-res-bar {
+    top: max(18px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+    left: calc(max(12px, env(safe-area-inset-left, 0px)) + 236px) !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    padding: 0 11px !important;
+    gap: 11px !important;
+    box-sizing: border-box !important;
+  }
+  body.lb #fps,
+  body.lb #fps-pill {
+    top: max(23px, calc(env(safe-area-inset-top, 0px) + 15px)) !important;
+    bottom: auto !important;
+    height: 24px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    margin-top: 0 !important;
+  }
+  body.lb #lbtop {
+    top: max(18px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+    right: max(16px, env(safe-area-inset-right, 0px)) !important;
+    left: auto !important;
+    height: 34px !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+  body.lb #sys-status-pill {
+    top: max(18px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+    right: calc(max(16px, env(safe-area-inset-right, 0px)) + 148px) !important;
+    left: auto !important;
+    height: 34px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  /* Clean gap below top-right controls */
+  body.lb #lobby-rewards-btn,
+  body.lb #ts-fr-toggle {
+    right: max(16px, env(safe-area-inset-right, 0px)) !important;
+    left: auto !important;
+    width: 174px !important;
+    height: 32px !important;
+  }
+  body.lb #lobby-rewards-btn {
+    top: calc(max(8px, env(safe-area-inset-top, 0px)) + 52px) !important;
+  }
+  body.lb #ts-fr-toggle {
+    top: calc(max(8px, env(safe-area-inset-top, 0px)) + 90px) !important;
+  }
+
+  /* Keep bottom-right Start & Map buttons comfortably inside rounded corners */
+  body.lb #lobby #lbot {
+    right: max(16px, env(safe-area-inset-right, 0px)) !important;
+    bottom: max(14px, env(safe-area-inset-bottom, 0px)) !important;
+    left: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  body.lb #lobby #tmap {
+    right: max(16px, env(safe-area-inset-right, 0px)) !important;
+    bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 52px) !important;
+    left: auto !important;
+    width: 174px !important;
+    min-width: 174px !important;
+  }
+  body.lb #lobby #bstart {
+    width: 174px !important;
+    min-width: 174px !important;
+    height: 44px !important;
+  }
+
+  /* Compact phones in landscape (height <= 460px) */
+  @media (orientation: landscape) and (max-height: 460px) {
+    body.lb #career-quick {
+      top: max(6px, env(safe-area-inset-top, 0px)) !important;
+      width: 218px !important;
+      height: 52px !important;
+    }
+    body.lb #career-quick .cq-avatar {
+      width: 52px !important;
+      height: 52px !important;
+      flex: 0 0 52px !important;
+    }
+    body.lb #career-quick .cq-info {
+      padding: 5px 9px 8px 9px !important;
+    }
+    body.lb #lobby-res-bar {
+      top: max(16px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+      left: calc(max(12px, env(safe-area-inset-left, 0px)) + 230px) !important;
+      height: 32px !important;
+      min-height: 32px !important;
+      max-height: 32px !important;
+      padding: 0 9px !important;
+      gap: 9px !important;
+      font-size: 11.5px !important;
+    }
+    body.lb #fps,
+    body.lb #fps-pill {
+      top: max(20px, calc(env(safe-area-inset-top, 0px) + 14px)) !important;
+    }
+    body.lb #lbtop {
+      top: max(16px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+      height: 32px !important;
+    }
+    body.lb #sys-status-pill {
+      top: max(16px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+      height: 32px !important;
+      right: calc(max(16px, env(safe-area-inset-right, 0px)) + 144px) !important;
+    }
+    body.lb #lobby-rewards-btn,
+    body.lb #ts-fr-toggle {
+      width: 164px !important;
+      height: 30px !important;
+      font-size: 10.5px !important;
+    }
+    body.lb #lobby-rewards-btn {
+      top: calc(max(6px, env(safe-area-inset-top, 0px)) + 50px) !important;
+    }
+    body.lb #ts-fr-toggle {
+      top: calc(max(6px, env(safe-area-inset-top, 0px)) + 85px) !important;
+    }
+    body.lb #lobby #lmenu {
+      top: 56% !important;
+      transform: translateY(-50%) !important;
+      left: max(12px, env(safe-area-inset-left, 0px)) !important;
+      gap: 4px !important;
+    }
+    body.lb #lobby #tmap {
+      width: 164px !important;
+      min-width: 164px !important;
+      bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 46px) !important;
+    }
+    body.lb #lobby #lbot {
+      bottom: max(12px, env(safe-area-inset-bottom, 0px)) !important;
+    }
+    body.lb #lobby #bstart {
+      width: 164px !important;
+      min-width: 164px !important;
+      height: 40px !important;
+    }
+  }
 </style>
 
 <div id="ts-google-welcome" role="dialog" aria-modal="true" aria-label="حفظ الحساب">
