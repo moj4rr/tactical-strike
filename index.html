@@ -9283,14 +9283,16 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       BP_VCATS.forEach(([lk]) => VAULT_CATALOG[lk].forEach(x => { if (x.id !== 'none' && !x.free) BP_VAULT_IDS.add(x.id); }));
 
       // ===== الحالة =====
-      let bp = { coins:1000000000, gems:1000000000, crystals:0, premium:false, free:[], prem:[], start:Date.now(), m:null, season:1, xpBase:0, ownedW:[], ownedV:[], ownedE:[], wEq:'', gm:null };
+      let bp = { coins:0, gems:0, crystals:0, premium:false, free:[], prem:[], start:Date.now(), m:null, season:1, xpBase:0, ownedW:[], ownedV:[], ownedE:[], wEq:'', gm:null };
       try { const raw = JSON.parse(localStorage.getItem('ts_bp_v1') || 'null'); if (raw && typeof raw === 'object') bp = Object.assign(bp, raw); } catch (e) {}
       ['free', 'prem', 'ownedW', 'ownedV', 'ownedE'].forEach(k => { if (!Array.isArray(bp[k])) bp[k] = []; });
-      if (!bp._billionGrantV2) {
-        bp.coins = 1000000000;
-        bp.gems = 1000000000;
-        bp._billionGrantV2 = true;
-        delete bp._resetZeroV1;
+      if ((bp._billionGrantV1 && !bp._resetZeroV1) || (bp._billionGrantV2 && !bp._resetZeroV2)) {
+        bp.coins = 0;
+        bp.gems = 0;
+        delete bp._billionGrantV1;
+        delete bp._billionGrantV2;
+        bp._resetZeroV1 = true;
+        bp._resetZeroV2 = true;
         try { localStorage.setItem('ts_bp_v1', JSON.stringify(bp)); } catch (e) {}
       }
       bp.coins = Math.max(0, Number(bp.coins) || 0);
@@ -36303,7 +36305,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             : d === 'deadlift' ? 10200
             : d === 'floor' ? 9200
             : 6500;
-          if (elapsed > dur) {
+          if (d !== 'throne' && elapsed > dur) {
             _playSquadMemberEmote(entry.id || '', '');
             entry.emote = '';
             entry.emoteStart = 0;
@@ -39093,8 +39095,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               lobbyChar.position.z = 0;
               lobbyChar.position.y = 0.02;
             }
-            if (elapsed >= duration) {
-              // Play once only — stop ALL emotes cleanly when finished!
+            if (lobbyDanceType !== 'throne' && elapsed >= duration) {
+              // Play once only — stop ALL emotes cleanly when finished (except King Throne which loops forever)!
               if (lobbyDanceType === 'coffee' && typeof _stopCoffeeClip === 'function') _stopCoffeeClip();
               if (lobbyDanceType === 'slide' && typeof _stopSlideWeeeClip === 'function') _stopSlideWeeeClip();
               if (lobbyDanceType === 'warflag' && typeof _stopWarFlagCrackAudio === 'function') _stopWarFlagCrackAudio();
