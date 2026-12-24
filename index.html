@@ -35732,13 +35732,28 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           v.set(0, -0.18, 0);
           v.project(LC);
           if (v.z <= 1) res.me = { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
+          const _seen = new Set();
           _lobbySquadGroupMap.forEach((entry, id) => {
             if (!entry || !entry.wrap) return;
+            _seen.add(id);
             v.set(entry.wrap.position.x, -0.18, entry.wrap.position.z);
             v.project(LC);
             if (v.z > 1) return;
             res.peers.push({ id, name: entry.name || 'صديق', x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h });
           });
+          if (typeof window.__TS_PARTY_STATE === 'object' && window.__TS_PARTY_STATE && Array.isArray(window.__TS_PARTY_STATE.players)) {
+            const _myId = (window.__TS_ONLINE && window.__TS_ONLINE.myId) || '';
+            const _rem = window.__TS_PARTY_STATE.players.filter(p => (p.playerId || p.id) && (p.playerId || p.id) !== _myId);
+            _rem.slice(0, 3).forEach((p, idx) => {
+              const pid = p.playerId || p.id;
+              if (_seen.has(pid)) return;
+              const sl = _LOBBY_SQ_SLOTS[idx] || _LOBBY_SQ_SLOTS[0];
+              v.set(sl.x, -0.18, sl.z);
+              v.project(LC);
+              if (v.z > 1) return;
+              res.peers.push({ id: pid, name: p.name || 'صديق', x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h });
+            });
+          }
         } catch (_) {}
         return res;
       };
@@ -37235,7 +37250,37 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             emptyNote.textContent = 'لا توجد ملامح متاحة لهذا القسم حالياً.';
             faceGrid.appendChild(emptyNote);
           }
+          const _PIRATE_LOCK_MAP = window.__TS_PIRATE_LOCK_MAP || (window.__TS_PIRATE_LOCK_MAP = {
+            // Hairs
+            male_cloud_flame_white:    { outfitId: 'male_luffy_gear5_outfit',   label: 'لوفي جير 5' },
+            male_zoro_green_spikes:    { outfitId: 'male_zoro_wano_outfit',     label: 'زورو' },
+            male_tanjiro_burgundy_hair:{ outfitId: 'male_tanjiro_slayer_outfit',label: 'تانجيرو' },
+            male_spiky_white_star:     { outfitId: 'male_gojo_jujutsu_outfit',  label: 'غوجو' },
+            male_toji_black_hair:      { outfitId: 'male_toji_zenin_outfit',    label: 'توجي' },
+            male_golden_layered_spikes:{ outfitId: 'male_thorfinn_viking_outfit',label: 'ثورفين' },
+            male_levi_undercut_hair:   { outfitId: 'male_levi_ackerman_outfit', label: 'ليفاي' },
+            female_makima_braid_hair:  { outfitId: 'female_makima_outfit',      label: 'ماكيما' },
+            // Faces
+            male_gear5_luffy_face:     { outfitId: 'male_luffy_gear5_outfit',   label: 'لوفي جير 5' },
+            male_zoro_scar_face:       { outfitId: 'male_zoro_wano_outfit',     label: 'زورو' },
+            male_tanjiro_mark_face:    { outfitId: 'male_tanjiro_slayer_outfit',label: 'تانجيرو' },
+            male_gojo_six_eyes:        { outfitId: 'male_gojo_jujutsu_outfit',  label: 'غوجو' },
+            male_menacing_scar_grin:   { outfitId: 'male_toji_zenin_outfit',    label: 'توجي' },
+            male_thorfinn_grit:        { outfitId: 'male_thorfinn_viking_outfit',label: 'ثورفين' },
+            male_levi_serious_face:    { outfitId: 'male_levi_ackerman_outfit', label: 'ليفاي' },
+            female_makima_eyes_face:   { outfitId: 'female_makima_outfit',      label: 'ماكيما' }
+          });
+          const _isPiratePartLocked = (id) => {
+            const req = _PIRATE_LOCK_MAP[id];
+            if (!req) return null;
+            const ownedV = (typeof bp === 'object' && bp && Array.isArray(bp.ownedV)) ? bp.ownedV : [];
+            const ownedH = (typeof bp === 'object' && bp && Array.isArray(bp.ownedHairs)) ? bp.ownedHairs : [];
+            const ownedF = (typeof bp === 'object' && bp && Array.isArray(bp.ownedFaces)) ? bp.ownedFaces : [];
+            if (ownedV.includes(req.outfitId) || ownedH.includes(id) || ownedF.includes(id)) return null;
+            return req;
+          };
           filteredFaces.forEach(item => {
+            const _lockReqF = _isPiratePartLocked(item.id);
             const isOn = curFaceId === item.id;
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -37259,7 +37304,22 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             lbl.className = 'cr-item-lbl';
             lbl.textContent = item.label;
             btn.append(thumb, lbl);
+            if (_lockReqF) {
+              btn.style.opacity = '0.58';
+              const lk = document.createElement('span');
+              lk.className = 'cr-eq-badge';
+              lk.style.background = 'rgba(220,38,38,0.92)';
+              lk.style.fontSize = '9px';
+              lk.style.padding = '1px 4px';
+              lk.textContent = '🔒';
+              lk.title = 'صندوق القراصنة: ' + _lockReqF.label;
+              thumb.appendChild(lk);
+            }
             btn.onclick = () => {
+              if (_lockReqF) {
+                try { toast('🔒 اربح شخصية (' + _lockReqF.label + ') من صندوق القراصنة لفتح ملامحها وشعرها!'); } catch (_) {}
+                return;
+              }
               charState.legoFace = item.id;
               cfg.charState = Object.assign({}, charState);
               save();
@@ -37280,6 +37340,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const hairGrid = document.createElement('div');
           hairGrid.className = 'cr-card-grid';
           filteredHairs.forEach(item => {
+            const _lockReqH = _isPiratePartLocked(item.id);
             const isOn = curHairId === item.id;
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -37300,7 +37361,22 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             lbl.className = 'cr-item-lbl';
             lbl.textContent = item.label;
             btn.append(thumb, lbl);
+            if (_lockReqH) {
+              btn.style.opacity = '0.58';
+              const lk = document.createElement('span');
+              lk.className = 'cr-eq-badge';
+              lk.style.background = 'rgba(220,38,38,0.92)';
+              lk.style.fontSize = '9px';
+              lk.style.padding = '1px 4px';
+              lk.textContent = '🔒';
+              lk.title = 'صندوق القراصنة: ' + _lockReqH.label;
+              thumb.appendChild(lk);
+            }
             btn.onclick = () => {
+              if (_lockReqH) {
+                try { toast('🔒 اربح شخصية (' + _lockReqH.label + ') من صندوق القراصنة لفتح شعرها وملامحها!'); } catch (_) {}
+                return;
+              }
               charState.legoHair = item.id;
               cfg.charState = Object.assign({}, charState);
               save();
@@ -45641,6 +45717,108 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   const voiceConnected = new Set();   // remoteId currently connected
   const peerMicState = new Map();     // playerId -> boolean
   let voiceSpeakerOn = true;
+  const mutedPeers = new Set();
+  // Guaranteed live WebSocket PCM voice engine (bypasses all 4G/5G/NAT WebRTC blocks!)
+  let _wsAudCtx = null, _wsMicSrc = null, _wsMicProc = null;
+  const _wsPlayAt = new Map(); // fromId -> next scheduled AudioContext time
+  const _TARGET_SR = 16000;
+
+  function _getWsAudCtx() {
+    if (!_wsAudCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) _wsAudCtx = new AC();
+    }
+    if (_wsAudCtx && _wsAudCtx.state === 'suspended') {
+      _wsAudCtx.resume().catch(() => {});
+    }
+    return _wsAudCtx;
+  }
+
+  function _f32ToB64I16(f32, inSr, outSr) {
+    const ratio = inSr / outSr;
+    const outLen = Math.max(1, Math.floor(f32.length / ratio));
+    const i16 = new Int16Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const s = Math.max(-1, Math.min(1, f32[Math.floor(i * ratio)] || 0));
+      i16[i] = s < 0 ? (s * 0x8000) : (s * 0x7FFF);
+    }
+    const bytes = new Uint8Array(i16.buffer);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function startWsVoiceCapture() {
+    try {
+      stopWsVoiceCapture();
+      if (!voiceLocalStream) return;
+      const ctx = _getWsAudCtx();
+      if (!ctx) return;
+      _wsMicSrc = ctx.createMediaStreamSource(voiceLocalStream);
+      _wsMicProc = ctx.createScriptProcessor(2048, 1, 1);
+      _wsMicProc.onaudioprocess = (ev) => {
+        if (!voiceMicOn || !partyPlayers || partyPlayers.length < 2) return;
+        const ch = ev.inputBuffer.getChannelData(0);
+        // Simple noise gate so we don't spam server during silence
+        let peak = 0;
+        for (let i = 0; i < ch.length; i += 4) {
+          const a = Math.abs(ch[i]);
+          if (a > peak) peak = a;
+        }
+        if (peak < 0.012) return;
+        const pcm = _f32ToB64I16(ch, ctx.sampleRate || 48000, _TARGET_SR);
+        sendWS({ type: 'voice_audio', sr: _TARGET_SR, pcm });
+      };
+      const zeroGain = ctx.createGain();
+      zeroGain.gain.value = 0;
+      _wsMicSrc.connect(_wsMicProc);
+      _wsMicProc.connect(zeroGain);
+      zeroGain.connect(ctx.destination);
+    } catch (_) {}
+  }
+
+  function stopWsVoiceCapture() {
+    try { if (_wsMicProc) { _wsMicProc.disconnect(); _wsMicProc.onaudioprocess = null; _wsMicProc = null; } } catch (_) {}
+    try { if (_wsMicSrc) { _wsMicSrc.disconnect(); _wsMicSrc = null; } } catch (_) {}
+  }
+
+  function playIncomingWsVoice(fromId, b64, sr) {
+    if (!voiceSpeakerOn || mutedPeers.has(fromId) || !b64) return;
+    try {
+      const ctx = _getWsAudCtx();
+      if (!ctx) return;
+      const bin = atob(b64);
+      const len = bin.length;
+      if (len < 2) return;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      const i16 = new Int16Array(bytes.buffer);
+      const sampleRate = Math.min(48000, Math.max(8000, Number(sr) || _TARGET_SR));
+      const buf = ctx.createBuffer(1, i16.length, sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < i16.length; i++) data[i] = i16[i] / 32768;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      const now = ctx.currentTime;
+      let t = _wsPlayAt.get(fromId) || now;
+      if (t < now || (t - now) > 0.35) t = now + 0.04;
+      src.start(t);
+      _wsPlayAt.set(fromId, t + buf.duration);
+    } catch (_) {}
+  }
+
+  // Click handler for per-friend mute button inside #ts-lobby-peer-mics
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button.ts-pm-spk[data-mute-peer]');
+    if (!b) return;
+    ev.stopPropagation();
+    const pid = b.getAttribute('data-mute-peer');
+    if (!pid) return;
+    if (mutedPeers.has(pid)) { mutedPeers.delete(pid); showToast('🔊 تم فك كتم الصديق'); }
+    else { mutedPeers.add(pid); showToast('🔇 تم كتم الصديق'); }
+    renderPeerMicBadges();
+  });
 
   const SVG_MIC_ON = '<path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11z"/>';
   const SVG_MIC_OFF = '<path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-5.4-1.8l4.7 4.7a3 3 0 0 1-.4 1.6L12 14zm-3-3.1V9.5L7.1 7.6A3 3 0 0 0 9 11v.1zM17 11a1 1 0 1 0-2 0c0 .6-.2 1.2-.5 1.7l1.5 1.5c.6-.9 1-2 1-3.2zM5.3 3.3 3.9 4.7l3 3V11a5 5 0 0 0 4.1 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1c.9-.1 1.7-.5 2.4-1l3.9 3.9 1.4-1.4L5.3 3.3z"/>';
@@ -45667,8 +45845,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     if (!peers.length) { host.innerHTML = ''; return; }
     host.innerHTML = peers.map(p => {
       const on = !!peerMicState.get(p.id);
-      return '<div class="ts-peer-mic-badge' + (on ? ' on' : '') + '" style="left:' + Math.round(p.x) + 'px;top:' + Math.round(p.y + 8) + 'px;">' +
-        '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">' + (on ? SVG_MIC_ON : SVG_MIC_OFF) + '</svg>' +
+      const muted = mutedPeers.has(p.id);
+      return '<div class="ts-peer-mic-badge' + (on ? ' on' : '') + '" style="left:' + Math.round(p.x) + 'px;top:' + Math.round(p.y + 6) + 'px;">' +
+        '<button type="button" class="ts-pm-spk" data-mute-peer="' + esc(p.id) + '" aria-label="كتم الصديق">' +
+          '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">' + (muted ? SVG_SPK_OFF : SVG_SPK_ON) + '</svg>' +
+        '</button>' +
+        '<span class="ts-lm-sep"></span>' +
+        '<span class="ts-pm-icon">' +
+          '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">' + (on ? SVG_MIC_ON : SVG_MIC_OFF) + '</svg>' +
+        '</span>' +
       '</div>';
     }).join('');
   }
@@ -45862,11 +46047,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       showToast('ادخل فريقاً مع صديق أولاً لتشغيل المايك');
       return;
     }
+    // Unlock WebAudio playback context on this user gesture
+    try { _getWsAudCtx(); } catch (_) {}
     // Unlock any waiting remote <audio> elements on this user gesture
     voiceAudios.forEach(a => { a.muted = false; a.volume = 1.0; a.play().catch(() => {}); });
     if (voiceLocalStream) {
       voiceMicOn = !voiceMicOn;
       voiceLocalStream.getAudioTracks().forEach(t => { t.enabled = voiceMicOn; });
+      if (voiceMicOn) startWsVoiceCapture(); else stopWsVoiceCapture();
       broadcastMyMicState();
       updateVoiceUI();
       if (voiceMicOn) {
@@ -45888,6 +46076,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         video: false
       });
       voiceMicOn = true;
+      startWsVoiceCapture();
       broadcastMyMicState();
       updateVoiceUI();
       partyPlayers.forEach(p => {
@@ -46212,6 +46401,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (typeof window.__TS_SHOW_FRIEND_PROFILE === 'function') {
             window.__TS_SHOW_FRIEND_PROFILE(data);
           }
+          return;
+        }
+        if (data.type === 'voice_audio' && data.fromId && data.pcm) {
+          playIncomingWsVoice(data.fromId, data.pcm, data.sr);
           return;
         }
         if (data.type === 'mic_state' && data.playerId) {
@@ -49632,7 +49825,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     } else if (prize.kind === 'outfit') {
       if (!Array.isArray(bp.ownedV)) bp.ownedV = [];
       if (!bp.ownedV.includes(prize.outfitId)) bp.ownedV.push(prize.outfitId);
-      note = pcIsEn() ? '🎉 Added to your Vault!' : '🎉 مبروك! أُضيف السكن إلى خزنتك';
+      if (prize.preview && prize.preview.hair && prize.preview.hair !== 'none') {
+        if (!Array.isArray(bp.ownedHairs)) bp.ownedHairs = [];
+        if (!bp.ownedHairs.includes(prize.preview.hair)) bp.ownedHairs.push(prize.preview.hair);
+      }
+      if (prize.preview && prize.preview.face) {
+        if (!Array.isArray(bp.ownedFaces)) bp.ownedFaces = [];
+        if (!bp.ownedFaces.includes(prize.preview.face)) bp.ownedFaces.push(prize.preview.face);
+      }
+      note = pcIsEn() ? '🎉 Outfit + Hair + Face unlocked!' : '🎉 مبروك! حصلت على الشخصية + شعرها وملامحها في الخزنة';
     }
     if (window.__TS_CORE && window.__TS_CORE.saveBPOnly) window.__TS_CORE.saveBPOnly();
     syncGems();
@@ -61480,7 +61681,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 </style>
 
 <style id="ts-lobby-foot-mic-css">
-  /* Sleek translucent split Mic | Speaker pill directly below player's feet */
+  /* Compact sleek translucent Mic | Speaker pill directly below player's feet */
   #ts-lobby-mic-btn {
     position: fixed !important;
     left: 50%;
@@ -61492,54 +61693,52 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     align-items: center !important;
     justify-content: center !important;
     gap: 0 !important;
-    height: 40px !important;
-    padding: 0 4px !important;
-    border-radius: 10px !important;
-    border: 1px solid rgba(255, 255, 255, 0.22) !important;
-    background: rgba(112, 74, 30, 0.78) !important;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
-    backdrop-filter: blur(6px) !important;
-    -webkit-backdrop-filter: blur(6px) !important;
+    height: 28px !important;
+    padding: 0 3px !important;
+    border-radius: 8px !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    background: rgba(112, 74, 30, 0.80) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+    backdrop-filter: blur(5px) !important;
+    -webkit-backdrop-filter: blur(5px) !important;
     pointer-events: auto !important;
   }
   body.lb #ts-lobby-mic-btn.show {
     display: inline-flex !important;
   }
   #ts-lobby-mic-btn.on {
-    background: rgba(22, 101, 52, 0.86) !important;
-    border-color: rgba(74, 222, 128, 0.75) !important;
-    box-shadow: 0 0 16px rgba(34, 197, 94, 0.45), 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+    background: rgba(22, 101, 52, 0.90) !important;
+    border-color: rgba(74, 222, 128, 0.80) !important;
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.45), 0 4px 14px rgba(0, 0, 0, 0.45) !important;
   }
   #ts-lobby-mic-btn button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 32px;
+    width: 28px;
+    height: 22px;
     border: none;
     background: transparent;
     color: #f8fafc;
     cursor: pointer;
     padding: 0;
-    border-radius: 7px;
+    border-radius: 6px;
   }
-  #ts-lobby-mic-btn button:active {
-    background: rgba(255, 255, 255, 0.14);
-  }
+  #ts-lobby-mic-btn button svg { width: 15px; height: 15px; }
+  #ts-lobby-mic-btn button:active { background: rgba(255, 255, 255, 0.16); }
   #ts-lobby-mic-btn .ts-lm-sep {
-    width: 1.5px;
-    height: 20px;
+    width: 1px;
+    height: 14px;
     background: rgba(255, 255, 255, 0.35);
-    border-radius: 2px;
-    margin: 0 2px;
+    margin: 0 1px;
   }
 
-  /* Peer mic indicator pill directly below each friend's feet in Lobby */
+  /* Matching compact Mic | Speaker pill directly below each FRIEND's feet in Lobby */
   #ts-lobby-peer-mics {
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 40;
+    z-index: 41;
   }
   body:not(.lb) #ts-lobby-peer-mics,
   body.ts-match-focus #ts-lobby-peer-mics,
@@ -61564,20 +61763,48 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
     height: 26px;
+    padding: 0 3px;
     border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background: rgba(112, 74, 30, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(112, 74, 30, 0.80);
     color: #f8fafc;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    pointer-events: auto;
   }
   .ts-peer-mic-badge.on {
-    background: rgba(22, 101, 52, 0.9);
-    border-color: rgba(74, 222, 128, 0.8);
+    background: rgba(22, 101, 52, 0.90);
+    border-color: rgba(74, 222, 128, 0.80);
     color: #dcfce7;
-    box-shadow: 0 0 12px rgba(34, 197, 94, 0.5), 0 4px 14px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.50), 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+  .ts-peer-mic-badge .ts-pm-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 20px;
+  }
+  .ts-peer-mic-badge button.ts-pm-spk {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 20px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    border-radius: 5px;
+  }
+  .ts-peer-mic-badge .ts-lm-sep {
+    width: 1px;
+    height: 13px;
+    background: rgba(255, 255, 255, 0.35);
+    margin: 0 1px;
   }
 </style>
 </body>

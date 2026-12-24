@@ -547,6 +547,21 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    // 8c. Guaranteed Live Voice Audio Relay over WebSocket (works on 4G/5G/Wi-Fi with zero NAT issues!)
+    if (msg.type === 'voice_audio') {
+      const room = findRoomOfPlayer(pid);
+      if (!room || !msg.pcm || typeof msg.pcm !== 'string') return;
+      if (msg.pcm.length > 24000) return; // safety cap per chunk
+      const sr = Math.min(48000, Math.max(8000, Math.round(Number(msg.sr) || 16000)));
+      broadcastToRoom(room, {
+        type: 'voice_audio',
+        fromId: pid,
+        sr,
+        pcm: msg.pcm
+      }, pid);
+      return;
+    }
+
     // 9. Lobby Voice Chat WebRTC Signaling Relay
     if (msg.type === 'voice_signal') {
       const targetId = cleanId(msg.targetId);
