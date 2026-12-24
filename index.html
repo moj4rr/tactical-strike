@@ -34193,7 +34193,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (by && !fromNet && _inOwnSpawnSafe(by)) return;
         const _isRoomDmg = (window.__tsMode === 'room');
         if (_isRoomDmg && amount > 0) {
-          amount = (hd || amount >= 100) ? 100 : 25;
+          // Use true weapon damage in Room mode (no leader bonus, no shield):
+          // Sniper headshot (>=100) kills in 1 shot; SMG/AR headshot (~35-45) never one-shots!
+          amount = Math.max(1, Math.min(200, Math.round(amount)));
         }
         // Victim-authoritative PvP: ALL players (leader & guests alike) are 100% equal.
         // Only the victim's own device validates spawn-safe/invuln, takes damage, dies, and broadcasts the authoritative 'kill'.
@@ -38217,6 +38219,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         callFeed: (killer, victim) => { try { if (typeof feed === 'function') feed(killer, victim); } catch (_) {} },
         callEnd: (w) => { try { if (typeof end === 'function') end(w); } catch (_) {} },
         callRespawn: (p) => { try { if (typeof respawn === 'function') respawn(p); } catch (_) {} },
+        hideSpawnWalls: () => { try { if (Array.isArray(zw)) zw.forEach(w => { if (w) w.visible = false; }); const _cdEl = document.getElementById('cd'); if (_cdEl) _cdEl.innerHTML = ''; } catch (_) {} },
         callDeathFx: (victim) => { try { if (victim && typeof createDeathSinkFx === 'function') createDeathSinkFx(victim); } catch (_) {} },
         callPlayKillFx: (victimName, victimTeam, hd, streak) => {
           try {
@@ -40580,6 +40583,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
                 $('cd').innerHTML = _cdSec + '<small>استعد، أنت محمي داخل المربع</small>';
               }
             }
+          } else if (G.phase === 'play' && G._lastCdSec !== -1) {
+            G._lastCdSec = -1;
+            zw.forEach(w => { w.visible = false; });
+            const _cdEl = $('cd');
+            if (_cdEl && _cdEl.textContent && _cdEl.textContent.indexOf('استعد') !== -1) _cdEl.innerHTML = '';
           }
 
           pl.forEach(p => { if (p.inv > 0) p.inv -= dt; });
@@ -42323,7 +42331,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               : { name: msg.fromName || 'لاعب', team: msg.fromTeam || 'r', human: false };
             const _inAmt = Math.max(0, Number(msg.amount) || 0);
             const _roomHit = (window.__tsMode === 'room');
-            const _finalAmt = (_roomHit && _inAmt > 0) ? ((msg.hd || _inAmt >= 100) ? 100 : 25) : _inAmt;
+            const _finalAmt = (_roomHit && _inAmt > 0) ? Math.max(1, Math.min(200, Math.round(_inAmt))) : _inAmt;
             _core.applyDamage(_P, _finalAmt, attacker, !!msg.hd, true, _roomHit);
           }
           return;
@@ -42343,7 +42351,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               if (typeof msg.scB === 'number') _G.sc.b = msg.scB;
               if (typeof msg.scR === 'number') _G.sc.r = msg.scR;
               if (typeof msg.t === 'number' && Math.abs((_G.t || 0) - msg.t) > 1.5) _G.t = msg.t;
-              if (msg.phase === 'play' && _G.phase === 'cd') _G.phase = 'play';
+              if (msg.phase === 'play' && _G.phase === 'cd') {
+                _G.phase = 'play';
+                _G.t = 0;
+                _G._lastCdSec = -1;
+                try { const _cdEl = document.getElementById('cd'); if (_cdEl) _cdEl.innerHTML = ''; } catch (_) {}
+                try { if (_c && typeof _c.hideSpawnWalls === 'function') _c.hideSpawnWalls(); } catch (_) {}
+              }
               if (_c && typeof _c.callScore === 'function') _c.callScore();
             }
           }
@@ -42737,7 +42751,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               });
             }
           }
-        }, 50); // Smooth delta-compressed ~30Hz updates with bufferbloat guard
+        }, 28); // Smooth delta-compressed ~30Hz updates with bufferbloat guard
 
         ONL.pingTimer = setInterval(() => {
           if (!ONL.active) return;
@@ -42765,8 +42779,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const _nowT = performance.now();
         const _dt = Math.min(0.05, Math.max(0.001, (_nowT - (ONL._lastApplyT || _nowT)) / 1000));
         ONL._lastApplyT = _nowT;
-        const _posAlpha = 1 - Math.exp(-16 * _dt);
-        const _rotAlpha = 1 - Math.exp(-20 * _dt);
+        const _posAlpha = 1 - Math.exp(-26 * _dt);
+        const _rotAlpha = 1 - Math.exp(-30 * _dt);
         for (const p of pl) {
           if (!p || p.human || !p.isRemote || !p.remoteId) continue;
           const st = ONL.remoteStates.get(p.remoteId);
