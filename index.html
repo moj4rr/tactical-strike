@@ -7066,6 +7066,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     overflow: hidden !important;
     width: 100% !important;
     box-sizing: border-box !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
   }
 
   /* Free Fire sliding arrow handle tab on LEFT edge of unified drawer */
@@ -45402,18 +45405,64 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     return id;
   }
 
+  let _cachedCompAv = '', _cachedRawAv = '';
+  let _cachedCompBn = '', _cachedRawBn = '';
+  function compressMediaDataUrl(src, maxW, maxH, quality, cb) {
+    if (!src) { cb(''); return; }
+    if (src.length <= 45000) { cb(src); return; }
+    if (!/^data:image\//i.test(src)) { cb(src.length <= 240000 ? src : ''); return; }
+    try {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const r = Math.min(maxW / (img.width || maxW), maxH / (img.height || maxH), 1);
+          const cw = Math.max(1, Math.round((img.width || maxW) * r));
+          const ch = Math.max(1, Math.round((img.height || maxH) * r));
+          const c = document.createElement('canvas');
+          c.width = cw; c.height = ch;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, cw, ch);
+          cb(c.toDataURL('image/jpeg', quality));
+        } catch (_) { cb(src.length <= 240000 ? src : ''); }
+      };
+      img.onerror = () => cb('');
+      img.src = src;
+    } catch (_) { cb(''); }
+  }
+  function pushCompressedMedia() {
+    try {
+      const rawAv = localStorage.getItem('ts_custom_avatar_v1') || '';
+      const rawBn = localStorage.getItem('ts_custom_banner_v1') || '';
+      if (rawAv === _cachedRawAv && rawBn === _cachedRawBn) return;
+      _cachedRawAv = rawAv;
+      _cachedRawBn = rawBn;
+      compressMediaDataUrl(rawAv, 160, 160, 0.78, (cav) => {
+        _cachedCompAv = cav || '';
+        compressMediaDataUrl(rawBn, 480, 180, 0.74, (cbn) => {
+          _cachedCompBn = cbn || '';
+          if (_cachedCompAv || _cachedCompBn) {
+            sendWS({ type: 'profile_media_update', avatar: _cachedCompAv, banner: _cachedCompBn });
+          }
+        });
+      });
+    } catch (_) {}
+  }
   function getMyAvatarSafe() {
+    if (_cachedCompAv) return _cachedCompAv;
     try {
       const v = localStorage.getItem('ts_custom_avatar_v1') || '';
       return v.length <= 135000 ? v : '';
     } catch (_) { return ''; }
   }
   function getMyBannerSafe() {
+    if (_cachedCompBn) return _cachedCompBn;
     try {
       const v = localStorage.getItem('ts_custom_banner_v1') || '';
       return v.length <= 135000 ? v : '';
     } catch (_) { return ''; }
   }
+  setTimeout(pushCompressedMedia, 1500);
+  setInterval(pushCompressedMedia, 5000);
 
   function getPlayerName() {
     try {
@@ -46309,6 +46358,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           banner: getMyBannerSafe(),
           friends: friends.map(f => f.playerId)
         });
+        _cachedRawAv = ''; _cachedRawBn = '';
+        setTimeout(pushCompressedMedia, 600);
       };
       ws.onmessage = ev => {
         let data;

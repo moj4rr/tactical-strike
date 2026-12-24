@@ -70,7 +70,7 @@ function cleanName(v, fallbackId) {
 function cleanMediaUrl(v) {
   if (typeof v !== 'string') return '';
   const s = v.trim();
-  if (!s || s.length > 140000) return '';
+  if (!s || s.length > 260000) return '';
   if (/^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(s)) return s;
   return '';
 }
