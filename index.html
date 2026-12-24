@@ -7422,8 +7422,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   </div>
 
   <div class="hud" id="sc">
-    <b class="b" id="sb">0</b> <span style="opacity:.7">/ 40 /</span> <b class="r" id="sr">0</b>
-    <small dir="rtl">4 ضد 4 • الأزرق — الأحمر</small>
+    <b class="b" id="sb">0</b> <span id="sc-lim" style="opacity:.7">/ 40 /</span> <b class="r" id="sr">0</b>
+    <small dir="rtl" id="sc-mode-lbl">4 ضد 4 • الفريق 1 — الفريق 2</small>
   </div>
 
   <div class="hud" id="cd"></div>
@@ -33543,7 +33543,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           });
         } catch (_) {}
       }
-      window.__TS_REFRESH_TAG_COLORS = refreshAllTagColors;
+      window.__TS_REFRESH_TAG_COLORS = () => { refreshAllTagColors(); try { _rebuildSpawnSafeRings(); const _sm = document.getElementById('sc-mode-lbl'); const _sl = document.getElementById('sc-lim'); if (_sl) _sl.textContent = (window.__tsMode === 'room') ? '/ 20 /' : (window.__tsMode === 'sniper') ? '/ 25 /' : '/ 40 /'; if (_sm) _sm.textContent = (window.__tsMode === 'room') ? 'روم أصدقاء • بدون بوتات' : (window.__tsMode === 'ffa') ? 'كل لاعب لنفسه' : (window.__tsMode === 'sniper') ? 'قنص فقط' : (window.__tsMode === 'koth') ? 'السيطرة على النقطة' : '4 ضد 4 • الفريق 1 — الفريق 2'; } catch (_) {} };
       function feed(by, victim) {
         const { it } = activeKillWeaponInfo(by);
         const isMythic = it && it.r === 'خرافي';
@@ -34120,8 +34120,77 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           el.style.boxShadow = '0 0 12px rgba(239, 68, 68, .85)';
         }
       }
+      const TS_SPAWN_SAFE_R = 6.2;
+      let _tsSpawnToastAt = 0;
+      let _tsSafeRings = [];
+      function _isTeamSafeMode() {
+        return G && G.mode === 'team' && !G.zombies && !G.training;
+      }
+      function _getSpawnCenter(team) {
+        const C = (window.__tsSpawnCenters || ZC);
+        return (C && C[team]) ? C[team] : null;
+      }
+      function _inOwnSpawnSafe(p) {
+        if (!_isTeamSafeMode() || !p || !p.team) return false;
+        const c = _getSpawnCenter(p.team);
+        if (!c) return false;
+        return Math.hypot((p.x || 0) - c[0], (p.z || 0) - c[1]) <= TS_SPAWN_SAFE_R;
+      }
+      function _pushOutOfEnemySpawn(p, pad) {
+        if (!_isTeamSafeMode() || !p || !p.team) return;
+        const opp = p.team === 'b' ? 'r' : 'b';
+        const c = _getSpawnCenter(opp);
+        if (!c) return;
+        const dx = (p.x || 0) - c[0];
+        const dz = (p.z || 0) - c[1];
+        const dist = Math.hypot(dx, dz);
+        const minR = TS_SPAWN_SAFE_R + (pad || 0.55);
+        if (dist < minR) {
+          const nx = dist > 0.001 ? dx / dist : (p.team === 'b' ? -1 : 1);
+          const nz = dist > 0.001 ? dz / dist : 0;
+          p.x = c[0] + nx * minR;
+          p.z = c[1] + nz * minR;
+        }
+      }
+      function _rebuildSpawnSafeRings() {
+        try {
+          if (_tsSafeRings.length && S) {
+            _tsSafeRings.forEach(m => { S.remove(m); if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); });
+          }
+          _tsSafeRings = [];
+          if (!hasThree || !S || !_isTeamSafeMode()) return;
+          const myT = (P && P.team) ? P.team : 'b';
+          ['b', 'r'].forEach(tm => {
+            const c = _getSpawnCenter(tm);
+            if (!c) return;
+            const geo = new THREE.RingGeometry(TS_SPAWN_SAFE_R - 0.18, TS_SPAWN_SAFE_R, 28);
+            const mat = new THREE.MeshBasicMaterial({
+              color: tm === myT ? 0x38bdf8 : 0xf87171,
+              transparent: true,
+              opacity: 0.42,
+              side: THREE.DoubleSide,
+              depthWrite: false
+            });
+            const ring = new THREE.Mesh(geo, mat);
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.set(c[0], 0.06, c[1]);
+            S.add(ring);
+            _tsSafeRings.push(ring);
+          });
+        } catch (_) {}
+      }
+      window.__TS_REBUILD_SAFE_RINGS = _rebuildSpawnSafeRings;
+
       function dmg(victim, amount, by, hd, fromNet, skipArmor) {
         if (!victim.alive || victim.inv > 0 || G.phase !== 'play') return;
+        if (_inOwnSpawnSafe(victim)) {
+          if (by === P && performance.now() - _tsSpawnToastAt > 1400) {
+            _tsSpawnToastAt = performance.now();
+            toast('🛡️ العدو داخل منطقة الحماية');
+          }
+          return;
+        }
+        if (by && !fromNet && _inOwnSpawnSafe(by)) return;
         const _isRoomDmg = (window.__tsMode === 'room');
         if (_isRoomDmg && amount > 0) {
           amount = (hd || amount >= 100) ? 100 : 25;
@@ -34170,7 +34239,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
           clearBotHitFlash(victim);
           createDeathSinkFx(victim);
-          if (by && by.team && typeof G.sc[by.team] === 'number') if (!G.koth) G.sc[by.team]++;
+          const _nowSc = performance.now();
+          const _dupDeath = !!(victim._lastDeathScoredAt && (_nowSc - victim._lastDeathScoredAt) < 1200);
+          if (!_dupDeath) {
+            victim._lastDeathScoredAt = _nowSc;
+            if (by && by.team && typeof G.sc[by.team] === 'number') if (!G.koth) G.sc[by.team]++;
+          }
           score();
           if (by) feed(by, victim);
           if (by && by.human) {
@@ -34228,8 +34302,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               }
               if (victim.human) end('r');
             }
+            else if (window.__tsMode === 'room' && G.sc[by.team] >= 20) end(by.team);
             else if (G.sniper && G.sc[by.team] >= 25) end(by.team);
-            else if (!G.koth && !G.sniper && G.sc[by.team] >= 40) end(by.team);
+            else if (window.__tsMode !== 'room' && !G.koth && !G.sniper && G.sc[by.team] >= 40) end(by.team);
           }
         }
       }
@@ -34543,6 +34618,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       }
 
       function punch() {
+        if (_inOwnSpawnSafe(P)) {
+          if (performance.now() - _tsSpawnToastAt > 1400) {
+            _tsSpawnToastAt = performance.now();
+            toast('🛡️ أنت داخل منطقة الحماية — اخرج للضرب');
+          }
+          return;
+        }
         if (G.phase !== 'play' || P.punchCd > 0 || !P.alive || paused) return;
         const meleeId = GEAR.melee || 'fists';
         const MS = MELEE[meleeId] || MELEE.fists;
@@ -34590,6 +34672,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       }
 
       function shoot() {
+        if (_inOwnSpawnSafe(P)) {
+          if (performance.now() - _tsSpawnToastAt > 1400) {
+            _tsSpawnToastAt = performance.now();
+            toast('🛡️ أنت داخل منطقة الحماية — اخرج للإطلاق');
+          }
+          return;
+        }
         if (P.unarmed) { punch(); return; }
         if (G.phase !== 'play' || P.rel || P.cd > 0) return;
         if (P.ammo <= 0) {
@@ -34889,6 +34978,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (b.tag) b.tag.style.display = 'none';
           return;
         }
+        _pushOutOfEnemySpawn(b, 0.65);
         if (!Number.isFinite(b.x) || !Number.isFinite(b.z)) {
           const base = (window.__tsSpawnCenters || ZC)[b.team] || ZC[b.team];
           const slot = SL[b.slot] || [0, 0];
@@ -35089,7 +35179,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           let best = 1e9;
           b.tg = null; b.vis = false;
           for (const o of pl) {
-            if (!foe(o, b) || !o.alive) continue;
+            if (!foe(o, b) || !o.alive || _inOwnSpawnSafe(o)) continue;
             const v = play && los(b.x, b.z, o.x, o.z, 1.3 + (o.y || 0));
             // وزّع اختيار الأهداف: لا تجعل جميع البوتات تطارد الخصم نفسه.
             let assigned = 0;
@@ -39783,6 +39873,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         }
 
         G.spawnInit = false;
+        try { _rebuildSpawnSafeRings(); } catch (_) {}
         if (window.__tsMode === 'room') {
           if (window.__TS_ONLINE) window.__TS_ONLINE.fillBots = false;
         }
@@ -40441,13 +40532,31 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (G.on && G.phase !== 'over' && !paused) {
           if (G.phase === 'cd') {
             G.t -= dt;
+            if (_isTeamSafeMode() && P && P.alive) {
+              const _mc = _getSpawnCenter(P.team);
+              if (_mc) {
+                const _dx = P.x - _mc[0], _dz = P.z - _mc[1];
+                const _dist = Math.hypot(_dx, _dz);
+                const _maxR = 4.2;
+                if (_dist > _maxR) {
+                  P.x = _mc[0] + (_dx / _dist) * _maxR;
+                  P.z = _mc[1] + (_dz / _dist) * _maxR;
+                  P.vx = 0; P.vz = 0;
+                }
+              }
+            }
             if (G.t <= 0) {
               G.phase = 'play';
+              G._lastCdSec = -1;
               zw.forEach(w => { w.visible = false; });
               $('cd').innerHTML = 'ابدأ!';
               setTimeout(() => { if (G.phase === 'play') $('cd').innerHTML = ''; }, 1200);
             } else {
-              $('cd').innerHTML = Math.ceil(G.t) + '<small>استعد، أنت محمي داخل المربع</small>';
+              const _cdSec = Math.ceil(G.t);
+              if (G._lastCdSec !== _cdSec) {
+                G._lastCdSec = _cdSec;
+                $('cd').innerHTML = _cdSec + '<small>استعد، أنت محمي داخل المربع</small>';
+              }
             }
           }
 
@@ -40559,6 +40668,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               }
             }
             const [jx, jy, l] = dirv();
+            _pushOutOfEnemySpawn(P, 0.55);
             const safePos = freePlayerPosition(P.x, P.z, .42, P.y);
             P.x = safePos.x; P.z = safePos.z;
             // Responsive movement with acceleration and momentum instead of instant start/stop.
@@ -42278,9 +42388,21 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
           const _core = window.__TS_CORE;
           const _G = (_core && typeof _core.getGame === 'function') ? _core.getGame() : null;
-          if (_G && _G.sc && msg.killerTeam && msg.victimId !== ONL.myId && msg.killerId !== ONL.myId) {
-            if (typeof _G.sc[msg.killerTeam] === 'number') _G.sc[msg.killerTeam]++;
-            if (_core && typeof _core.callScore === 'function') _core.callScore();
+          if (!ONL._seenKills) ONL._seenKills = new Map();
+          const _kNow = performance.now();
+          const _kSig = (ONL.matchId || '') + '|' + (msg.victimId || '') + '|' + (msg.killerId || '');
+          const _kLast = ONL._seenKills.get(_kSig) || 0;
+          const _isDupKill = (_kNow - _kLast) < 2500;
+          if (!_isDupKill) {
+            ONL._seenKills.set(_kSig, _kNow);
+            if (_G && _G.sc && msg.killerTeam && msg.victimId !== ONL.myId && msg.killerId !== ONL.myId) {
+              if (typeof _G.sc[msg.killerTeam] === 'number') _G.sc[msg.killerTeam]++;
+              if (_core && typeof _core.callScore === 'function') _core.callScore();
+              const _winLim = (window.__tsMode === 'room') ? 20 : (_G.sniper ? 25 : 40);
+              if (!_G.koth && _G.sc[msg.killerTeam] >= _winLim && _core && typeof _core.callEnd === 'function') {
+                _core.callEnd(msg.killerTeam);
+              }
+            }
           }
           if (msg.killerName && msg.victimName && msg.killerId !== ONL.myId && msg.victimId !== ONL.myId && _core && typeof _core.callFeed === 'function') {
             _core.callFeed({ name: msg.killerName, team: msg.killerTeam || 'b' }, { name: msg.victimName, team: msg.victimTeam || 'r' });
@@ -42367,7 +42489,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (!Array.isArray(pl) || !pl.length) return;
           const myEntry = ONL.players.find(x => (x.id || x.playerId) === ONL.myId);
           const myTeam = (myEntry && myEntry.team) ? myEntry.team : (pl[0].team || 'b');
+          const _prevMyTeam = pl[0].team;
           pl[0].team = myTeam;
+          if (_prevMyTeam !== myTeam && window.__TS_CORE && typeof window.__TS_CORE.callRespawn === 'function') {
+            try { window.__TS_CORE.callRespawn(pl[0]); } catch (_) {}
+          }
           const remotes = ONL.players
             .filter(x => (x.id || x.playerId) && (x.id || x.playerId) !== ONL.myId)
             .slice()
@@ -47321,6 +47447,19 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           renderPeerMicBadges();
           syncLobby3D();
           showToast('🚪 غادر ' + (data.name || 'صديقك') + ' الفريق');
+          try {
+            const _core = window.__TS_CORE;
+            const _G = (_core && typeof _core.getGame === 'function') ? _core.getGame() : null;
+            const _P = (_core && typeof _core.getPlayer === 'function') ? _core.getPlayer() : null;
+            if (window.__tsMode === 'room' && _G && _G.on && _G.phase !== 'over' && _P && _P.team) {
+              const _myT = _P.team;
+              const _remOpp = (partyPlayers || []).filter(x => (x.playerId || x.id) !== MY_ID && x.team && x.team !== _myT).length;
+              if (_remOpp === 0 && typeof _core.callEnd === 'function') {
+                showToast('🏆 انسحب الفريق المنافس — فوز لفريقك!');
+                _core.callEnd(_myT);
+              }
+            }
+          } catch (_) {}
           return;
         }
         if (data.type === 'profile_data' && data.playerId) {
