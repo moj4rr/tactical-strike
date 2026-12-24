@@ -874,13 +874,58 @@ wss.on('connection', (ws, req) => {
 
     if (msg.type === 'switch_team') {
       const room = findRoomOfPlayer(pid);
-      if (!room) return;
-      const targetId = (msg.targetId && room.hostId === pid) ? cleanId(msg.targetId) : pid;
+      if (!room || room.inMatch) return;
+      const targetId = msg.targetId ? cleanId(msg.targetId) : pid;
       const p = room.players.get(targetId);
       if (p) {
         p.team = (msg.team === 'b' || msg.team === 'r') ? msg.team : (p.team === 'b' ? 'r' : 'b');
         broadcastRoomState(room);
       }
+      return;
+    }
+
+    // Lobby-only party leadership management (strictly blocked while inMatch)
+    if (msg.type === 'kick_player') {
+      const room = findRoomOfPlayer(pid);
+      if (!room || room.inMatch || room.hostId !== pid) return;
+      const targetId = cleanId(msg.targetId);
+      if (!targetId || targetId === pid || !room.players.has(targetId)) return;
+      const kickedName = (room.players.get(targetId) && room.players.get(targetId).name) || targetId;
+      leaveCurrentRoom(targetId);
+      sendToPlayer(targetId, { type: 'party_left', kicked: true, message: 'تم طردك من الفريق بواسطة القائد' });
+      broadcastToRoom(room, { type: 'error', message: 'تم طرد ' + kickedName + ' من الفريق' });
+      if (room.players.size > 0) broadcastRoomState(room);
+      notifyFriendsPresence(targetId);
+      return;
+    }
+
+    if (msg.type === 'transfer_leader') {
+      const room = findRoomOfPlayer(pid);
+      if (!room || room.inMatch || room.hostId !== pid) return;
+      const targetId = cleanId(msg.targetId);
+      if (!targetId || targetId === pid || !room.players.has(targetId)) return;
+      const oldHost = room.players.get(pid);
+      const newHost = room.players.get(targetId);
+      room.hostId = targetId;
+      if (oldHost) oldHost.ready = false;
+      if (newHost) newHost.ready = true;
+      broadcastToRoom(room, { type: 'leader_changed', hostId: targetId, hostName: (newHost && newHost.name) || targetId });
+      broadcastRoomState(room);
+      return;
+    }
+
+    if (msg.type === 'resign_leader') {
+      const room = findRoomOfPlayer(pid);
+      if (!room || room.inMatch || room.hostId !== pid || room.players.size < 2) return;
+      const nextId = Array.from(room.players.keys()).find((id) => id !== pid);
+      if (!nextId) return;
+      const oldHost = room.players.get(pid);
+      const newHost = room.players.get(nextId);
+      room.hostId = nextId;
+      if (oldHost) oldHost.ready = false;
+      if (newHost) newHost.ready = true;
+      broadcastToRoom(room, { type: 'leader_changed', hostId: nextId, hostName: (newHost && newHost.name) || nextId });
+      broadcastRoomState(room);
       return;
     }
 
@@ -1043,7 +1088,24 @@ wss.on('connection', (ws, req) => {
       if (!room) return;
       const activeMid = room.activeMatch ? room.activeMatch.matchId : null;
       if (activeMid && msg.matchId && msg.matchId !== activeMid) return;
+      const sender = room.players.get(pid);
+      const isFfaLike = room.mode === 'ffa' || room.mode === 'gun';
       const out = Object.assign({}, msg, { id: pid, fromId: pid, matchId: activeMid || msg.matchId || null });
+      if (msg.type === 'hit') {
+        const amt = Number(msg.amount);
+        if (!Number.isFinite(amt) || amt <= 0) return;
+        out.amount = Math.min(200, Math.round(amt * 10) / 10);
+        out.isBotHit = !!msg.isBotHit;
+        if (!out.isBotHit && sender && (sender.team === 'b' || sender.team === 'r')) {
+          out.fromTeam = sender.team;
+        }
+        if (!isFfaLike && msg.targetId) {
+          const target = room.players.get(cleanId(msg.targetId));
+          if (target && out.fromTeam && target.team === out.fromTeam) return; // block friendly fire
+        }
+      } else if (msg.type === 'state' && sender && (sender.team === 'b' || sender.team === 'r')) {
+        out.team = sender.team;
+      }
       broadcastToRoom(room, out, pid);
     }
   });

@@ -6495,7 +6495,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       if (!cl) return 'lobby';
       if (!cl.contains('lb')) return 'match';
       const attr = document.body.getAttribute('data-ts-page');
-      if (attr) return attr;
+      if (attr && attr !== 'lobby') return attr;
+      for (let i = 0; i < cl.length; i++) {
+        const c = cl[i];
+        if (c === 'lb' || c === 'ts-friends-open' || c === 'online') continue;
+        if (c.endsWith('-open')) return c.slice(0, -5);
+      }
+      if (cl.contains('shop-tryon')) return 'shop';
+      if (cl.contains('char-room')) return 'char';
     } catch (_) {}
     return 'lobby';
   }
@@ -7935,13 +7942,22 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 (function () {
   if (window.__TS_STATE && window.__TS_STATE.__installed) return;
   let _mode = 'LOBBY';
+  let _phase = 'LOBBY'; // LOBBY | MATCH_LOADING | MATCH | MATCH_EXIT | RETURN_TO_LOBBY
+  const _history = [{ phase: 'LOBBY', at: Date.now() }];
+  const _VALID_PHASES = new Set(['LOBBY', 'MATCH_LOADING', 'MATCH', 'MATCH_EXIT', 'RETURN_TO_LOBBY']);
   const _matchLoops = new Map();
   const _onEnterMatch = [];
   const _onEnterLobby = [];
 
+  function _recordPhase(p) {
+    _phase = p;
+    _history.push({ phase: p, at: Date.now() });
+    if (_history.length > 20) _history.shift();
+  }
+
   function cleanupMatchResources() {
     try {
-            const dmg = document.getElementById('dmgdir');
+      const dmg = document.getElementById('dmgdir');
       if (dmg) dmg.innerHTML = '';
       const nw = document.getElementById('ts-nade-warn');
       if (nw) nw.style.display = 'none';
@@ -7950,25 +7966,67 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       if (typeof window.__tsV38ResetMatch === 'function') {
         try { window.__tsV38ResetMatch(); } catch (_) {}
       }
+      if (Array.isArray(window.__RUBBER_STEP_RIPPLES)) {
+        const _rpPool = window.__RUBBER_STEP_POOL || (window.__RUBBER_STEP_POOL = []);
+        for (let i = window.__RUBBER_STEP_RIPPLES.length - 1; i >= 0; i--) {
+          const item = window.__RUBBER_STEP_RIPPLES[i];
+          if (item && item.mesh) {
+            item.mesh.visible = false;
+            if (item.mesh.parent) item.mesh.parent.remove(item.mesh);
+            if (_rpPool.length < 32 && item.mat) _rpPool.push(item);
+          }
+        }
+        window.__RUBBER_STEP_RIPPLES.length = 0;
+      }
       window.__tsNearestFragPos = null;
     } catch (_) {}
   }
 
+  function setPhase(nextPhase) {
+    if (!_VALID_PHASES.has(nextPhase) || nextPhase === _phase) return _phase;
+    _recordPhase(nextPhase);
+    if (nextPhase === 'MATCH_LOADING') {
+      if (window.__TS_SMART_ISOLATION && typeof window.__TS_SMART_ISOLATION.sync === 'function') {
+        try { window.__TS_SMART_ISOLATION.sync(true); } catch (_) {}
+      }
+    } else if (nextPhase === 'MATCH') {
+      setMode('MATCH');
+    } else if (nextPhase === 'MATCH_EXIT') {
+      _matchLoops.forEach(entry => {
+        try { if (entry && typeof entry.stop === 'function') entry.stop(); } catch (_) {}
+      });
+      cleanupMatchResources();
+    } else if (nextPhase === 'RETURN_TO_LOBBY') {
+      _mode = 'LOBBY';
+      if (window.__TS_SMART_ISOLATION && typeof window.__TS_SMART_ISOLATION.sync === 'function') {
+        try { window.__TS_SMART_ISOLATION.sync(true); } catch (_) {}
+      }
+    } else if (nextPhase === 'LOBBY') {
+      setMode('LOBBY');
+    }
+    return _phase;
+  }
+
   function setMode(next) {
     const target = (next === 'MATCH') ? 'MATCH' : 'LOBBY';
-    if (target === _mode) return _mode;
+    if (target === _mode && _phase === target) return _mode;
     _mode = target;
     if (target === 'LOBBY') {
+      _recordPhase('LOBBY');
       _matchLoops.forEach(entry => {
         try { if (entry && typeof entry.stop === 'function') entry.stop(); } catch (_) {}
       });
       cleanupMatchResources();
       _onEnterLobby.forEach(fn => { try { fn(); } catch (_) {} });
     } else {
+      _recordPhase('MATCH');
       _onEnterMatch.forEach(fn => { try { fn(); } catch (_) {} });
       _matchLoops.forEach(entry => {
         try { if (entry && typeof entry.start === 'function') entry.start(); } catch (_) {}
       });
+    }
+    if (window.__TS_SMART_ISOLATION && typeof window.__TS_SMART_ISOLATION.sync === 'function') {
+      try { window.__TS_SMART_ISOLATION.sync(true); } catch (_) {}
     }
     return _mode;
   }
@@ -7976,8 +8034,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   window.__TS_STATE = {
     __installed: true,
     get mode() { return _mode; },
+    get phase() { return _phase; },
+    getPhase: () => _phase,
+    getHistory: () => _history.slice(),
     isLobby: () => _mode === 'LOBBY',
     isMatch: () => _mode === 'MATCH',
+    setPhase,
     setMode,
     cleanupMatch: cleanupMatchResources,
     registerMatchLoop(name, start, stop) {
@@ -33204,7 +33266,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       }
 
       function resolveBodyZoneAndHeightRatio(victim, hitPoint, isHeadMesh) {
-        const baseY = victim && victim.g ? victim.g.position.y : 0;
+        const baseY = (victim && victim.isRemote && typeof victim._netY === 'number')
+          ? victim._netY
+          : (victim && victim.g ? victim.g.position.y : 0);
         const relY = Math.max(0, (hitPoint ? hitPoint.y : baseY + 1.0) - baseY);
         if (isHeadMesh || relY >= 1.38) {
           const topHeadY = 1.76;
@@ -33628,8 +33692,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         $('live-score-content').innerHTML = `
           <div class="ls-score"><span class="own">${G.sc[P.team]||0}</span><span style="opacity:.55">—</span><span class="enemy">${G.sc[P.team==='b'?'r':'b']||0}</span></div>
           <div class="ls-teams">
-            <section class="ls-team own"><div class="ls-team-title">فريقك · ${safe(TN[P.team])}</div><div class="ls-player ls-head"><span class="nm">اسم اللاعب</span><span class="num">قتلات</span><span class="num">وفيات</span></div>${rows(own)}</section>
-            <section class="ls-team enemy"><div class="ls-team-title">الأعداء · ${safe(TN[P.team==='b'?'r':'b'])}</div><div class="ls-player ls-head"><span class="nm">اسم اللاعب</span><span class="num">قتلات</span><span class="num">وفيات</span></div>${rows(enemy)}</section>
+            <section class="ls-team own"><div class="ls-team-title">🔵 فريقك</div><div class="ls-player ls-head"><span class="nm">اسم اللاعب</span><span class="num">قتلات</span><span class="num">وفيات</span></div>${rows(own)}</section>
+            <section class="ls-team enemy"><div class="ls-team-title">🔴 الأعداء</div><div class="ls-player ls-head"><span class="nm">اسم اللاعب</span><span class="num">قتلات</span><span class="num">وفيات</span></div>${rows(enemy)}</section>
           </div>`;
       }
       function openLiveScoreboard() {
@@ -34728,7 +34792,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             const hd = !!h.object.userData.head;
             const zoneInfo = resolveBodyZoneAndHeightRatio(o, h.point, hd);
             let d = Math.max(1, Math.round(calcRifleDamage(zoneInfo, h.distance || 0) * (WP[P.wp].dm || 1) * _modS.dmMul));
-            if (wpBase(P.wp) === 'sniper' && P.wp !== 'dmr') { const _sMul = (WP[P.wp].dm || 3.2) / (WP.sniper.dm || 3.2); d = Math.round((zoneInfo.zone === 'head' ? 110 : zoneInfo.zone === 'torso' ? 70 : 40) * _sMul); }
+            if (wpBase(P.wp) === 'sniper' && P.wp !== 'dmr') { const _sMul = (WP[P.wp].dm || 3.2) / (WP.sniper.dm || 3.2); d = Math.max(1, Math.round((zoneInfo.zone === 'head' ? 110 : zoneInfo.zone === 'torso' ? 70 : 40) * _sMul * _modS.dmMul)); }
             const ok = o.alive && o.inv <= 0 && G.phase === 'play';
             const hsFlag = zoneInfo.zone === 'head';
             if (ok) P._shotsHit = (P._shotsHit || 0) + 1;
@@ -34931,7 +34995,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       }
 
       function ai(b, dt, t) {
-        if (!b || b.isDisabledSlot) {
+        if (!b || b.isRemote || b.isDisabledSlot) {
           if (b) { b.alive = false; b.rt = 99999999; if (b.g) b.g.visible = false; if (b.tag) b.tag.style.display = 'none'; }
           return;
         }
@@ -35306,7 +35370,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const dodge = (b.moveMode === 'slide' ? 0.72 : 0.28) * (b.dodgeSide || 1);
           const oldX = mx; mx += mz * dodge; mz -= oldX * dodge;
         }
-        if (vis) b.yaw = Math.atan2(tg.x - b.x, tg.z - b.z);
+        if (vis) {
+          const _aimYaw = Math.atan2(tg.x - b.x, tg.z - b.z);
+          let _dAim = _aimYaw - (b.yaw || 0);
+          while (_dAim > Math.PI) _dAim -= Math.PI * 2;
+          while (_dAim < -Math.PI) _dAim += Math.PI * 2;
+          const _maxTurn = Math.min(Math.abs(_dAim), 5.5 * dt);
+          b.yaw = (b.yaw || 0) + Math.sign(_dAim) * _maxTurn;
+        }
         else if (Math.hypot(mx, mz) > .1) b.yaw = Math.atan2(mx, mz);
         else if (!play) b.yaw = G.mode === 'ffa' ? ffaYaw(b) : teamYaw(b);
 
@@ -35800,8 +35871,30 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         };
       }
 
+      function _tsIsPureLobbyView() {
+        try {
+          const cl = document.body && document.body.classList;
+          if (!cl || !cl.contains('lb')) return false;
+          if (typeof charRoomOpen !== 'undefined' && charRoomOpen) return false;
+          if (typeof vaultOpen !== 'undefined' && vaultOpen) return false;
+          for (let i = 0; i < cl.length; i++) {
+            const c = cl[i];
+            if (c === 'lb' || c === 'ts-friends-open' || c === 'online') continue;
+            if (c.endsWith('-open') || c === 'shop-tryon' || c === 'char-room' || c === 'in-match') return false;
+          }
+          const _ovIds = ['battle-page', 'spin-modal', 'daily-spin', 'rewards-page', 'bp-page', 'shop-page', 'vault-page', 'char-page', 'career-page', 'settings-page', 'missions-page', 'pirate-crate-modal'];
+          for (let i = 0; i < _ovIds.length; i++) {
+            const el = document.getElementById(_ovIds[i]);
+            if (el && el.style && el.style.display && el.style.display !== 'none') return false;
+          }
+          return true;
+        } catch (_) { return false; }
+      }
+      window.__TS_IS_PURE_LOBBY = _tsIsPureLobbyView;
+
       function syncLobbySquadAvatars(players, myId) {
         if (!hasThree || !LS) return;
+        const _showSquadNow = _tsIsPureLobbyView();
         const others = (Array.isArray(players) ? players : []).filter(p => p && p.id !== myId).slice(0, 3);
         const activeIds = new Set(others.map(p => p.id));
         _lobbySquadGroupMap.forEach((entry, id) => {
@@ -35827,12 +35920,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
           entry.wrap.position.set(slot.x, 0, slot.z);
           entry.wrap.rotation.y = slot.ry;
+          entry.wrap.visible = _showSquadNow;
         });
       }
       window.__TS_SYNC_LOBBY_SQUAD = syncLobbySquadAvatars;
       window.__TS_PROJECT_LOBBY_FEET = function () {
         const res = { me: null, peers: [] };
         try {
+          if (!_tsIsPureLobbyView()) return res;
           if (!hasThree || !LC || !LC.position) return res;
           const w = window.innerWidth || 800, h = window.innerHeight || 600;
           const v = new THREE.Vector3();
@@ -35991,11 +36086,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       window.__TS_REBUILD_REMOTE_CHAR = function(slotObj, outfit) {
         try {
           if (!slotObj || !outfit || typeof outfit !== 'object' || !hasThree || !S || typeof buildChar !== 'function') return;
-          const ok = JSON.stringify(outfit);
+          const _myViewTeam = (typeof P !== 'undefined' && P && (P.team === 'b' || P.team === 'r')) ? P.team : 'b';
+          const _isFfaRel = (typeof G !== 'undefined' && G && G.mode === 'ffa');
+          const _isAllyRel = !_isFfaRel && (slotObj.team === _myViewTeam);
+          const ok = (_isAllyRel ? 'A|' : 'E|') + JSON.stringify(outfit);
           if (slotObj._remoteOutfitKey === ok) return;
           const cs = (outfit.charSpec && typeof outfit.charSpec === 'object') ? outfit.charSpec : {};
-          const _myViewTeam = (typeof P !== 'undefined' && P && (P.team === 'b' || P.team === 'r')) ? P.team : 'b';
-          const tcHex = (slotObj.team === _myViewTeam) ? 0x3f78b8 : 0xb8474f;
+          const tcHex = _isAllyRel ? 0x3f78b8 : 0xb8474f;
           let skinHex = 0xe8be9e;
           if (cs.skin && /^#[0-9a-f]{6}$/i.test(cs.skin)) skinHex = parseInt(cs.skin.slice(1), 16);
           else if (typeof cs.skin === 'number' && isFinite(cs.skin)) skinHex = cs.skin;
@@ -36282,13 +36379,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const f = document.getElementById('hpf');
         if (!f || typeof P === 'undefined') return;
         const hp = Math.max(0, Math.round(P.hp || 0));
-        _hpLast = hp;   // always repaint: other code resets the inline background on respawn
+        if (!force && hp === _hpLast) return;
+        _hpLast = hp;
         const k = hpBarColor(hp);
         f.style.setProperty('background', 'linear-gradient(90deg,' + k.c1 + ',' + k.c2 + ')', 'important');
         f.style.setProperty('box-shadow', '0 0 10px ' + k.glow, 'important');
         const n = document.getElementById('hpnum');
         if (n) n.style.setProperty('color', hp <= 30 ? '#ff6b78' : '#f8fafc', 'important');
       }
+      window.__tsPaintHpBar = paintHpBar;
       setInterval(() => { if (document.hidden || document.body.classList.contains('lb')) return; try { paintHpBar(false); } catch (_) {} }, 80);
 
       const fpsCapRow = $('fpscaprow');
@@ -38412,7 +38511,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         }
       };
 
-      function showLobby() { try { if (typeof clearDmgDir === 'function') clearDmgDir(); const _dh = $('dmgdir'); if (_dh) { _dh.innerHTML = ''; _dh.style.display = 'none'; } } catch (_) {}
+      function showLobby() {
+        if (window.__TS_STATE && typeof window.__TS_STATE.setPhase === 'function') window.__TS_STATE.setPhase('MATCH_EXIT');
+        try { if (typeof clearDmgDir === 'function') clearDmgDir(); const _dh = $('dmgdir'); if (_dh) { _dh.innerHTML = ''; _dh.style.display = 'none'; } } catch (_) {}
         try { if (typeof window.__TS_HIDE_TRAINING_HUD === 'function') window.__TS_HIDE_TRAINING_HUD(); } catch (_) {}
         try { window._shopEmotePreviewing = false; } catch (_) {}
         try { if (typeof stopLobbyDance === 'function') stopLobbyDance(); } catch (_) {}
@@ -38422,7 +38523,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         G.phase = 'over';
         G.training = false;
         G.lobby = true;
-        if (window.__TS_STATE && typeof window.__TS_STATE.setMode === 'function') window.__TS_STATE.setMode('LOBBY');
+        if (window.__TS_STATE && typeof window.__TS_STATE.setPhase === 'function') { window.__TS_STATE.setPhase('RETURN_TO_LOBBY'); window.__TS_STATE.setPhase('LOBBY'); }
+        else if (window.__TS_STATE && typeof window.__TS_STATE.setMode === 'function') window.__TS_STATE.setMode('LOBBY');
         if (typeof lobRot === 'number') lobRot = 0;
         try { document.body.classList.remove('ts-match-focus'); } catch (_) {}
         if (typeof S !== 'undefined' && S) S.visible = false;
@@ -38783,7 +38885,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       });
 
       function lobbyTick(dt, t) {
-        try { _tickSquadEmotes(); } catch (_) {}
+        const _showSquad = (typeof _tsIsPureLobbyView === 'function') ? _tsIsPureLobbyView() : true;
+        if (typeof _lobbySquadGroupMap !== 'undefined' && _lobbySquadGroupMap && _lobbySquadGroupMap.size) {
+          _lobbySquadGroupMap.forEach(entry => {
+            if (entry && entry.wrap && entry.wrap.visible !== _showSquad) entry.wrap.visible = _showSquad;
+          });
+        }
+        if (_showSquad) { try { _tickSquadEmotes(); } catch (_) {} }
         if (LS && LS.userData && LS.userData.sparks) {
           const a = LS.userData.sparks.geometry.attributes.position;
           for (let i = 0; i < a.count; i++) { a.array[i*3+1] += dt * (.12 + (i % 5) * .03); if (a.array[i*3+1] > 7) a.array[i*3+1] = 0; }
@@ -39204,6 +39312,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       }
 
       function startMatch() {
+        if (window.__TS_STATE && typeof window.__TS_STATE.setPhase === 'function') window.__TS_STATE.setPhase('MATCH_LOADING');
         window.__tsAutoStartAttempted = false;
         grid = null; mmStatic = null;
         try {
@@ -40133,24 +40242,54 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       };
 
       let fc = 0, ft = performance.now(), _fpsLastFrame = performance.now(), _fpsLastUi = performance.now(), _fpsSamples = [], low = 0, _autoBenchDone = false, _autoBenchSamples = [];
+      let _fpsSpikes = 0, _fpsSpikeWinStart = performance.now();
+      window.__TS_PERF_STATS = { cur: 0, avg: 0, min: 0, max: 0, ft: 0, spikes: 0, target: 120 };
       function fpsTick() {
         const _nowF = performance.now();
-        if (_nowF < _fpsLastFrame) { _fpsLastFrame = _nowF; ft = _nowF; fc = 0; return; }
+        if (_nowF < _fpsLastFrame) { _fpsLastFrame = _nowF; ft = _nowF; fc = 0; _fpsSpikes = 0; _fpsSpikeWinStart = _nowF; return; }
         const _fdt = _nowF - _fpsLastFrame;
         _fpsLastFrame = _nowF;
+        const _targetFps = (cfg.fpsCap && cfg.fpsCap > 0) ? cfg.fpsCap : 120;
+        const _spikeThresh = Math.max(18, (1000 / _targetFps) * 1.65);
         if (_fdt >= 2 && _fdt < 500) {
           _fpsSamples.push(_fdt);
-          if (_fpsSamples.length > 60) _fpsSamples.shift();
+          if (_fpsSamples.length > 120) _fpsSamples.shift();
+          if (_fdt > _spikeThresh) _fpsSpikes++;
         }
+        if (_nowF - _fpsSpikeWinStart >= 5000) { _fpsSpikes = 0; _fpsSpikeWinStart = _nowF; }
         fc++;
         const _winElapsed = _nowF - ft;
         if (_winElapsed >= 500) {
           const _measuredFps = Math.max(1, Math.min(240, (fc * 1000) / _winElapsed));
           const _avgDt = 1000 / _measuredFps;
+          let _sSum = 0, _sMin = 1e9, _sMax = 0;
+          const _sLen = _fpsSamples.length;
+          for (let _si = 0; _si < _sLen; _si++) {
+            const _d = _fpsSamples[_si];
+            _sSum += _d;
+            if (_d < _sMin) _sMin = _d;
+            if (_d > _sMax) _sMax = _d;
+          }
+          const _avgFps = _sLen ? Math.max(1, Math.min(240, Math.round((_sLen * 1000) / _sSum))) : Math.round(_measuredFps);
+          const _maxFps = (_sLen && _sMin > 0) ? Math.max(1, Math.min(240, Math.round(1000 / _sMin))) : Math.round(_measuredFps);
+          const _minFps = (_sLen && _sMax > 0) ? Math.max(1, Math.min(240, Math.round(1000 / _sMax))) : Math.round(_measuredFps);
+          window.__TS_PERF_STATS.cur = Math.round(_measuredFps);
+          window.__TS_PERF_STATS.avg = _avgFps;
+          window.__TS_PERF_STATS.min = _minFps;
+          window.__TS_PERF_STATS.max = _maxFps;
+          window.__TS_PERF_STATS.ft = Number(_avgDt.toFixed(1));
+          window.__TS_PERF_STATS.spikes = _fpsSpikes;
+          window.__TS_PERF_STATS.target = _targetFps;
           const _fe = $('fps');
           if (_fe) {
-            _fe.textContent = 'FPS ' + Math.round(_measuredFps) + ' (' + _avgDt.toFixed(1) + 'ms) · ' + Q_NAMES[cfg.q];
-            _fe.style.color = _measuredFps >= 55 ? '#4ade80' : (_measuredFps >= 35 ? '#facc15' : '#f87171');
+            if (cfg.fps) {
+              _fe.textContent = 'FPS ' + Math.round(_measuredFps) + ' (' + _avgDt.toFixed(1) + 'ms) · AVG ' + _avgFps + ' · MIN ' + _minFps + ' · MAX ' + _maxFps + ' · SPK ' + _fpsSpikes + ' · ' + Q_NAMES[cfg.q];
+            } else {
+              _fe.textContent = 'FPS ' + Math.round(_measuredFps) + ' (' + _avgDt.toFixed(1) + 'ms) · ' + Q_NAMES[cfg.q];
+            }
+            const _good = Math.min(55, _targetFps * 0.85);
+            const _warn = Math.min(35, _targetFps * 0.55);
+            _fe.style.color = _measuredFps >= (_targetFps >= 90 ? _targetFps * 0.85 : _good) ? '#4ade80' : (_measuredFps >= _warn ? '#facc15' : '#f87171');
           }
         }
         if (_winElapsed >= 1000) {
@@ -40293,11 +40432,20 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const _instDt = Math.max(0.001, Math.min((t - last) / 1000, 0.045));
         window.__tsSmoothDt = (typeof window.__tsSmoothDt === 'number' && isFinite(window.__tsSmoothDt)) ? (window.__tsSmoothDt * 0.72 + _instDt * 0.28) : _instDt;
         const _rawDt = Math.max(0.001, Math.min(0.045, window.__tsSmoothDt));
+        const _tsActiveScene = (typeof G !== 'undefined' && G && G.lobby) ? (typeof LS !== 'undefined' ? LS : null) : (typeof S !== 'undefined' ? S : null);
+        const _tsInActiveScene = (obj) => {
+          if (!obj || !obj.visible) return false;
+          if (!_tsActiveScene) return true;
+          let p = obj;
+          while (p) { if (p === _tsActiveScene) return true; if (!p.visible) return false; p = p.parent; }
+          return false;
+        };
         if (window.__TOJI_SWORDS && window.__TOJI_SWORDS.length) {
           const _st = t * 0.001;
           for (let _ti = window.__TOJI_SWORDS.length - 1; _ti >= 0; _ti--) {
             const _sw = window.__TOJI_SWORDS[_ti];
             if (!_sw || !_sw.root || !_sw.root.parent) { window.__TOJI_SWORDS.splice(_ti, 1); continue; }
+            if (!_tsInActiveScene(_sw.root)) continue;
             const _doSwap = (_st - _sw.lastSwap > 0.09);
             if (_doSwap) _sw.lastSwap = _st;
             for (let _bi = 0; _bi < _sw.bolts.length; _bi++) {
@@ -40334,6 +40482,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           for (let _wi = window.__TOJI_WORMS.length - 1; _wi >= 0; _wi--) {
             const _we = window.__TOJI_WORMS[_wi];
             if (!_we || !_we.root || !_we.root.parent) { window.__TOJI_WORMS.splice(_wi, 1); continue; }
+            if (!_tsInActiveScene(_we.root)) continue;
             const _ws = _we.segs;
             for (let _si = 0; _si < _ws.length; _si++) {
               const _sg = _ws[_si];
@@ -40364,6 +40513,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           for (let _hi = window.__LUFFY_G5_HAIRS.length - 1; _hi >= 0; _hi--) {
             const _entry = window.__LUFFY_G5_HAIRS[_hi];
             if (!_entry || !_entry.root || !_entry.root.parent) { window.__LUFFY_G5_HAIRS.splice(_hi, 1); continue; }
+            if (!_tsInActiveScene(_entry.root)) continue;
+            if (_entry._lastVtxAt && (t - _entry._lastVtxAt) < 33) continue;
+            _entry._lastVtxAt = t;
             const _locks = _entry.locks;
             for (let _li = 0; _li < _locks.length; _li++) {
               const _lk = _locks[_li];
@@ -40394,6 +40546,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           for (let _ci = window.__ZORO_CLOTHS.length - 1; _ci >= 0; _ci--) {
             const _zc = window.__ZORO_CLOTHS[_ci];
             if (!_zc || !_zc.root || !_zc.root.parent) { window.__ZORO_CLOTHS.splice(_ci, 1); continue; }
+            if (!_tsInActiveScene(_zc.root)) continue;
+            if (_zc._lastVtxAt && (t - _zc._lastVtxAt) < 33) continue;
+            _zc._lastVtxAt = t;
             for (let _pi = 0; _pi < _zc.pivots.length; _pi++) {
               const p = _zc.pivots[_pi];
               if (!p || !p.g) continue;
@@ -40443,18 +40598,22 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               window.__LUFFY_RUBBER_GROUND.splice(_ri, 1);
               continue;
             }
-            // Live elastic ripple deformation directly on the floor under Luffy's feet (lobby + preview + match!)
-            const _pos = _rg.discGeo.attributes.position.array;
-            const _base = _rg.basePos;
-            const _ph = _rg.ph;
-            for (let _k = 0; _k < _pos.length; _k += 3) {
-              const _bx = _base[_k], _bz = _base[_k + 2];
-              const _rad = Math.hypot(_bx, _bz);
-              const _wave = Math.sin(_rad * 7.5 - _rt * 5.2 + _ph) * 0.048 * Math.min(1, _rad * 1.15)
-                          + Math.cos(_rad * 4.2 + _rt * 3.1) * 0.018;
-              _pos[_k + 1] = _wave;
+            if (!_tsInActiveScene(_rg.root)) continue;
+            if (!_rg._lastVtxAt || (t - _rg._lastVtxAt) >= 33) {
+              _rg._lastVtxAt = t;
+              // Live elastic ripple deformation directly on the floor under Luffy's feet (lobby + preview + match!)
+              const _pos = _rg.discGeo.attributes.position.array;
+              const _base = _rg.basePos;
+              const _ph = _rg.ph;
+              for (let _k = 0; _k < _pos.length; _k += 3) {
+                const _bx = _base[_k], _bz = _base[_k + 2];
+                const _rad = Math.hypot(_bx, _bz);
+                const _wave = Math.sin(_rad * 7.5 - _rt * 5.2 + _ph) * 0.048 * Math.min(1, _rad * 1.15)
+                            + Math.cos(_rad * 4.2 + _rt * 3.1) * 0.018;
+                _pos[_k + 1] = _wave;
+              }
+              _rg.discGeo.attributes.position.needsUpdate = true;
             }
-            _rg.discGeo.attributes.position.needsUpdate = true;
             // Squash-and-stretch outer cartoon rubber rings
             const _sq = 1.0 + Math.sin(_rt * 3.8 + _ph) * 0.11;
             const _st = 1.0 - Math.sin(_rt * 3.8 + _ph) * 0.07;
@@ -40479,19 +40638,30 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
                   const _ang = _rg.root.rotation ? _rg.root.rotation.y : 0;
                   const _sx = _wp.x + Math.cos(_ang) * _sideOff;
                   const _sz = _wp.z - Math.sin(_ang) * _sideOff;
-                  const _mat = new THREE.MeshBasicMaterial({
-                    map: _rg.tex, color: _rg.stepSide > 0 ? 0xffffff : 0xffd6de,
-                    transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide, toneMapped: false
-                  });
-                  const _mesh = new THREE.Mesh(_sharedStepGeo, _mat);
-                  _mesh.rotation.x = -Math.PI * 0.5;
-                  _mesh.position.set(_sx, Math.max(0.03, _wp.y + 0.03), _sz);
-                  _sceneParent.add(_mesh);
-                  _ripples.push({ mesh: _mesh, mat: _mat, age: 0, life: 0.68, wobble: _rg.stepSide });
+                  const _rPool = window.__RUBBER_STEP_POOL || (window.__RUBBER_STEP_POOL = []);
+                  let _rItem = _rPool.pop();
+                  if (!_rItem) {
+                    const _mat = new THREE.MeshBasicMaterial({
+                      map: _rg.tex, color: _rg.stepSide > 0 ? 0xffffff : 0xffd6de,
+                      transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide, toneMapped: false
+                    });
+                    const _mesh = new THREE.Mesh(_sharedStepGeo, _mat);
+                    _mesh.rotation.x = -Math.PI * 0.5;
+                    _rItem = { mesh: _mesh, mat: _mat, age: 0, life: 0.68, wobble: 1 };
+                  } else {
+                    _rItem.mat.map = _rg.tex;
+                    _rItem.mat.color.setHex(_rg.stepSide > 0 ? 0xffffff : 0xffd6de);
+                    _rItem.mat.opacity = 0.88;
+                  }
+                  _rItem.age = 0; _rItem.life = 0.68; _rItem.wobble = _rg.stepSide;
+                  _rItem.mesh.visible = true;
+                  _rItem.mesh.scale.set(0.72, 0.72, 1);
+                  _rItem.mesh.position.set(_sx, Math.max(0.03, _wp.y + 0.03), _sz);
+                  if (_rItem.mesh.parent !== _sceneParent) _sceneParent.add(_rItem.mesh);
+                  _ripples.push(_rItem);
                   if (_ripples.length > 24) {
                     const _old = _ripples.shift();
-                    if (_old && _old.mesh && _old.mesh.parent) _old.mesh.parent.remove(_old.mesh);
-                    if (_old && _old.mat) _old.mat.dispose();
+                    if (_old && _old.mesh) { _old.mesh.visible = false; if (_old.mesh.parent) _old.mesh.parent.remove(_old.mesh); _rPool.push(_old); }
                   }
                 }
               }
@@ -40504,8 +40674,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             _rp.age += _rawDt;
             const _u = _rp.age / _rp.life;
             if (_u >= 1 || !_rp.mesh || !_rp.mesh.parent) {
-              if (_rp.mesh && _rp.mesh.parent) _rp.mesh.parent.remove(_rp.mesh);
-              if (_rp.mat) _rp.mat.dispose();
+              if (_rp.mesh) { _rp.mesh.visible = false; if (_rp.mesh.parent) _rp.mesh.parent.remove(_rp.mesh); }
+              const _rPool2 = window.__RUBBER_STEP_POOL || (window.__RUBBER_STEP_POOL = []);
+              if (_rPool2.length < 32 && _rp.mesh && _rp.mat) _rPool2.push(_rp);
+              else if (_rp.mat) _rp.mat.dispose();
               _ripples.splice(_si, 1);
               continue;
             }
@@ -40522,6 +40694,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           for (let _hi = window.__HAKI_AURAS.length - 1; _hi >= 0; _hi--) {
             const _ha = window.__HAKI_AURAS[_hi];
             if (!_ha || !_ha.group || !_ha.group.parent) { window.__HAKI_AURAS.splice(_hi, 1); continue; }
+            if (!_tsInActiveScene(_ha.group.parent)) continue;
             if (_isMobAura && typeof cam !== 'undefined' && cam && _ha.group.parent.position) {
               const _adx = _ha.group.parent.position.x - cam.position.x;
               const _adz = _ha.group.parent.position.z - cam.position.z;
@@ -40539,7 +40712,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               _ha.blkRing.scale.set(_bp, _bp, 1);
             }
             const _step = Math.floor(_ht * (_isMobAura ? 8 : 12)); // crisp anime lightning crackle!
-            _ha.bolts.forEach((bm, bi) => {
+            for (let bi = 0; bi < _ha.bolts.length; bi++) { const bm = _ha.bolts[bi];
               const b = bm.userData._base;
               const ph = bm.userData._phase;
               const isEyeSpark = !!(_ha.skipSwapCount && bi >= _ha.bolts.length - _ha.skipSwapCount);
@@ -40563,17 +40736,17 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
                   bm.rotation.z = b.rz + Math.sin(_step * 2.1 + bi) * 0.35;
                 }
               }
-            });
-            _ha.sparks.forEach((sp, si) => {
+            }
+            for (let si = 0; si < _ha.sparks.length; si++) { const sp = _ha.sparks[si];
               const ang = sp.userData._ang + _ht * sp.userData._spd;
               const r = sp.userData._rad + Math.sin(_ht * 4 + si) * 0.05;
               const y = ((sp.userData._y0 + _ht * 0.55) % 1.48) + 0.08;
               sp.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
               sp.rotation.set(_ht * 5 + si, _ht * 4, 0);
-            });
+            }
             if (_ha.cloudAuras && _ha.cloudAuras.length) {
               const _tmpCP = window.__CLOUD_TMP_V || (window.__CLOUD_TMP_V = new THREE.Vector3());
-              _ha.cloudAuras.forEach((cp, ci) => {
+              for (let ci = 0; ci < _ha.cloudAuras.length; ci++) { const cp = _ha.cloudAuras[ci];
                 const cb = cp.userData._base;
                 const ph = cp.userData._phase;
                 const cv = cp.userData._curve;
@@ -40602,7 +40775,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
                   cp.material.opacity = Math.min(0.98, cb.op * (0.88 + Math.abs(Math.sin(_ht * 1.5 + ph)) * 0.16));
                 }
                 cp.material.rotation = cb.rot + _ht * cb.rotSpd;
-              });
+              }
             }
           }
         }
@@ -40611,7 +40784,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         last = t;
         fpsTick(t);
 
-        document.body.classList.toggle('in-match', !!(G.on && !G.lobby && G.phase !== 'over'));
+        const _tsNowInMatch = !!(G.on && !G.lobby && G.phase !== 'over');
+        if (window.__tsLastInMatch !== _tsNowInMatch) { window.__tsLastInMatch = _tsNowInMatch; document.body.classList.toggle('in-match', _tsNowInMatch); }
         if (G.lobby || !G.on || G.phase === 'over') { if (window.__kothClean) { try { window.__kothClean(); } catch (_) {} } const _kh = document.getElementById('ts-koth-hud'); if (_kh) _kh.remove(); }
         if (G.lobby && document.body.classList.contains('ts-match-focus') && !document.body.classList.contains('lb')) {
           if (Array.isArray(pl) && pl.length > 0) {
@@ -40635,7 +40809,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               $('cd').innerHTML = 'ابدأ!';
               setTimeout(() => { if (G.phase === 'play') $('cd').innerHTML = ''; }, 1200);
             } else {
-              $('cd').innerHTML = Math.ceil(G.t) + '<small>استعد، أنت محمي داخل المربع</small>';
+              const _cdSec = Math.ceil(G.t);
+              if (window.__tsLastCdSec !== _cdSec) { window.__tsLastCdSec = _cdSec; $('cd').innerHTML = _cdSec + '<small>استعد، أنت محمي داخل المربع</small>'; }
             }
           }
 
@@ -40708,13 +40883,16 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               if ((owner === 'b' || owner === 'r') && window.__tsPlayFx) window.__tsPlayFx('koth_cap');
               G.kothOwner = owner;
             }
-            const colHex = owner === 'b' ? 0x1d4ed8 : owner === 'r' ? 0xb91c1c : owner === 'c' ? 0x7e22ce : 0xd97706;
-            const bknHex = owner === 'b' ? 0x60a5fa : owner === 'r' ? 0xf87171 : owner === 'c' ? 0xc084fc : 0xfbbf24;
-            window.__kothGrp.userData.disc.material.color.setHex(colHex);
-            window.__kothGrp.userData.ring.material.color.setHex(colHex);
-            window.__kothGrp.userData.beam.material.color.setHex(colHex);
+            if (window.__kothLastOwner !== owner) {
+              window.__kothLastOwner = owner;
+              const colHex = owner === 'b' ? 0x1d4ed8 : owner === 'r' ? 0xb91c1c : owner === 'c' ? 0x7e22ce : 0xd97706;
+              const bknHex = owner === 'b' ? 0x60a5fa : owner === 'r' ? 0xf87171 : owner === 'c' ? 0xc084fc : 0xfbbf24;
+              window.__kothGrp.userData.disc.material.color.setHex(colHex);
+              window.__kothGrp.userData.ring.material.color.setHex(colHex);
+              window.__kothGrp.userData.beam.material.color.setHex(colHex);
+              window.__kothGrp.userData.beacon.material.color.setHex(bknHex);
+            }
             window.__kothGrp.userData.beam.material.opacity = (0.28 + Math.sin(t * 0.005) * 0.07);
-            window.__kothGrp.userData.beacon.material.color.setHex(bknHex);
             window.__kothGrp.userData.beacon.rotation.y = t * 0.0022;
             window.__kothGrp.userData.beacon.position.y = 7.4 + Math.sin(t * 0.004) * 0.55;
             if (owner === 'b' || owner === 'r') {
@@ -41540,8 +41718,20 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (sky && cam) sky.position.copy(cam.position);
         if (sun) {
           const snap = 4;
-          sun.position.set(Math.round(P.x / snap) * snap + 30, 45, Math.round(P.z / snap) * snap - 20);
-          sun.target.position.set(Math.round(P.x / snap) * snap, 0, Math.round(P.z / snap) * snap);
+          const _sx = Math.round(P.x / snap) * snap;
+          const _sz = Math.round(P.z / snap) * snap;
+          const _sunMoved = (_sx !== window.__tsSunX || _sz !== window.__tsSunZ);
+          if (_sunMoved) {
+            window.__tsSunX = _sx;
+            window.__tsSunZ = _sz;
+            sun.position.set(_sx + 30, 45, _sz - 20);
+            sun.target.position.set(_sx, 0, _sz);
+          }
+          if (R && R.shadowMap && R.shadowMap.enabled && DEVICE_PROFILE && DEVICE_PROFILE.isMobile) {
+            R.shadowMap.autoUpdate = false;
+            window.__tsShadowTick = ((window.__tsShadowTick || 0) + 1) % 3;
+            if (_sunMoved || window.__tsShadowTick === 0) R.shadowMap.needsUpdate = true;
+          }
         }
                 if (window.__TS_RENDER_SLOTS) window.__TS_RENDER_SLOTS();
                 if (typeof P !== 'undefined' && P && typeof G !== 'undefined' && G && G.on && !G.lobby) {
@@ -42371,14 +42561,18 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (ONL.isHost && ONL.mode === 'p2p' && senderId) {
             p2pBroadcast(msg, senderId);
           }
+          if (ONL.matchId && msg.matchId && msg.matchId !== ONL.matchId) return;
           const _core = window.__TS_CORE;
           const _P = (_core && typeof _core.getPlayer === 'function') ? _core.getPlayer() : null;
-          if (msg.targetId === ONL.myId && _P && _P.alive && _core && typeof _core.applyDamage === 'function') {
+          const _G = (_core && typeof _core.getGame === 'function') ? _core.getGame() : null;
+          if (msg.targetId === ONL.myId && _P && _P.alive && !(_P.inv > 0) && _core && typeof _core.applyDamage === 'function') {
+            const _isFfaLike = !!(_G && (_G.mode === 'ffa' || _G.gun));
+            if (!_isFfaLike && msg.fromTeam && _P.team && msg.fromTeam === _P.team) return;
             const _pl = (_core && typeof _core.getPlayers === 'function') ? _core.getPlayers() : [];
-            const attacker = Array.isArray(_pl)
-              ? (_pl.find(x => x && x.remoteId === msg.fromId) || { name: msg.fromName || 'لاعب', team: msg.fromTeam || (_P.team === 'b' ? 'r' : 'b'), remoteId: msg.fromId || '', human: false, isRemote: true })
-              : { name: msg.fromName || 'لاعب', team: msg.fromTeam || 'r', remoteId: msg.fromId || '', human: false, isRemote: true };
-            _core.applyDamage(_P, Math.max(0, Number(msg.amount) || 0), attacker, !!msg.hd, true, false);
+            const attacker = (!msg.isBotHit && Array.isArray(_pl) && _pl.find(x => x && x.remoteId === msg.fromId))
+              || { name: msg.fromName || (msg.isBotHit ? 'بوت' : 'لاعب'), team: msg.fromTeam || (_P.team === 'b' ? 'r' : 'b'), remoteId: msg.isBotHit ? '' : (msg.fromId || ''), human: false, isRemote: !msg.isBotHit };
+            const _safeAmt = Math.max(0, Math.min(200, Number(msg.amount) || 0));
+            if (_safeAmt > 0) _core.applyDamage(_P, _safeAmt, attacker, !!msg.hd, true, false);
           }
           return;
         }
@@ -42592,13 +42786,17 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       };
       window.__TS_ONLINE_NOTIFY_HIT = function(victim, amount, by, hd) {
         if (!ONL.active || !ONL.inMatch || !victim || !victim.isRemote || !victim.remoteId) return;
+        const _isBotHit = !!(by && !by.human && !by.isRemote);
         sendNet({
           type: 'hit',
+          matchId: ONL.matchId || null,
           fromId: ONL.myId,
-          fromName: (by && by.name) ? by.name : 'لاعب',
+          fromName: (by && by.name) ? by.name : (_isBotHit ? 'بوت' : 'لاعب'),
           fromTeam: (by && by.team) ? by.team : 'b',
+          isBotHit: _isBotHit,
+          wp: (by && (by.wp || by.botWp)) || 'smg',
           targetId: victim.remoteId,
-          amount: Math.round((Number(amount) || 0) * 10) / 10,
+          amount: Math.max(0, Math.min(200, Math.round((Number(amount) || 0) * 10) / 10)),
           hd: !!hd
         });
       };
@@ -42655,6 +42853,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             slotObj.name = rp.name || slotObj.name || 'صديق';
             slotObj.isDisabledSlot = false;
             slotObj.alive = true;
+            slotObj.inv = 0;
+            slotObj.rt = 0;
             if (slotObj.g) { slotObj.g.visible = true; slotObj.g.scale.set(1, 1, 1); }
             if (slotObj.tag) {
               slotObj.tag.style.display = 'block';
@@ -42739,14 +42939,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const _pit = Math.round((P.pit || 0) * 1000) / 1000;
           const _hp = Math.round(P.hp || 0);
           const _alive = !!P.alive;
+          const _inv = (P.inv > 0) ? 1 : 0;
           const _wp = P.wp || 'smg';
           const _pose = (typeof window.__TS_GET_LOCAL_POSE === 'function') ? window.__TS_GET_LOCAL_POSE() : { st: 'stand', sl: 0, em: '' };
-          const _sig = _x + '|' + _y + '|' + _z + '|' + _yaw + '|' + _cy + '|' + _pit + '|' + _hp + '|' + _alive + '|' + _wp + '|' + _pose.st + '|' + _pose.sl + '|' + _pose.em;
+          const _sig = _x + '|' + _y + '|' + _z + '|' + _yaw + '|' + _cy + '|' + _pit + '|' + _hp + '|' + _alive + '|' + _inv + '|' + _wp + '|' + _pose.st + '|' + _pose.sl + '|' + _pose.em;
           const _now = performance.now();
           if (_sig === _lastStSig && (_now - _lastStAt) < 450) return;
           _lastStSig = _sig;
           _lastStAt = _now;
-          sendNet({ type: 'state', matchId: ONL.matchId || null, id: ONL.myId, x: _x, y: _y, z: _z, yaw: _yaw, cy: _cy, pit: _pit, hp: _hp, alive: _alive, wp: _wp, st: _pose.st, sl: _pose.sl, em: _pose.em });
+          sendNet({ type: 'state', matchId: ONL.matchId || null, id: ONL.myId, x: _x, y: _y, z: _z, yaw: _yaw, cy: _cy, pit: _pit, hp: _hp, alive: _alive, inv: _inv, wp: _wp, st: _pose.st, sl: _pose.sl, em: _pose.em });
           if (ONL.isHost && (++_botTickCnt % 2 === 0)) {
             const _plNow = _getPl();
             if (Array.isArray(_plNow) && _plNow.length > 1) {
@@ -42822,6 +43023,19 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (!p || p.human || !p.isRemote || !p.remoteId) continue;
           const st = ONL.remoteStates.get(p.remoteId);
           if (!st) continue;
+          if ((st.team === 'b' || st.team === 'r') && p.team !== st.team) {
+            p.team = st.team;
+            p._lastTagCol = '';
+            const _rpEntry = Array.isArray(ONL.players) ? ONL.players.find(x => (x && (x.id || x.playerId)) === p.remoteId) : null;
+            if (_rpEntry) _rpEntry.team = st.team;
+            if (p.tag && typeof col === 'function') {
+              p.tag.style.color = col(p.team);
+            }
+            if (typeof window.__TS_REBUILD_REMOTE_CHAR === 'function') {
+              p._remoteOutfitKey = '';
+              window.__TS_REBUILD_REMOTE_CHAR(p, (_rpEntry && _rpEntry.outfit) || { top: 'none', bottom: 'none', shoes: 'none', back: 'none', head: 'none', mask: 'none', charSpec: {} });
+            }
+          }
           const _oldX = p.x, _oldZ = p.z;
           const _distSnap = Math.hypot(st.x - p.x, st.z - p.z);
           if (_distSnap > 10) {
@@ -42845,6 +43059,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           while (_dby < -Math.PI) _dby += Math.PI * 2;
           p._netBodyYaw += _dby * _rotAlpha;
           const _recentHit = p._lastLocalHitAt && ((_nowT - p._lastLocalHitAt) < 550);
+          if (typeof st.inv === 'number') p.inv = st.inv ? 1.0 : 0;
           if (!_recentHit) {
             p.hp = st.hp;
             p.alive = st.alive;
@@ -43117,7 +43332,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               used.add(pl.indexOf(slotObj));
               slotObj.isRemote = true;
               slotObj.remoteId = rp.id;
+              slotObj.team = rp.team || slotObj.team;
               slotObj.name = rp.name;
+              slotObj.isDisabledSlot = false;
+              slotObj.alive = true;
+              slotObj.hp = 100;
+              slotObj.maxHp = 100;
+              slotObj.inv = 0;
+              slotObj.rt = 0;
             }
             const rm = ROOM_MODES[ONL.roomMode] || ROOM_MODES['4v4'];
             let cntB = 0, cntR = 0;
@@ -43705,8 +43927,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       measureLivePing();
       setInterval(() => {
         if (document.hidden) return;
+        const _inLiveOnl = !!(document.body.classList.contains('in-match') && window.__TS_ONLINE && window.__TS_ONLINE.active && window.__TS_ONLINE.inMatch);
         updateWifi();
-        if (navigator.onLine !== false) measureLivePing();
+        if (!_inLiveOnl && navigator.onLine !== false) measureLivePing();
       }, 4000);
       window.addEventListener('online', updateWifi);
       window.addEventListener('offline', updateWifi);
@@ -45854,20 +46077,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       b.style.cssText = 'position:fixed;top:8px;left:8px;z-index:99999;padding:4px 8px;border-radius:6px;background:rgba(15,23,42,.72);color:#4ade80;font:700 11px/1.2 monospace;pointer-events:none;border:1px solid rgba(74,222,128,.35)';
       b.textContent = 'FPS --';
       (document.body || document.documentElement).appendChild(b);
-      let frames = 0, lastT = performance.now();
-      function tickPerf() {
-        const now = performance.now();
-        if (document.hidden || now < lastT) { frames = 0; lastT = now; requestAnimationFrame(tickPerf); return; }
-        frames++;
-        if (now - lastT >= 500) {
-          const fps = Math.max(1, Math.min(240, Math.round((frames * 1000) / Math.max(1, now - lastT))));
-          b.textContent = 'FPS ' + fps;
-          b.style.color = fps >= 50 ? '#4ade80' : (fps >= 30 ? '#facc15' : '#f87171');
-          frames = 0; lastT = now;
-        }
-        requestAnimationFrame(tickPerf);
-      }
-      requestAnimationFrame(tickPerf);
+      setInterval(() => {
+        if (document.hidden) return;
+        const st = window.__TS_PERF_STATS;
+        if (!st || !st.cur) return;
+        b.textContent = 'FPS ' + st.cur + ' (' + st.ft + 'ms)';
+        b.style.color = st.cur >= 55 ? '#4ade80' : (st.cur >= 35 ? '#facc15' : '#f87171');
+      }, 500);
     }
   })();
   </script>
@@ -46148,9 +46364,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   <div class="ts-fs-party" id="ts-fs-party" style="display:none">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;font-weight:800;color:#94a3b8">
       <span>🛡️ الفريق الحالي</span>
-      <div style="display:flex;gap:4px">
+      <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
         <button class="ts-fs-btn" id="ts-fs-mic" type="button" style="padding:2px 6px;font-size:9px;border:1px solid rgba(148,163,184,0.45);background:rgba(30,41,59,0.9);color:#f8fafc">🎙️ المايك</button>
         <button class="ts-fs-btn ally" id="ts-fs-swap" type="button" style="padding:2px 6px;font-size:9px">تبديل الفريق</button>
+        <button class="ts-fs-btn ts-leader-btn" id="ts-fs-resign" type="button" style="display:none;padding:2px 6px;font-size:9px;border:1px solid rgba(250,204,21,0.55);background:rgba(120,53,15,0.65);color:#fde047">تنازل عن القيادة</button>
         <button class="ts-fs-btn enemy" id="ts-fs-leave" type="button" style="padding:2px 6px;font-size:9px">مغادرة</button>
       </div>
     </div>
@@ -46160,6 +46377,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
 <style id="ts-friend-banner-card-css">
   /* Prevent clipping of header/tabs on short mobile landscape screens */
+  /* Strictly hide all lobby party management controls outside the Lobby */
+  body:not(.lb) .ts-leader-btn,
+  body.in-match .ts-leader-btn,
+  body:not(.lb) .ts-fs-mgmt-row,
+  body.in-match .ts-fs-mgmt-row { display: none !important; }
+  .ts-fs-mgmt-row { display: flex; gap: 4px; margin-top: 3px; width: 100%; justify-content: flex-end; }
+  .ts-leader-btn { padding: 1px 6px; border-radius: 5px; font-size: 9px; font-weight: 800; cursor: pointer; border: 1px solid rgba(255,255,255,.22); background: rgba(15,23,42,.88); color: #fde047; }
+  .ts-leader-btn.ts-kick-btn { border-color: rgba(248,113,113,.55); background: rgba(127,29,29,.65); color: #fecaca; }
   #ts-friends-sidebar > .ts-fs-hdr,
   #ts-friends-sidebar > .ts-fs-myid,
   #ts-friends-sidebar > .ts-fs-status,
@@ -47331,6 +47556,19 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     wrap.style.display = 'flex';
     const me = partyPlayers.find(p => (p.playerId || p.id) === MY_ID);
     const myTeam = me ? me.team : 'b';
+    const _inLobbyOnly = document.body.classList.contains('lb') && !document.body.classList.contains('in-match');
+    const _iAmLeader = computeIsLeader();
+    const _resignBtn = $('ts-fs-resign');
+    if (_resignBtn) {
+      _resignBtn.style.display = (_inLobbyOnly && _iAmLeader && partyPlayers.length > 1) ? 'inline-flex' : 'none';
+      if (!_resignBtn.dataset.tsBound) {
+        _resignBtn.dataset.tsBound = '1';
+        _resignBtn.onclick = () => {
+          if (!document.body.classList.contains('lb')) return;
+          sendWS({ type: 'resign_leader' });
+        };
+      }
+    }
     plist.innerHTML = partyPlayers.map(p => {
       const pid = p.playerId || p.id;
       const isMe = pid === MY_ID;
@@ -47341,13 +47579,20 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         ? '<span class="ts-rdy-pill host">القائد</span>'
         : (isPReady ? '<span class="ts-rdy-pill ok">مستعد ✓</span>' : '<span class="ts-rdy-pill wait">انتظار</span>');
       const isRoom = window.__tsMode === 'room';
-      const canSwap = isRoom && (isMe || computeIsLeader());
+      const canSwap = isRoom;
       const swapBtn = canSwap
         ? '<button type="button" class="ts-sw-btn" data-swid="' + esc(pid) + '" style="margin-right:4px;padding:1px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(15,23,42,.8);color:#fde047;font-size:9.5px;font-weight:800;cursor:pointer">⇄ تبديل</button>'
         : '';
-      return '<div class="ts-fs-pmem ' + (p.team === 'r' ? 'r' : 'b') + '">' +
+      const leaderRow = (_inLobbyOnly && _iAmLeader && !isMe)
+        ? '<div class="ts-fs-mgmt-row">' +
+            '<button type="button" class="ts-leader-btn ts-xfer-btn" data-tid="' + esc(pid) + '">👑 نقل القيادة</button>' +
+            '<button type="button" class="ts-leader-btn ts-kick-btn" data-tid="' + esc(pid) + '">🚫 طرد</button>' +
+          '</div>'
+        : '';
+      return '<div class="ts-fs-pmem ' + (p.team === 'r' ? 'r' : 'b') + '" style="flex-wrap:wrap">' +
         '<span>' + (p.isHost ? '👑 ' : '') + esc(p.name || 'لاعب') + pill + '</span>' +
         '<span style="display:inline-flex;align-items:center;gap:4px;font-size:9px;color:' + (p.team === 'r' ? '#fca5a5' : '#7dd3fc') + '">' + (isRoom ? (p.team === 'r' ? '🔴 أحمر' : '🔵 أزرق') : tag) + swapBtn + '</span>' +
+        leaderRow +
       '</div>';
     }).join('');
     if (window.__tsMode === 'room' && partyPlayers.length >= 1) {
@@ -47359,6 +47604,20 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       btn.onclick = () => {
         const tid = btn.getAttribute('data-swid');
         sendWS({ type: 'switch_team', targetId: tid });
+      };
+    });
+    plist.querySelectorAll('.ts-xfer-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (!document.body.classList.contains('lb')) return;
+        const tid = btn.getAttribute('data-tid');
+        sendWS({ type: 'transfer_leader', targetId: tid });
+      };
+    });
+    plist.querySelectorAll('.ts-kick-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (!document.body.classList.contains('lb')) return;
+        const tid = btn.getAttribute('data-tid');
+        sendWS({ type: 'kick_player', targetId: tid });
       };
     });
     applyPartyRoleUI();
@@ -47629,7 +47888,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           handleVoiceSignal(data.fromId, data.signal);
           return;
         }
+        if (data.type === 'leader_changed') {
+          showToast('👑 تم نقل قيادة الفريق إلى ' + (data.hostName || 'لاعب'));
+          return;
+        }
         if (data.type === 'party_left') {
+          if (data.kicked) showToast(data.message || 'تم طردك من الفريق بواسطة القائد');
           partyPlayers = [];
           myPartyReady = false;
           partyReadyMap.clear();
@@ -53946,6 +54210,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     const c = core(); if (!c) return;
     const G = c.getGame(), P = c.getPlayer(), S = c.getMatchScene();
     const inMatch = !!(G && G.on && !G.lobby && G.phase === 'play');
+    if (!inMatch) {
+      if (grappleBtn && grappleBtn.style.display !== 'none') grappleBtn.style.display = 'none';
+      return;
+    }
     const lo = loadLO();
 
     const fragEl = document.getElementById('ts-frag-btn');
