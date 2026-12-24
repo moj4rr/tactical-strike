@@ -31,8 +31,11 @@ function loadStore() {
         store.requests = parsed.requests && typeof parsed.requests === 'object' ? parsed.requests : {};
         store.names = parsed.names && typeof parsed.names === 'object' ? parsed.names : {};
         store.outfits = parsed.outfits && typeof parsed.outfits === 'object' ? parsed.outfits : {};
+        store.presets = parsed.presets && typeof parsed.presets === 'object' ? parsed.presets : {};
+        store.loadouts = parsed.loadouts && typeof parsed.loadouts === 'object' ? parsed.loadouts : {};
         store.avatars = parsed.avatars && typeof parsed.avatars === 'object' ? parsed.avatars : {};
         store.banners = parsed.banners && typeof parsed.banners === 'object' ? parsed.banners : {};
+        store.profiles = parsed.profiles && typeof parsed.profiles === 'object' ? parsed.profiles : {};
       }
     }
   } catch (err) {
@@ -151,21 +154,24 @@ function getFriendsSnapshot(pid) {
     };
   });
 }
-function notifyFriendsPresence(pid) {
+function notifyFriendsPresence(pid, includeMedia = false) {
   const fmap = ensureFriendMap(pid);
   const online = isOnline(pid);
   const status = getPlayerStatus(pid);
   const name = store.names[pid] || ('لاعب #' + pid.slice(-4));
+  const payload = {
+    type: 'friend_presence',
+    playerId: pid,
+    name,
+    online,
+    status
+  };
+  if (includeMedia) {
+    payload.avatar = store.avatars[pid] || '';
+    payload.banner = store.banners[pid] || '';
+  }
   for (const fid of Object.keys(fmap)) {
-    sendToPlayer(fid, {
-      type: 'friend_presence',
-      avatar: store.avatars[pid] || '',
-      banner: store.banners[pid] || '',
-      playerId: pid,
-      name,
-      online,
-      status
-    });
+    sendToPlayer(fid, payload);
   }
 }
 
@@ -281,6 +287,8 @@ function leaveCurrentRoom(pid) {
   } else {
     if (room.hostId === pid) {
       room.hostId = room.players.keys().next().value;
+      const newHost = room.players.get(room.hostId);
+      if (newHost) newHost.ready = true;
     }
     broadcastToRoom(room, {
       type: 'party_member_left',
@@ -327,7 +335,7 @@ const server = http.createServer((req, res) => {
 });
 
 // ===== WebSocket Server =====
-const wss = new WebSocketServer({ server, perMessageDeflate: false });
+const wss = new WebSocketServer({ server, perMessageDeflate: false, maxPayload: 1024 * 1024 });
 
 wss.on('connection', (ws, req) => {
   try {
@@ -339,6 +347,7 @@ wss.on('connection', (ws, req) => {
   ws.playerName = '';
 
   ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('error', () => {});
 
   ws.on('message', (raw) => {
     let msg;
@@ -372,6 +381,12 @@ wss.on('connection', (ws, req) => {
           }
         }
       }
+      cancelDisconnectTimer(pid);
+      store.presets = store.presets || {};
+      store.loadouts = store.loadouts || {};
+      if (msg.preset) store.presets[pid] = cleanPreset(msg.preset);
+      const _regLo = cleanLoadout(msg.loadout);
+      if (_regLo) store.loadouts[pid] = _regLo;
       saveStore();
 
       sendJSON(ws, {
@@ -380,12 +395,6 @@ wss.on('connection', (ws, req) => {
         playerId: pid,
         name: ws.playerName
       });
-      cancelDisconnectTimer(pid);
-      store.presets = store.presets || {};
-      store.loadouts = store.loadouts || {};
-      if (msg.preset) store.presets[pid] = cleanPreset(msg.preset);
-      const _regLo = cleanLoadout(msg.loadout);
-      if (_regLo) store.loadouts[pid] = _regLo;
       sendJSON(ws, {
         type: 'friends_snapshot',
         friends: getFriendsSnapshot(pid)
@@ -473,7 +482,9 @@ wss.on('connection', (ws, req) => {
             name: store.names[fromId] || ('لاعب #' + fromId.slice(-4)),
             online: isOnline(fromId),
             status: getPlayerStatus(fromId),
-            outfit: store.outfits[fromId] || null
+            outfit: store.outfits[fromId] || null,
+            avatar: store.avatars[fromId] || '',
+            banner: store.banners[fromId] || ''
           }
         });
         sendToPlayer(fromId, {
@@ -483,7 +494,9 @@ wss.on('connection', (ws, req) => {
             name: store.names[pid] || ws.playerName || ('لاعب #' + pid.slice(-4)),
             online: isOnline(pid),
             status: getPlayerStatus(pid),
-            outfit: store.outfits[pid] || null
+            outfit: store.outfits[pid] || null,
+            avatar: store.avatars[pid] || '',
+            banner: store.banners[pid] || ''
           }
         });
       } else {
@@ -511,8 +524,8 @@ wss.on('connection', (ws, req) => {
     // 5. Invite Friend to Party (always same team: ally)
     if (msg.type === 'invite_friend') {
       const targetId = cleanId(msg.targetId);
-      if (!targetId || !isOnline(targetId)) {
-        sendJSON(ws, { type: 'error', message: 'صاحبك غير متصل بالسيرفر حالياً' });
+      if (!targetId || targetId === pid || !isOnline(targetId)) {
+        sendJSON(ws, { type: 'error', message: targetId === pid ? 'لا يمكنك دعوة نفسك' : 'صاحبك غير متصل بالسيرفر حالياً' });
         return;
       }
       let room = findRoomOfPlayer(pid);
@@ -690,6 +703,7 @@ wss.on('connection', (ws, req) => {
       const _pr = msg.preset ? cleanPreset(msg.preset) : null;
       if (_lo) store.loadouts[pid] = _lo;
       if (_pr) store.presets[pid] = _pr;
+      if (_lo || _pr) saveStore();
       const room = findRoomOfPlayer(pid);
       if (room) {
         const p = room.players.get(pid);
@@ -716,7 +730,7 @@ wss.on('connection', (ws, req) => {
       if (_bn && store.banners[pid] !== _bn) { store.banners[pid] = _bn; changed = true; }
       if (changed) {
         saveStore();
-        notifyFriendsPresence(pid);
+        notifyFriendsPresence(pid, true);
       }
       return;
     }
@@ -734,7 +748,7 @@ wss.on('connection', (ws, req) => {
         rate: String(p.rate || '0%').trim().slice(0, 12),
         title: String(p.title || 'مقاتل الساحة التكتيكي').trim().slice(0, 60)
       };
-      if (msg.name) store.names[pid] = String(msg.name).trim().slice(0, 24);
+      if (msg.name) store.names[pid] = cleanName(msg.name, pid);
       saveStore();
       return;
     }
@@ -744,12 +758,12 @@ wss.on('connection', (ws, req) => {
       if (!targetId) return;
       store.profiles = store.profiles || {};
       const prof = store.profiles[targetId] || {};
-      const isOnline = isOnline(targetId);
+      const targetOnline = isOnline(targetId);
       sendToPlayer(pid, {
         type: 'profile_data',
         playerId: targetId,
         name: store.names[targetId] || ('لاعب #' + targetId.slice(-4)),
-        online: isOnline,
+        online: targetOnline,
         avatar: store.avatars[targetId] || '',
         banner: store.banners[targetId] || '',
         bio: prof.bio || 'جاهز للمعركة',
@@ -994,7 +1008,7 @@ wss.on('connection', (ws, req) => {
     }
 
     // Relay match packets to everyone else in the same room (tagged with active matchId)
-    if (['state', 'hit', 'kill', 'shoot', 'chat', 'bots_state', 'match_sync', 'reload', 'grenade', 'ability', 'bot_shot'].includes(msg.type)) {
+    if (['state', 'hit', 'kill', 'shoot', 'chat', 'bots_state', 'match_sync', 'match_over', 'zombie_hit', 'zombie_kill', 'zombie_wave', 'reload', 'grenade', 'ability', 'bot_shot'].includes(msg.type)) {
       const room = findRoomOfPlayer(pid);
       if (!room) return;
       const activeMid = room.activeMatch ? room.activeMatch.matchId : null;
@@ -1041,6 +1055,16 @@ const heartbeat = setInterval(() => {
 }, 30000);
 
 wss.on('close', () => clearInterval(heartbeat));
+
+function flushStoreSync() {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(DATA_FILE, JSON.stringify(store), 'utf8');
+  } catch (_) {}
+}
+process.on('SIGINT', () => { flushStoreSync(); process.exit(0); });
+process.on('SIGTERM', () => { flushStoreSync(); process.exit(0); });
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`[TS Server v4.0.0] Listening on port ${PORT} (friends + party ready + voice + outfits + emotes)`);
