@@ -786,7 +786,7 @@ wss.on('connection', (ws, req) => {
     }
 
     // Relay match packets to everyone else in the same room
-    if (['state', 'hit', 'kill', 'shoot', 'chat'].includes(msg.type)) {
+    if (['state', 'hit', 'kill', 'shoot', 'chat', 'bots_state', 'match_sync', 'reload', 'grenade', 'ability', 'bot_shot'].includes(msg.type)) {
       const room = findRoomOfPlayer(pid);
       if (!room) return;
       const out = Object.assign({}, msg, { id: pid, fromId: pid });

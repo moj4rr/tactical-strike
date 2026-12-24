@@ -5957,6 +5957,7 @@
     body:not(.lb) #ts-ff-emote-overlay,
     body:not(.lb) #ts-friends-modal,
     body:not(.lb) #ts-mm-pill,
+    body.ts-match-focus #ts-mm-pill,
     body:not(.lb) #ts-lobby-tour,
     #srch,
     #ts-mm-pill {
@@ -32934,6 +32935,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           P.relDur = Math.max(0.25, P.rel);
           setScope(false);
           const _rwb = (typeof wpBase === 'function') ? wpBase(P.wp) : P.wp; snd(_rwb === 'pistol' ? 'reload_pistol' : _rwb === 'shotgun' ? 'reload_shotgun' : _rwb === 'sniper' ? 'reload_sniper' : 'reload');
+          if (typeof window.__TS_ONLINE_NOTIFY_RELOAD === 'function') {
+            window.__TS_ONLINE_NOTIFY_RELOAD(_rwb, P.x, P.z);
+          }
         }
       }
 
@@ -34594,6 +34598,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           camRollKick += (recoilShotIndex % 2 ? 1 : -1) * (wb === 'sniper' ? 0.014 : wb === 'shotgun' ? 0.011 : 0.005);
           fovKick = Math.min(2.8, fovKick + (wb === 'sniper' ? 1.8 : wb === 'shotgun' ? 1.5 : 0.65));
           snd(wb === 'pistol' ? 'shot_pistol' : wb === 'shotgun' ? 'shot_shotgun' : wb === 'sniper' ? 'shot_sniper' : 'shot', .9 * _modS.volMul);
+          if (typeof window.__TS_ONLINE_NOTIFY_SHOOT === 'function') {
+            window.__TS_ONLINE_NOTIFY_SHOOT(P.wp, P.x, 1.45 + (P.y || 0) + (P.cy || 0), P.z, P.yaw || 0, P.pit || 0);
+          }
         }
 
         if (RC && cam && S) {
@@ -35239,6 +35246,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               else {
                 const sk = bk === 'pistol' ? 'shot_pistol' : bk === 'shotgun' ? 'shot_shotgun' : bk === 'sniper' ? 'shot_sniper' : 'shot';
                 snd(sk, vol, sndPan(b));
+                if (typeof window.__TS_ONLINE_NOTIFY_BOT_SHOT === 'function' && window.__TS_ONLINE && window.__TS_ONLINE.isHost && window.__TS_ONLINE.active && window.__TS_ONLINE.inMatch) {
+                  window.__TS_ONLINE_NOTIFY_BOT_SHOT(bk, b.x, 1.35, b.z, b.yaw || 0);
+                }
               }
             }
             const _snAccMul = G.sniper ? 0.42 : 1.0;
@@ -35798,6 +35808,244 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       }
       window.__TS_PLAY_SQUAD_EMOTE = _playSquadMemberEmote;
 
+      // ─── Remote Gunfire Visual Tracer + Muzzle Flash + Distance Audio ───
+      window.__TS_RENDER_REMOTE_SHOT = function(msg) {
+        try {
+          if (!msg || !hasThree || !THREE || !S) return;
+          const ox = Number(msg.x) || 0, oy = Number(msg.y) || 1.45, oz = Number(msg.z) || 0;
+          const yaw = Number(msg.yaw) || 0, pit = Number(msg.pit) || 0;
+          const cp = Math.cos(pit);
+          const dx = -Math.sin(yaw) * cp, dy = Math.sin(pit), dz = -Math.cos(yaw) * cp;
+          const dist = 28;
+          const start = new THREE.Vector3(ox + dx * 0.65, oy + dy * 0.65, oz + dz * 0.65);
+          const end = new THREE.Vector3(ox + dx * dist, oy + dy * dist, oz + dz * dist);
+          const geo = new THREE.BufferGeometry().setFromPoints([start, end]);
+          const mat = new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.92 });
+          const line = new THREE.Line(geo, mat);
+          line.userData.noHit = true;
+          S.add(line);
+          const flash = new THREE.Mesh(
+            new THREE.SphereGeometry(0.16, 6, 6),
+            new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95 })
+          );
+          flash.position.copy(start);
+          flash.userData.noHit = true;
+          S.add(flash);
+          setTimeout(() => {
+            try {
+              S.remove(line); geo.dispose(); mat.dispose();
+              S.remove(flash); flash.geometry.dispose(); flash.material.dispose();
+            } catch (_) {}
+          }, 85);
+          if (typeof snd === 'function' && typeof P !== 'undefined' && P) {
+            const d = Math.hypot(ox - P.x, oz - P.z);
+            const vol = Math.max(0.08, Math.min(0.65, 1 - d / 48)) * 0.65;
+            const wb = (typeof wpBase === 'function' && msg.wp) ? wpBase(msg.wp) : String(msg.wp || 'smg');
+            snd(wb === 'pistol' ? 'shot_pistol' : wb === 'shotgun' ? 'shot_shotgun' : wb === 'sniper' ? 'shot_sniper' : 'shot', vol);
+          }
+        } catch (_) {}
+      };
+
+      window.__TS_RENDER_REMOTE_RELOAD = function(msg) {
+        try {
+          if (!msg || typeof snd !== 'function' || typeof P === 'undefined' || !P) return;
+          const d = Math.hypot((Number(msg.x) || 0) - P.x, (Number(msg.z) || 0) - P.z);
+          if (d > 40) return;
+          const vol = Math.max(0.06, Math.min(0.45, 1 - d / 40)) * 0.45;
+          const wb = String(msg.wp || 'smg');
+          snd(wb === 'pistol' ? 'reload_pistol' : wb === 'shotgun' ? 'reload_shotgun' : wb === 'sniper' ? 'reload_sniper' : 'reload', vol);
+        } catch (_) {}
+      };
+
+      window.__TS_RENDER_REMOTE_GRENADE = function(msg) {
+        try {
+          if (!msg || !hasThree || !THREE || !S) return;
+          const ox = Number(msg.x) || 0, oy = Number(msg.y) || 1.45, oz = Number(msg.z) || 0;
+          const yaw = Number(msg.yaw) || 0, pit = Number(msg.pit) || 0;
+          const cp = Math.cos(pit);
+          const vx = -Math.sin(yaw) * cp * 15, vy = Math.max(3.5, Math.sin(pit) * 14 + 4.5), vz = -Math.cos(yaw) * cp * 15;
+          const orb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.14, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xf97316 })
+          );
+          orb.position.set(ox, oy, oz);
+          orb.userData.noHit = true;
+          S.add(orb);
+          let t0 = performance.now();
+          const step = () => {
+            const dt = (performance.now() - t0) / 1000;
+            if (dt > 1.35) {
+              try {
+                // Quick visual burst ring at landing spot
+                const ring = new THREE.Mesh(
+                  new THREE.SphereGeometry(1.1, 10, 8),
+                  new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.65 })
+                );
+                ring.position.copy(orb.position);
+                ring.userData.noHit = true;
+                S.add(ring);
+                setTimeout(() => { try { S.remove(ring); ring.geometry.dispose(); ring.material.dispose(); } catch (_) {} }, 180);
+                S.remove(orb); orb.geometry.dispose(); orb.material.dispose();
+              } catch (_) {}
+              return;
+            }
+            orb.position.set(ox + vx * dt, Math.max(0.15, oy + vy * dt - 4.9 * dt * dt), oz + vz * dt);
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        } catch (_) {}
+      };
+
+      // ─── Full In-Match Remote Sync: Outfit, Crouch/Prone/Slide & Emotes ───
+      window.__TS_GET_LOCAL_POSE = function() {
+        try {
+          return {
+            st: (typeof P !== 'undefined' && P && P.stance) ? String(P.stance) : 'stand',
+            sl: (typeof P !== 'undefined' && P && P.sl > 0) ? 1 : 0,
+            em: (typeof matchEmoteType !== 'undefined' && matchEmoteType) ? String(matchEmoteType) : ''
+          };
+        } catch (_) {
+          return { st: 'stand', sl: 0, em: '' };
+        }
+      };
+
+      window.__TS_REBUILD_REMOTE_CHAR = function(slotObj, outfit) {
+        try {
+          if (!slotObj || !outfit || typeof outfit !== 'object' || !hasThree || !S || typeof buildChar !== 'function') return;
+          const ok = JSON.stringify(outfit);
+          if (slotObj._remoteOutfitKey === ok) return;
+          const cs = (outfit.charSpec && typeof outfit.charSpec === 'object') ? outfit.charSpec : {};
+          const tcHex = (typeof TC === 'object' && TC[slotObj.team]) ? TC[slotObj.team] : 0x3b82f6;
+          let skinHex = 0xe8be9e;
+          if (cs.skin && /^#[0-9a-f]{6}$/i.test(cs.skin)) skinHex = parseInt(cs.skin.slice(1), 16);
+          else if (typeof cs.skin === 'number' && isFinite(cs.skin)) skinHex = cs.skin;
+          const spec = {
+            gender: cs.gender === 'female' ? 'female' : 'male',
+            legoHair: cs.legoHair || 'none',
+            legoFace: cs.legoFace || '',
+            hairCol: cs.hairCol || '',
+            propScale: Number.isFinite(Number(cs.propScale)) ? Number(cs.propScale) : 1.04
+          };
+          let newG = null;
+          try { newG = buildChar(cs.preset || 'custom_62868', tcHex, skinHex, { bot: true, charSpec: spec }); }
+          catch (_) { newG = null; }
+          if (!newG) return;
+          if (typeof addVaultWearables === 'function' && typeof vaultState === 'object' && vaultState) {
+            const savedVS = Object.assign({}, vaultState);
+            try {
+              vaultState.top = outfit.top || 'none';
+              vaultState.bottom = outfit.bottom || 'none';
+              vaultState.shoes = outfit.shoes || 'none';
+              vaultState.back = outfit.back || 'none';
+              if (outfit.head) vaultState.head = outfit.head;
+              if (outfit.mask) vaultState.mask = outfit.mask;
+              addVaultWearables(newG, { inMatch: true });
+            } catch (_) {}
+            finally { Object.assign(vaultState, savedVS); }
+          }
+          try { if (typeof addBotEnergyRifle === 'function') addBotEnergyRifle(newG); } catch (_) {}
+          if (window.__tsContactShadowGeo && window.__tsContactShadowMat) {
+            const _cSh = new THREE.Mesh(window.__tsContactShadowGeo, window.__tsContactShadowMat);
+            _cSh.rotation.x = -Math.PI / 2; _cSh.position.y = 0.02; _cSh.userData.noHit = true;
+            newG.add(_cSh);
+          }
+          if (slotObj.g && S) {
+            newG.position.copy(slotObj.g.position);
+            newG.rotation.copy(slotObj.g.rotation);
+            newG.visible = slotObj.g.visible;
+            try { S.remove(slotObj.g); if (typeof disposeTree === 'function') disposeTree(slotObj.g); } catch (_) {}
+          }
+          slotObj.g = newG;
+          slotObj.parts = [];
+          newG.traverse(o => {
+            if (o.isMesh && o.visible && !o.userData.noHit) {
+              o.userData.p = slotObj;
+              slotObj.parts.push(o);
+            }
+          });
+          S.add(newG);
+          try { if (typeof botApplyWeapon === 'function') botApplyWeapon(slotObj); } catch (_) {}
+          slotObj._remoteOutfitKey = ok;
+        } catch (e) { console.warn('[TS] rebuildRemoteChar skipped:', e); }
+      };
+
+      window.__TS_APPLY_REMOTE_POSE = function(p, st) {
+        try {
+          if (!p || !p.g || !st) return;
+          const ch = p.g;
+          const em = st.em ? String(st.em) : '';
+          const stance = st.st ? String(st.st) : 'stand';
+          const sliding = !!st.sl;
+          if (em) {
+            if (p._netEmote !== em) {
+              p._netEmote = em;
+              p._netEmoteStart = performance.now();
+              try { if (typeof _applyLobbyEmoteFace === 'function') _applyLobbyEmoteFace(ch, em); } catch (_) {}
+            }
+            const elapsed = performance.now() - (p._netEmoteStart || performance.now());
+            const dur = em === 'coffee' ? (typeof _getCoffeeTotalDuration === 'function' ? _getCoffeeTotalDuration() : 9500)
+              : em === 'flex' ? 9600
+              : em === 'warflag' ? (typeof _getWarFlagTotalDuration === 'function' ? _getWarFlagTotalDuration() : 7200)
+              : (em === 'love' || em === 'sleep') ? 13500
+              : em === 'diedarms' ? 12430
+              : em === 'ferrari' ? 11200
+              : em === 'throne' ? 11000
+              : em === 'swing' ? 9500
+              : (em === 'slide' || em === 'mocklaugh') ? 7800
+              : em === 'deadlift' ? 10200
+              : em === 'floor' ? 9200
+              : 6500;
+            const fadeIn = Math.min(1, elapsed / 850);
+            const fadeOut = (em === 'seated' || em === 'throne' || em === 'swing') ? 1 : Math.max(0, Math.min(1, (dur - elapsed) / 1200));
+            const pose = Math.min(fadeIn, fadeOut);
+            ch.rotation.x = 0;
+            ch.position.y = p._netY || 0;
+            if (typeof _resetAllLobbyEmotePoses === 'function') _resetAllLobbyEmotePoses(ch, em);
+            if (em === 'floor' && typeof setLobbyFloorFlowPose === 'function') setLobbyFloorFlowPose(ch, pose, 0.5 + 0.5 * Math.sin(elapsed * 0.00105));
+            else if (em === 'slide' && typeof setLobbySlidePose === 'function') setLobbySlidePose(ch, true, elapsed, dur);
+            else if (em === 'coffee' && typeof setLobbyCoffeePose === 'function') setLobbyCoffeePose(ch, true, elapsed, dur);
+            else if (em === 'swing' && typeof setLobbySwingPose === 'function') setLobbySwingPose(ch, true, elapsed, dur);
+            else if (em === 'throne' && typeof setLobbyThronePose === 'function') setLobbyThronePose(ch, true, elapsed, dur);
+            else if (em === 'deadlift' && typeof setLobbyDeadliftPose === 'function') setLobbyDeadliftPose(ch, true, elapsed, dur);
+            else if (em === 'mocklaugh' && typeof setLobbyMockLaughPose === 'function') setLobbyMockLaughPose(ch, true, elapsed, dur);
+            else if (em === 'flex' && typeof setLobbyFlexPose === 'function') setLobbyFlexPose(ch, true, elapsed, dur);
+            else if (em === 'warflag' && typeof setLobbyWarFlagPose === 'function') setLobbyWarFlagPose(ch, true, elapsed, dur);
+            else if (em === 'ferrari' && typeof setLobbyFerrariPose === 'function') setLobbyFerrariPose(ch, true, elapsed, dur);
+            else if (em === 'love' && typeof setLobbyLovePose === 'function') setLobbyLovePose(ch, true, elapsed, dur);
+            else if (em === 'sleep' && typeof setLobbySleepPose === 'function') setLobbySleepPose(ch, true, elapsed, dur);
+            else if (em === 'diedarms' && typeof setLobbyDiedArmsPose === 'function') setLobbyDiedArmsPose(ch, true, elapsed, dur);
+            return;
+          }
+          if (p._netEmote) {
+            p._netEmote = '';
+            p._netEmoteStart = 0;
+            try {
+              if (typeof _resetAllLobbyEmotePoses === 'function') _resetAllLobbyEmotePoses(ch, '');
+              if (typeof _applyLobbyEmoteFace === 'function') _applyLobbyEmoteFace(ch, 'default');
+            } catch (_) {}
+          }
+          // Apply real-time stance (crouch / prone) & slide
+          const targetRx = sliding ? -0.58 : (stance === 'prone' ? -1.42 : (stance === 'crouch' ? 0.14 : 0));
+          const targetYOff = sliding ? -0.42 : (stance === 'prone' ? -0.32 : (stance === 'crouch' ? -0.34 : 0));
+          p._netRx = (typeof p._netRx === 'number' ? p._netRx : 0) + (targetRx - (typeof p._netRx === 'number' ? p._netRx : 0)) * 0.35;
+          p._netYOff = (typeof p._netYOff === 'number' ? p._netYOff : 0) + (targetYOff - (typeof p._netYOff === 'number' ? p._netYOff : 0)) * 0.35;
+          ch.rotation.x = p._netRx;
+          ch.position.y = (p._netY || 0) + p._netYOff;
+          if (ch.userData && ch.userData.lg && ch.userData.lg.length >= 2) {
+            if (sliding) {
+              ch.userData.lg[0].rotation.x = 0.85;
+              ch.userData.lg[1].rotation.x = 0.35;
+            } else if (stance === 'crouch') {
+              ch.userData.lg[0].rotation.x = -0.52;
+              ch.userData.lg[1].rotation.x = -0.52;
+            } else if (stance === 'prone') {
+              ch.userData.lg[0].rotation.x = 0;
+              ch.userData.lg[1].rotation.x = 0;
+            }
+          }
+        } catch (_) {}
+      };
+
       function _tickSquadEmotes() {
         if (!_lobbySquadGroupMap || !_lobbySquadGroupMap.size) return;
         const now = performance.now();
@@ -36292,7 +36540,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               if (window.__TS_WS) _onlNow.ws = window.__TS_WS;
               if (_myNowId) _onlNow.myId = _myNowId;
               _onlNow.fillBots = !_isRoomMode;
-              _onlNow.players = _psNow.map(p => ({ id: p.playerId || p.id, name: p.name || 'لاعب', team: p.team || 'b', isHost: !!p.isHost }));
+              _onlNow.players = _psNow.map(p => ({ id: p.playerId || p.id, name: p.name || 'لاعب', team: p.team || 'b', isHost: !!p.isHost, outfit: p.outfit || null }));
               _onlNow.active = _onlNow.players.length > 1;
               _onlNow.isHost = true;
             }
@@ -37752,7 +38000,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         getThree: () => (typeof THREE !== 'undefined' ? THREE : null),
         getMapName: () => (typeof selectedMap !== 'undefined' ? selectedMap : 'port'),
         toast: (msg) => { try { if (typeof toast === 'function') toast(msg); } catch (_) {} },
-        startMatch: () => { try { if (typeof startMatch === 'function') startMatch(); } catch (_) {} },
+        startMatch: () => { if (typeof startMatch === 'function') startMatch(); },
         botApplyWeapon: (p) => { try { if (typeof botApplyWeapon === 'function') botApplyWeapon(p); } catch (_) {} },
         updateGunHud: () => { try { if (typeof gunHud === 'function') gunHud(); } catch (_) {} },
         isBlocked: (x, z, r, y) => { try { return typeof blocked === 'function' ? blocked(x, z, r || 0.25, y || 0) : false; } catch (_) { return false; } },
@@ -38723,7 +38971,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const MATCH_N = G.zombies ? 7 : (G.training ? 5 : (G.mode === 'ffa' ? FFA_PLAYERS : 8));
         G.ffaOrder = Array.from({ length: MATCH_N }, (_, k) => k);
         for (let n = MATCH_N - 1; n > 0; n--) { const j = Math.floor(Math.random() * (n + 1)); [G.ffaOrder[n], G.ffaOrder[j]] = [G.ffaOrder[j], G.ffaOrder[n]]; }
-        { const scEl = $('sc'), sm = scEl.querySelector('small'), sp = scEl.querySelector('span');
+        { const scEl = $('sc'), sm = scEl ? scEl.querySelector('small') : null, sp = scEl ? scEl.querySelector('span') : null;
           if (sm) sm.textContent = G.zombies ? 'موجات الزومبي • اصمد!' : G.gun ? 'السلاح المتدرج • مستواك — الأعلى' : G.sniper ? 'قنص فقط • الأزرق — الأحمر' : G.koth ? 'السيطرة على النقطة • الأزرق — الأحمر' : G.mode === 'ffa' ? 'كل لاعب لنفسه • أنت — الأفضل' : '4 ضد 4 • الأزرق — الأحمر';
           if (sp) sp.textContent = G.zombies ? '/ ∞ /' : G.gun ? '/ ' + GUN_LADDER.length + ' /' : G.sniper ? '/ 25 /' : G.koth ? '/ 100 /' : G.mode === 'ffa' ? '/ ' + G.ffaTarget + ' /' : '/ 40 /'; }
         const nm = (cfg.name || 'POT_WARRIOR').trim().slice(0, 14) || 'POT_WARRIOR';
@@ -40841,7 +41089,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             if (window.__TS_TUT_ARROWS && window.__TS_TUT_ARROWS.grp) {
               window.__TS_TUT_ARROWS.grp.visible = false;
             }
-            pl.forEach(p => { if (!p.human && !p.isRemote && !p.brAirborne && (!p._brLootingUntil || t > p._brLootingUntil)) ai(p, dt, t); });
+            const _skipLocalBotAi = !!(window.__TS_ONLINE && window.__TS_ONLINE.active && window.__TS_ONLINE.inMatch && !window.__TS_ONLINE.isHost);
+          if (!_skipLocalBotAi) pl.forEach(p => { if (!p.human && !p.isRemote && !p.brAirborne && (!p._brLootingUntil || t > p._brLootingUntil)) ai(p, dt, t); });
           }
           kcRecord(dt);
           applyKillcam(dt);
@@ -41764,6 +42013,52 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
           return;
         }
+        if (msg.type === 'shoot') {
+          if (ONL.isHost && ONL.mode === 'p2p' && senderId) p2pBroadcast(msg, senderId);
+          if ((msg.fromId || msg.id) !== ONL.myId && typeof window.__TS_RENDER_REMOTE_SHOT === 'function') {
+            window.__TS_RENDER_REMOTE_SHOT(msg);
+          }
+          return;
+        }
+        if (msg.type === 'match_sync') {
+          if (!ONL.isHost) {
+            const _c = window.__TS_CORE;
+            const _G = (_c && typeof _c.getGame === 'function') ? _c.getGame() : null;
+            if (_G && _G.sc) {
+              if (typeof msg.scB === 'number') _G.sc.b = msg.scB;
+              if (typeof msg.scR === 'number') _G.sc.r = msg.scR;
+              if (typeof msg.t === 'number' && Math.abs((_G.t || 0) - msg.t) > 1.5) _G.t = msg.t;
+              if (msg.phase === 'play' && _G.phase === 'cd') _G.phase = 'play';
+              if (_c && typeof _c.callScore === 'function') _c.callScore();
+            }
+          }
+          return;
+        }
+        if (msg.type === 'reload') {
+          if ((msg.fromId || msg.id) !== ONL.myId && typeof window.__TS_RENDER_REMOTE_RELOAD === 'function') {
+            window.__TS_RENDER_REMOTE_RELOAD(msg);
+          }
+          return;
+        }
+        if (msg.type === 'grenade') {
+          if ((msg.fromId || msg.id) !== ONL.myId && typeof window.__TS_RENDER_REMOTE_GRENADE === 'function') {
+            window.__TS_RENDER_REMOTE_GRENADE(msg);
+          }
+          return;
+        }
+        if (msg.type === 'bot_shot') {
+          if (!ONL.isHost && typeof window.__TS_RENDER_REMOTE_SHOT === 'function') {
+            window.__TS_RENDER_REMOTE_SHOT(msg);
+          }
+          return;
+        }
+        if (msg.type === 'bots_state') {
+          if (!ONL.isHost && Array.isArray(msg.bots)) {
+            if (!ONL.remoteBots) ONL.remoteBots = new Map();
+            msg.bots.forEach(b => { if (b && typeof b.i === 'number') ONL.remoteBots.set(b.i, b); });
+          }
+          return;
+        }
         if (msg.type === 'kill') {
           if (ONL.isHost && ONL.mode === 'p2p' && senderId) {
             p2pBroadcast(msg, senderId);
@@ -41781,6 +42076,47 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         }
       }
 
+      window.__TS_ONLINE_NOTIFY_RELOAD = function(wp, x, z) {
+        if (!ONL.active || !ONL.inMatch) return;
+        sendNet({ type: 'reload', id: ONL.myId, fromId: ONL.myId, wp: wp || 'smg', x: Math.round((Number(x) || 0) * 10) / 10, z: Math.round((Number(z) || 0) * 10) / 10 });
+      };
+      window.__TS_ONLINE_NOTIFY_GRENADE = function(x, y, z, yaw, pit) {
+        if (!ONL.active || !ONL.inMatch) return;
+        sendNet({
+          type: 'grenade', id: ONL.myId, fromId: ONL.myId,
+          x: Math.round((Number(x) || 0) * 100) / 100,
+          y: Math.round((Number(y) || 1.45) * 100) / 100,
+          z: Math.round((Number(z) || 0) * 100) / 100,
+          yaw: Math.round((Number(yaw) || 0) * 1000) / 1000,
+          pit: Math.round((Number(pit) || 0) * 1000) / 1000
+        });
+      };
+      window.__TS_ONLINE_NOTIFY_BOT_SHOT = function(wp, x, y, z, yaw) {
+        if (!ONL.active || !ONL.inMatch || !ONL.isHost) return;
+        sendNet({
+          type: 'bot_shot',
+          wp: wp || 'smg',
+          x: Math.round((Number(x) || 0) * 100) / 100,
+          y: Math.round((Number(y) || 1.35) * 100) / 100,
+          z: Math.round((Number(z) || 0) * 100) / 100,
+          yaw: Math.round((Number(yaw) || 0) * 100) / 100,
+          pit: 0
+        });
+      };
+      window.__TS_ONLINE_NOTIFY_SHOOT = function(wp, x, y, z, yaw, pit) {
+        if (!ONL.active || !ONL.inMatch) return;
+        sendNet({
+          type: 'shoot',
+          id: ONL.myId,
+          fromId: ONL.myId,
+          wp: wp || 'smg',
+          x: Math.round((Number(x) || 0) * 100) / 100,
+          y: Math.round((Number(y) || 1.45) * 100) / 100,
+          z: Math.round((Number(z) || 0) * 100) / 100,
+          yaw: Math.round((Number(yaw) || 0) * 1000) / 1000,
+          pit: Math.round((Number(pit) || 0) * 1000) / 1000
+        });
+      };
       window.__TS_ONLINE_NOTIFY_HIT = function(victim, amount, by, hd) {
         if (!ONL.active || !ONL.inMatch || !victim || !victim.isRemote || !victim.remoteId) return;
         sendNet({
@@ -41836,6 +42172,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             slotObj.isDisabledSlot = false;
             slotObj.alive = true;
             if (slotObj.g) slotObj.g.visible = true;
+            if (rp.outfit && typeof window.__TS_REBUILD_REMOTE_CHAR === 'function') {
+              window.__TS_REBUILD_REMOTE_CHAR(slotObj, rp.outfit);
+            }
           }
           const noBots = (ONL.fillBots === false || window.__tsMode === 'room');
           // In Custom Room ('room'): ZERO bots on both teams (real players only: 1v1, 1v2, 1v3, 2v2, 4v4)
@@ -41876,7 +42215,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
       function startLoops() {
         stopLoops();
-        let _lastStSig = '', _lastStAt = 0;
+        let _lastStSig = '', _lastStAt = 0, _botTickCnt = 0;
         ONL.syncTimer = setInterval(() => {
           const P = _getP();
           if (!ONL.active || !ONL.inMatch || !P) return;
@@ -41890,12 +42229,46 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const _hp = Math.round(P.hp || 0);
           const _alive = !!P.alive;
           const _wp = P.wp || 'smg';
-          const _sig = _x + '|' + _y + '|' + _z + '|' + _yaw + '|' + _pit + '|' + _hp + '|' + _alive + '|' + _wp;
+          const _pose = (typeof window.__TS_GET_LOCAL_POSE === 'function') ? window.__TS_GET_LOCAL_POSE() : { st: 'stand', sl: 0, em: '' };
+          const _sig = _x + '|' + _y + '|' + _z + '|' + _yaw + '|' + _pit + '|' + _hp + '|' + _alive + '|' + _wp + '|' + _pose.st + '|' + _pose.sl + '|' + _pose.em;
           const _now = performance.now();
           if (_sig === _lastStSig && (_now - _lastStAt) < 450) return;
           _lastStSig = _sig;
           _lastStAt = _now;
-          sendNet({ type: 'state', id: ONL.myId, x: _x, y: _y, z: _z, yaw: _yaw, pit: _pit, hp: _hp, alive: _alive, wp: _wp });
+          sendNet({ type: 'state', id: ONL.myId, x: _x, y: _y, z: _z, yaw: _yaw, pit: _pit, hp: _hp, alive: _alive, wp: _wp, st: _pose.st, sl: _pose.sl, em: _pose.em });
+          if (ONL.isHost && (++_botTickCnt % 2 === 0)) {
+            const _plNow = _getPl();
+            if (Array.isArray(_plNow) && _plNow.length > 1) {
+              const _bots = [];
+              for (let _bi = 1; _bi < _plNow.length; _bi++) {
+                const _b = _plNow[_bi];
+                if (!_b || _b.human || _b.isRemote || _b.isDisabledSlot) continue;
+                _bots.push({
+                  i: _bi,
+                  x: Math.round((_b.x || 0) * 100) / 100,
+                  z: Math.round((_b.z || 0) * 100) / 100,
+                  yaw: Math.round((_b.yaw || 0) * 100) / 100,
+                  hp: Math.round(_b.hp || 0),
+                  alive: !!_b.alive,
+                  wp: _b.botWp || 'smg'
+                });
+              }
+              if (_bots.length) sendNet({ type: 'bots_state', bots: _bots });
+            }
+          }
+          if (ONL.isHost && (_botTickCnt % 20 === 0)) {
+            const _c = window.__TS_CORE;
+            const _G = (_c && typeof _c.getGame === 'function') ? _c.getGame() : null;
+            if (_G && _G.sc) {
+              sendNet({
+                type: 'match_sync',
+                scB: Math.round(_G.sc.b || 0),
+                scR: Math.round(_G.sc.r || 0),
+                t: Math.round((_G.t || 0) * 10) / 10,
+                phase: _G.phase || 'play'
+              });
+            }
+          }
         }, 50); // Low-latency delta-compressed ~20Hz updates with bufferbloat guard
 
         ONL.pingTimer = setInterval(() => {
@@ -41951,11 +42324,47 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             p.g.rotation.y = p.yaw;
             p.g.visible = !!p.alive;
             const _spd = Math.hypot(p.x - _oldX, p.z - _oldZ);
-            if (_spd > 0.005 && p.g.userData && p.g.userData.lg && p.g.userData.lg.length >= 2) {
+            if (!st.em && !st.sl && st.st !== 'prone' && _spd > 0.005 && p.g.userData && p.g.userData.lg && p.g.userData.lg.length >= 2) {
               p._netAnimPh = (p._netAnimPh || 0) + Math.min(0.4, _spd * 2.2);
               const _sw = Math.sin(p._netAnimPh) * 0.55;
               p.g.userData.lg[0].rotation.x = _sw;
               p.g.userData.lg[1].rotation.x = -_sw;
+            }
+            if (typeof window.__TS_APPLY_REMOTE_POSE === 'function') {
+              window.__TS_APPLY_REMOTE_POSE(p, st);
+            }
+          }
+        }
+        if (!ONL.isHost && ONL.remoteBots && ONL.remoteBots.size) {
+          for (let _bi = 1; _bi < pl.length; _bi++) {
+            const bp = pl[_bi];
+            if (!bp || bp.human || bp.isRemote || bp.isDisabledSlot) continue;
+            const bst = ONL.remoteBots.get(_bi);
+            if (!bst) continue;
+            const _ox = bp.x, _oz = bp.z;
+            bp.x += (bst.x - bp.x) * 0.35;
+            bp.z += (bst.z - bp.z) * 0.35;
+            let _dy = (bst.yaw || 0) - (bp.yaw || 0);
+            while (_dy > Math.PI) _dy -= Math.PI * 2;
+            while (_dy < -Math.PI) _dy += Math.PI * 2;
+            bp.yaw = (bp.yaw || 0) + _dy * 0.35;
+            bp.hp = bst.hp;
+            bp.alive = !!bst.alive;
+            if (bst.wp && bp._netWp !== bst.wp && typeof botApplyWeapon === 'function') {
+              bp._netWp = bst.wp; bp.botWp = bst.wp;
+              try { botApplyWeapon(bp); } catch (_) {}
+            }
+            if (bp.g) {
+              bp.g.position.set(bp.x, 0, bp.z);
+              bp.g.rotation.y = bp.yaw;
+              bp.g.visible = !!bp.alive;
+              const _bspd = Math.hypot(bp.x - _ox, bp.z - _oz);
+              if (_bspd > 0.005 && bp.g.userData && bp.g.userData.lg && bp.g.userData.lg.length >= 2) {
+                bp._netAnimPh = (bp._netAnimPh || 0) + Math.min(0.4, _bspd * 2.2);
+                const _sw = Math.sin(bp._netAnimPh) * 0.55;
+                bp.g.userData.lg[0].rotation.x = _sw;
+                bp.g.userData.lg[1].rotation.x = -_sw;
+              }
             }
           }
         }
@@ -43886,6 +44295,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       gap: 3px;
     }
     body:not(.lb) #ts-lobby-squad,
+    body.ts-match-focus #ts-lobby-squad,
     body.char-room #ts-lobby-squad,
     body.vault-open #ts-lobby-squad,
     body.shop-open #ts-lobby-squad,
@@ -45543,7 +45953,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     } catch (_) { return ''; }
   }
   setTimeout(pushCompressedMedia, 1500);
-  setInterval(pushCompressedMedia, 5000);
+  setInterval(() => {
+    if (document.hidden || !document.body.classList.contains('lb') || document.body.classList.contains('ts-match-focus')) return;
+    pushCompressedMedia();
+  }, 5000);
 
   function getPlayerName() {
     try {
@@ -46003,7 +46416,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       _lastPeerMicHtml = html;
     }
   }
-  setInterval(renderPeerMicBadges, 200);
+  setInterval(() => {
+    if (document.hidden || !document.body.classList.contains('lb') || document.body.classList.contains('ts-match-focus')) return;
+    renderPeerMicBadges();
+  }, 200);
 
   function updateVoiceUI() {
     const floatBtn = $('ts-lobby-mic-btn');
@@ -46371,7 +46787,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             id: p.playerId || p.id,
             name: p.name || 'لاعب',
             team: p.team || 'b',
-            isHost: !!p.isHost
+            isHost: !!p.isHost,
+            outfit: p.outfit || null
           }));
           ONL.mode = 'ws';
           ONL.ws = ws;
@@ -46384,7 +46801,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           ONL.active = norm.length > 1;
         }
         syncLobby3D();
-      } else if (data && (data.type === 'state' || data.type === 'hit' || data.type === 'kill' || data.type === 'shoot' || data.type === 'chat')) {
+      } else if (data && (data.type === 'state' || data.type === 'hit' || data.type === 'kill' || data.type === 'shoot' || data.type === 'chat' || data.type === 'bots_state' || data.type === 'match_sync' || data.type === 'reload' || data.type === 'grenade' || data.type === 'ability' || data.type === 'bot_shot')) {
         if (ONL) {
           ONL.mode = 'ws';
           ONL.ws = ws;
@@ -46621,7 +47038,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               ONL.myId = MY_ID;
               ONL.fillBots = (data.mode === 'room' || data.roomMode === 'room' || data.fillBots === false) ? false : true;
               if (Array.isArray(data.players)) {
-                ONL.players = data.players.map(p => ({ id: p.playerId || p.id, name: p.name || 'لاعب', team: p.team || 'b', isHost: !!p.isHost }));
+                ONL.players = data.players.map(p => ({ id: p.playerId || p.id, name: p.name || 'لاعب', team: p.team || 'b', isHost: !!p.isHost, outfit: p.outfit || null }));
                 ONL.active = ONL.players.length > 1;
               }
             }
@@ -46649,30 +47066,32 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               if (typeof window.__TS_ONLINE_START_LOOPS === 'function') window.__TS_ONLINE_START_LOOPS();
             } catch (e) { console.error('[TS] fallback party startMatch error:', e); }
           }
-          setTimeout(() => {
+          // Safe post-load sync: NEVER interrupt an active loader or kick the player back to lobby!
+          const _confirmPartyEntry = () => {
             try {
+              if (window.__TS_LOADER_RUNNING) {
+                setTimeout(_confirmPartyEntry, 350);
+                return;
+              }
               const _refs = (typeof window.__TS_GET_LOBBY_REFS === 'function') ? window.__TS_GET_LOBBY_REFS() : {};
               const _G = _refs && _refs.G;
-              if (_G && !_G.on && window.__TS_CORE && typeof window.__TS_CORE.startMatch === 'function') {
-                // Match didn't finish starting — force clean start instead of leaving player stuck
-                window.__TS_CORE.startMatch();
-                if (typeof window.__TS_ONLINE_APPLY_PARTY_SLOTS === 'function') window.__TS_ONLINE_APPLY_PARTY_SLOTS();
-                if (typeof window.__TS_ONLINE_START_LOOPS === 'function') window.__TS_ONLINE_START_LOOPS();
-              }
               if (_G && _G.on && !_G.lobby) {
                 document.body.classList.remove('lb', 'ts-friends-open');
                 document.body.classList.add('ts-match-focus');
                 const _lbEl = document.getElementById('lobby'); if (_lbEl) _lbEl.style.display = 'none';
                 const _sbEl = document.getElementById('ts-friends-sidebar'); if (_sbEl) _sbEl.classList.remove('open');
-              } else if (_G && !_G.on) {
-                document.body.classList.remove('ts-match-focus');
-                if (typeof window.__TS_SHOW_LOBBY === 'function') window.__TS_SHOW_LOBBY();
+                if (window.__TS_ONLINE && Array.isArray(window.__TS_ONLINE.players) && window.__TS_ONLINE.players.length > 1) {
+                  window.__TS_ONLINE.active = true;
+                  window.__TS_ONLINE.inMatch = true;
+                  if (typeof window.__TS_ONLINE_START_LOOPS === 'function') window.__TS_ONLINE_START_LOOPS();
+                }
               }
             } catch (_) {}
-          }, 1600);
+          };
+          setTimeout(_confirmPartyEntry, 1200);
           return;
         }
-        if (data.type === 'state' || data.type === 'hit' || data.type === 'shoot' || data.type === 'kill' || data.type === 'chat') {
+        if (data.type === 'state' || data.type === 'hit' || data.type === 'shoot' || data.type === 'kill' || data.type === 'chat' || data.type === 'bots_state' || data.type === 'match_sync' || data.type === 'reload' || data.type === 'grenade' || data.type === 'ability' || data.type === 'bot_shot') {
           syncGlobalONL(data);
         }
       };
@@ -46830,6 +47249,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   let _lastSentBanner = '';
   setInterval(() => {
     try {
+      if (document.hidden || !document.body.classList.contains('lb') || document.body.classList.contains('ts-match-focus')) return;
       if (!ws || ws.readyState !== 1) return;
       if (typeof window.__TS_GET_MY_OUTFIT !== 'function') return;
       const o = window.__TS_GET_MY_OUTFIT();
@@ -53168,7 +53588,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     if (ev.key === 'Escape') { cancelHold(); }
     else if (ev.key === ' ' && throwAnimT === 0) {
       const c = core(); const G = c && c.getGame ? c.getGame() : null;
-      if (G && G.on && G.phase === 'play') startThrowAnim();
+      if (G && G.on && G.phase === 'play') {
+        startThrowAnim();
+        if (typeof window.__TS_ONLINE_NOTIFY_GRENADE === 'function' && typeof P !== 'undefined' && P) {
+          window.__TS_ONLINE_NOTIFY_GRENADE(P.x, (P.y || 0) + 1.45, P.z, P.yaw || 0, P.pit || 0);
+        }
+      }
     }
   });
 
@@ -61613,7 +62038,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       });
     }
     setTimeout(pushMyProfile, 2200);
-    setInterval(pushMyProfile, 6000);
+    setInterval(() => {
+      if (document.hidden || !document.body.classList.contains('lb') || document.body.classList.contains('ts-match-focus')) return;
+      pushMyProfile();
+    }, 6000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUnifiedDrawer);
   else initUnifiedDrawer();
