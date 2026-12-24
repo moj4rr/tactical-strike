@@ -44,53 +44,22 @@ function loadStore() {
 }
 
 let saveTimer = null;
-let saveInFlight = false;
-let savePending = false;
 function saveStore() {
   if (saveTimer) return;
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    if (saveInFlight) { savePending = true; return; }
-    saveInFlight = true;
-    const payload = JSON.stringify(store);
-    fs.mkdir(DATA_DIR, { recursive: true }, (mkErr) => {
-      if (mkErr) {
-        saveInFlight = false;
-        console.warn('[TS Server] Failed to create data dir:', mkErr.message);
-        return;
-      }
-      fs.writeFile(DATA_FILE, payload, 'utf8', (err) => {
-        saveInFlight = false;
-        if (err) console.warn('[TS Server] Failed to save social.json:', err.message);
-        if (savePending) { savePending = false; saveStore(); }
-      });
-    });
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(DATA_FILE, JSON.stringify(store), 'utf8');
+    } catch (err) {
+      console.warn('[TS Server] Failed to save social.json:', err.message);
+    }
   }, 500);
 }
 
 loadStore();
 
 // ===== Runtime State =====
-const MAX_ROOM_PLAYERS = 8;
-const RATE_LIMITS = {
-  state: { max: 80, windowMs: 1000 },
-  voice_audio: { max: 60, windowMs: 1000 },
-  profile_media_update: { max: 3, windowMs: 2000 },
-  friend_request: { max: 6, windowMs: 10000 }
-};
-function allowRate(ws, type) {
-  const rule = RATE_LIMITS[type];
-  if (!rule) return true;
-  if (!ws._rl) ws._rl = Object.create(null);
-  const now = Date.now();
-  let bucket = ws._rl[type];
-  if (!bucket || (now - bucket.start) >= rule.windowMs) {
-    ws._rl[type] = { start: now, count: 1 };
-    return true;
-  }
-  bucket.count++;
-  return bucket.count <= rule.max;
-}
 const clientsById = new Map(); // playerId -> Set<ws>
 const rooms = new Map();       // roomCode -> { code, hostId, mode, map, fillBots, inMatch, players: Map<playerId, playerObj> }
 
@@ -412,7 +381,6 @@ wss.on('connection', (ws, req) => {
     let msg;
     try { msg = JSON.parse(String(raw)); } catch (_) { return; }
     if (!msg || !msg.type) return;
-    if (!allowRate(ws, msg.type)) return;
 
     // 1. Register player presence, outfit & sync friends + pending requests
     if (msg.type === 'register') {
@@ -644,14 +612,6 @@ wss.on('connection', (ws, req) => {
       const room = rooms.get(String(msg.partyId || '')) || findRoomOfPlayer(fromId);
       if (!room) {
         sendJSON(ws, { type: 'error', message: 'انتهت صلاحية الدعوة أو أُغلقت الغرفة' });
-        return;
-      }
-      if (!room.players.has(pid) && room.players.size >= MAX_ROOM_PLAYERS) {
-        sendJSON(ws, { type: 'error', message: 'الغرفة ممتلئة (' + MAX_ROOM_PLAYERS + '/' + MAX_ROOM_PLAYERS + ')' });
-        return;
-      }
-      if (!room.players.has(pid) && room.inMatch && room.mode === 'room') {
-        sendJSON(ws, { type: 'error', message: 'المباراة جارية حالياً، انتظر انتهاءها' });
         return;
       }
       leaveCurrentRoom(pid);
@@ -891,14 +851,6 @@ wss.on('connection', (ws, req) => {
         sendJSON(ws, { type: 'error', message: 'لم يتم العثور على الغرفة: ' + code });
         return;
       }
-      if (!room.players.has(pid) && room.players.size >= MAX_ROOM_PLAYERS) {
-        sendJSON(ws, { type: 'error', message: 'الغرفة ممتلئة (' + MAX_ROOM_PLAYERS + '/' + MAX_ROOM_PLAYERS + ')' });
-        return;
-      }
-      if (!room.players.has(pid) && room.inMatch && room.mode === 'room') {
-        sendJSON(ws, { type: 'error', message: 'المباراة جارية حالياً، انتظر انتهاءها' });
-        return;
-      }
       leaveCurrentRoom(pid);
       const hostObj = room.players.get(room.hostId);
       const hostTeam = hostObj ? hostObj.team : 'b';
@@ -958,8 +910,8 @@ wss.on('connection', (ws, req) => {
         }
         return;
       }
-      // Verify all non-host members are ready
-      if (room.players.size > 1) {
+      // Verify all non-host members are ready (unless explicitly bypassed)
+      if (!msg.forceStart && room.players.size > 1) {
         const unready = Array.from(room.players.values()).filter((p) => p.id !== room.hostId && !p.ready);
         if (unready.length > 0) {
           sendJSON(ws, { type: 'error', message: 'انتظر حتى يضغط جميع أعضاء الفريق «مستعد» قبل بدء المباراة' });
@@ -1071,7 +1023,7 @@ wss.on('connection', (ws, req) => {
       const leftName = (p && p.name) || store.names[pid] || '';
       const forfeited = checkForfeitOnLeave(room, leftName);
       const anyStillIn = Array.from(room.players.values()).some((m) => m.inMatch);
-      if (!forfeited && !anyStillIn) {
+      if (!forfeited && (room.hostId === pid || !anyStillIn)) {
         room.inMatch = false;
         room.activeMatch = null;
         for (const m of room.players.values()) {
@@ -1085,28 +1037,13 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    // Relay match packets to everyone else in the same room (tagged with active matchId + basic sanity checks)
+    // Relay match packets to everyone else in the same room (tagged with active matchId)
     if (['state', 'hit', 'kill', 'shoot', 'chat', 'bots_state', 'match_sync', 'match_over', 'zombie_hit', 'zombie_kill', 'zombie_wave', 'flash_blind', 'reload', 'grenade', 'ability', 'bot_shot'].includes(msg.type)) {
       const room = findRoomOfPlayer(pid);
       if (!room) return;
       const activeMid = room.activeMatch ? room.activeMatch.matchId : null;
       if (activeMid && msg.matchId && msg.matchId !== activeMid) return;
       const out = Object.assign({}, msg, { id: pid, fromId: pid, matchId: activeMid || msg.matchId || null });
-      if (msg.type === 'hit') {
-        const targetId = cleanId(msg.targetId);
-        if (!targetId || !room.players.has(targetId) || targetId === pid) return;
-        const amt = Number(msg.amount);
-        if (!Number.isFinite(amt) || amt <= 0) return;
-        out.targetId = targetId;
-        out.amount = Math.min(250, Math.round(amt * 10) / 10);
-      } else if (msg.type === 'zombie_hit') {
-        const amt = Number(msg.amount);
-        if (!Number.isFinite(amt) || amt <= 0) return;
-        out.amount = Math.min(250, Math.round(amt * 10) / 10);
-      } else if (msg.type === 'match_over') {
-        const sender = room.players.get(pid);
-        if (!room.inMatch || !sender || !sender.inMatch) return;
-      }
       broadcastToRoom(room, out, pid);
     }
   });

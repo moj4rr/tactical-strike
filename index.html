@@ -74,6 +74,7 @@
       width: 100%;
       height: 100%;
       display: block;
+      filter: saturate(1.22) contrast(1.06);
     }
 
     #look {
@@ -412,12 +413,12 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, .45), inset 0 0 10px rgba(0,0,0,.3);
     }
 
-    #top { }
+    #top { filter: drop-shadow(0 2px 5px rgba(0,0,0,.55)); }
     #kills { color: #fff3d1; letter-spacing: .2px; }
     #feed div { padding: 2px 7px; margin-top: 3px; border-radius: 5px; background: rgba(5,9,14,.42); width: fit-content; margin-left: auto; }
     #sc { padding: 2px 10px 3px; border: 1px solid rgba(255,255,255,.12); border-top: 0; border-radius: 0 0 8px 8px; background: rgba(4,8,13,.36); backdrop-filter: none; }
     #sc b { text-shadow: 0 0 12px currentColor; }
-    #cross { }
+    #cross { filter: drop-shadow(0 0 3px rgba(0,0,0,.9)); }
     #bar { padding: 2px 6px 4px; border: 0; border-radius: 0; background: transparent; backdrop-filter: none; box-shadow: none; }
     #bar #ammo { text-shadow: 0 2px 6px rgba(0,0,0,.92), 0 0 10px rgba(0,0,0,.65); }
     #bar div.h { height: 11px; border-color: rgba(255,255,255,.48); box-shadow: inset 0 1px 3px rgba(0,0,0,.7), 0 1px 4px rgba(0,0,0,.35); }
@@ -35444,13 +35445,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const v = localStorage.getItem('ts_res_mode');
           if (v === 'low' || v === 'high' || v === 'ultra') return v;
         } catch (_) {}
-        return (typeof cfg !== 'undefined' && cfg && cfg.q >= 2) ? 'high' : 'low';
+        return 'ultra';
       }
       window.__TS_GET_RES_MODE = getResMode;
       function computeTargetDpr(resMode, qLevel) {
         const nativeDpr = Number(window.devicePixelRatio || 1);
-        if (qLevel <= 0 || resMode === 'low') {
-          return Math.max(0.75, Math.min(nativeDpr, qLevel <= 0 ? 0.95 : 1.00));
+        if (resMode === 'low') {
+          return Math.max(0.75, Math.min(nativeDpr, qLevel <= 0 ? 0.90 : 1.00));
         }
         if (resMode === 'high') {
           return Math.max(Math.min(nativeDpr, 1.50), Math.min(nativeDpr, 2.00));
@@ -35543,25 +35544,23 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           R.setPixelRatio(qDpr);
           R.setSize(w, h, false);
           R.toneMappingExposure = Q_EXPOSURE[cfg.q];
-          R.shadowMap.enabled = (cfg.q > 0) && (_resMode !== 'low');
+          R.shadowMap.enabled = (_resMode !== 'low') || cfg.q > 0;
           try {
-            if (_resMode === 'ultra' && cfg.q >= 2) {
+            if (_resMode === 'ultra') {
               R.shadowMap.type = THREE.PCFSoftShadowMap;
-            } else if (typeof THREE !== 'undefined' && THREE.BasicShadowMap) {
-              R.shadowMap.type = THREE.BasicShadowMap;
             }
-            if (typeof fillLight !== 'undefined' && fillLight) fillLight.visible = cfg.q >= 1;
-            if (typeof rimLight !== 'undefined' && rimLight) rimLight.visible = (cfg.q >= 2) && (_resMode !== 'low');
-            if (window.__tsHemiLight) window.__tsHemiLight.intensity = (cfg.q <= 0) ? 1.35 : (cfg.q === 1 ? 1.12 : 0.98);
+            if (typeof fillLight !== 'undefined' && fillLight) fillLight.visible = _resMode !== 'low' || cfg.q >= 1;
+            if (typeof rimLight !== 'undefined' && rimLight) rimLight.visible = _resMode === 'ultra' || cfg.q >= 2;
+            if (window.__tsHemiLight) window.__tsHemiLight.intensity = (_resMode === 'low' && cfg.q <= 0) ? 1.35 : (cfg.q === 1 ? 1.12 : 0.98);
           } catch (_) {}
         }
         if (R && R.shadowMap) {
-          R.shadowMap.autoUpdate = (cfg.q >= 2) && (_resMode !== 'low');
+          R.shadowMap.autoUpdate = (_resMode !== 'low') || cfg.q >= 2;
           if (!R.shadowMap.autoUpdate) R.shadowMap.needsUpdate = true;
         }
         if (sun) {
-          sun.castShadow = (cfg.q > 0) && (_resMode !== 'low');
-          const m = (cfg.q >= 2 && _resMode === 'ultra') ? 2048 : ((cfg.q >= 1 && _resMode === 'high') ? Math.max(1536, Q_SHADOW[cfg.q] || 1536) : Math.min(1024, Q_SHADOW[cfg.q] || 1024));
+          sun.castShadow = (_resMode !== 'low') || cfg.q > 0;
+          const m = _resMode === 'ultra' ? 2048 : (_resMode === 'high' ? Math.max(1536, Q_SHADOW[cfg.q] || 1536) : Math.min(1024, Q_SHADOW[cfg.q] || 1024));
           if (m > 0) {
             sun.shadow.mapSize.set(m, m);
             if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
@@ -41021,13 +41020,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
                   // Keep weapon mesh in player's hand synced with equipped weapon
                   const _wantWp = P.unarmed ? '' : (P.wp || 'smg');
                   const _curSkinId = (typeof window.__tsGetWpSkin === 'function') ? window.__tsGetWpSkin(_wantWp) : ((typeof bp !== 'undefined' && bp && bp.wEq) ? bp.wEq : '');
-                  let _curModKey = '';
-                  if (_wantWp && typeof getWpMods === 'function') {
-                    const _modsObj = getWpMods(_wantWp);
-                    if (_modsObj) {
-                      for (const _mk in _modsObj) { _curModKey += _mk + ':' + _modsObj[_mk] + ';'; }
-                    }
-                  }
+                  const _curModKey = (_wantWp && typeof getWpMods === 'function') ? JSON.stringify(getWpMods(_wantWp) || {}) : '';
                   if ((P._tppWp !== _wantWp || P._tppWpSkin !== _curSkinId || P._tppWpModKey !== _curModKey || (P.g.userData && !P.g.userData.botGuns)) && typeof botApplyWeapon === 'function' && (!P._tppWpRetryAt || t >= P._tppWpRetryAt)) {
                     if (P.g.userData && !P.g.userData.botGuns && typeof addBotEnergyRifle === 'function') addBotEnergyRifle(P.g);
                     const _wpChanged = (P._tppWp !== _wantWp);
@@ -42337,7 +42330,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           return;
         }
         if (msg.type === 'room_state') {
-          ONL.roomCode = msg.roomCode || msg.partyId || msg.code || ONL.roomCode;
+          ONL.roomCode = msg.code;
           if (msg.roomMode && ROOM_MODES[msg.roomMode]) ONL.roomMode = msg.roomMode;
           ONL.fillBots = msg.fillBots !== false;
           ONL.players = Array.isArray(msg.players) ? msg.players : [];
@@ -42496,11 +42489,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const _kKey = String(msg.killerId || '') + '->' + String(msg.victimId || '');
           const _prevK = ONL._recentKills.get(_kKey) || 0;
           if (_kNow - _prevK < 2500) return;
-          if (ONL._recentKills.size > 64) {
-            for (const [_rk, _rt] of ONL._recentKills) {
-              if (_kNow - _rt > 10000) ONL._recentKills.delete(_rk);
-            }
-          }
           ONL._recentKills.set(_kKey, _kNow);
           const _core = window.__TS_CORE;
           const _G = (_core && typeof _core.getGame === 'function') ? _core.getGame() : null;
@@ -42634,7 +42622,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const _isRoomMode = (window.__tsMode === 'room' || ONL.fillBots === false);
           if (!_isRoomMode && (!ONL.active || !Array.isArray(ONL.players) || ONL.players.length <= 1)) return;
           if (ONL.remoteStates && typeof ONL.remoteStates.clear === 'function') ONL.remoteStates.clear();
-          if (ONL._recentKills && typeof ONL._recentKills.clear === 'function') ONL._recentKills.clear();
           const pl = _getPl();
           if (!Array.isArray(pl) || !pl.length) return;
           const _cG = (window.__TS_CORE && typeof window.__TS_CORE.getGame === 'function') ? window.__TS_CORE.getGame() : null;
@@ -43172,9 +43159,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         ONL.active = false;
         ONL.inMatch = false;
         ONL.players = [];
-        ONL.joiningMatchId = null;
         ONL.remoteStates.clear();
-        if (ONL._recentKills && typeof ONL._recentKills.clear === 'function') ONL._recentKills.clear();
         try { if (typeof window.__TS_SYNC_LOBBY_SQUAD === 'function') window.__TS_SYNC_LOBBY_SQUAD([], ''); } catch (_) {}
         ONL.pingMs = null;
         setStatus(ONL.ws && ONL.ws.readyState === 1 ? 'متصل بالخادم' : 'غير متصل', ONL.ws && ONL.ws.readyState === 1 ? 'ok' : '');
@@ -46859,7 +46844,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   function _getWsAudCtx() {
     if (!_wsAudCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) _wsAudCtx = window.__TS_SHARED_AC || (window.__TS_SHARED_AC = new AC());
+      if (AC) _wsAudCtx = new AC();
     }
     if (_wsAudCtx && _wsAudCtx.state === 'suspended') {
       _wsAudCtx.resume().catch(() => {});
@@ -51965,13 +51950,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       if (el) { el.style.transformOrigin = 'center center'; el.style.scale = String(sc); }
     });
   };
-  const _savedGfx = (() => { try { return localStorage.getItem('ts_gfx_quality'); } catch (_) { return null; } })();
-  const curGfx = _savedGfx || 'low';
+  const curGfx = (() => { try { return localStorage.getItem('ts_gfx_quality') || 'med'; } catch (_) { return 'med'; } })();
   const curBtn = (() => { try { return localStorage.getItem('ts_btn_scale') || 'md'; } catch (_) { return 'md'; } })();
-  setTimeout(() => {
-    if (_savedGfx) applyGfx(_savedGfx);
-    applyBtnScale(curBtn);
-  }, 1200);
+  setTimeout(() => { applyGfx(curGfx); applyBtnScale(curBtn); }, 1200);
 
   // [FIXED] Embed quick settings natively inside the real Settings modal (#set .card)
   const panel = document.createElement('div');
