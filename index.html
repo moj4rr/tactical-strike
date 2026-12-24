@@ -43223,7 +43223,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           let stream;
           try {
             stream = await navigator.mediaDevices.getUserMedia({
-              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 },
               video: false
             });
           } catch (firstErr) {
@@ -46997,14 +46997,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   let voiceSpeakerOn = true;
   const mutedPeers = new Set();
   // Guaranteed live WebSocket PCM voice engine (bypasses all 4G/5G/NAT WebRTC blocks!)
-  let _wsAudCtx = null, _wsMicSrc = null, _wsMicProc = null;
+  let _wsAudCtx = null, _wsMicSrc = null, _wsMicProc = null, _wsMicHp = null, _wsMicLp = null, _wsPlayOut = null;
+  let _wsVoiceHoldUntil = 0;
   const _wsPlayAt = new Map(); // fromId -> next scheduled AudioContext time
-  const _TARGET_SR = 16000;
+  const _TARGET_SR = 24000;
 
   function _getWsAudCtx() {
     if (!_wsAudCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) _wsAudCtx = new AC();
+      if (AC) _wsAudCtx = new AC({ latencyHint: 'interactive' });
     }
     if (_wsAudCtx && _wsAudCtx.state === 'suspended') {
       _wsAudCtx.resume().catch(() => {});
@@ -47012,12 +47013,43 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     return _wsAudCtx;
   }
 
+  function _getWsPlayBus(ctx) {
+    if (_wsPlayOut && _wsPlayOut.context === ctx) return _wsPlayOut;
+    try {
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = 95; hp.Q.value = 0.7;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 7800; lp.Q.value = 0.7;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 4;
+      comp.attack.value = 0.005; comp.release.value = 0.14;
+      const gain = ctx.createGain();
+      gain.gain.value = 1.05;
+      hp.connect(lp); lp.connect(comp); comp.connect(gain); gain.connect(ctx.destination);
+      _wsPlayOut = hp;
+      return hp;
+    } catch (_) {
+      return ctx.destination;
+    }
+  }
+
+  // Anti-aliased averaging downsampler (eliminates metallic/staticky buzz)
   function _f32ToB64I16(f32, inSr, outSr) {
     const ratio = inSr / outSr;
     const outLen = Math.max(1, Math.floor(f32.length / ratio));
     const i16 = new Int16Array(outLen);
     for (let i = 0; i < outLen; i++) {
-      const s = Math.max(-1, Math.min(1, f32[Math.floor(i * ratio)] || 0));
+      const start = i * ratio;
+      const end = Math.min(f32.length, start + ratio);
+      const sIdx = Math.floor(start);
+      const eIdx = Math.max(sIdx + 1, Math.ceil(end));
+      let sum = 0, cnt = 0;
+      for (let j = sIdx; j < eIdx && j < f32.length; j++) {
+        sum += f32[j] || 0;
+        cnt++;
+      }
+      const avg = cnt > 0 ? (sum / cnt) : 0;
+      const s = Math.max(-1, Math.min(1, avg));
       i16[i] = s < 0 ? (s * 0x8000) : (s * 0x7FFF);
     }
     const bytes = new Uint8Array(i16.buffer);
@@ -47033,23 +47065,35 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       const ctx = _getWsAudCtx();
       if (!ctx) return;
       _wsMicSrc = ctx.createMediaStreamSource(voiceLocalStream);
+      _wsMicHp = ctx.createBiquadFilter();
+      _wsMicHp.type = 'highpass'; _wsMicHp.frequency.value = 100; _wsMicHp.Q.value = 0.7;
+      _wsMicLp = ctx.createBiquadFilter();
+      _wsMicLp.type = 'lowpass'; _wsMicLp.frequency.value = 7500; _wsMicLp.Q.value = 0.7;
       _wsMicProc = ctx.createScriptProcessor(2048, 1, 1);
       _wsMicProc.onaudioprocess = (ev) => {
         if (!voiceMicOn || !partyPlayers || partyPlayers.length < 2) return;
+        // Skip WS PCM fallback if EVERY peer is already connected via crystal-clear WebRTC Opus
+        const otherIds = partyPlayers.map(p => p.playerId || p.id).filter(id => id && id !== MY_ID);
+        if (otherIds.length && otherIds.every(id => voiceConnected.has(id))) return;
         const ch = ev.inputBuffer.getChannelData(0);
-        // Simple noise gate so we don't spam server during silence
-        let peak = 0;
-        for (let i = 0; i < ch.length; i += 4) {
-          const a = Math.abs(ch[i]);
-          if (a > peak) peak = a;
+        // Smooth RMS noise gate with 450ms hangover so words never clip or chop
+        let sumSq = 0;
+        for (let i = 0; i < ch.length; i += 2) {
+          const v = ch[i] || 0;
+          sumSq += v * v;
         }
-        if (peak < 0.012) return;
+        const rms = Math.sqrt(sumSq / Math.max(1, Math.ceil(ch.length / 2)));
+        const nowMs = performance.now();
+        if (rms >= 0.008) _wsVoiceHoldUntil = nowMs + 450;
+        if (nowMs > _wsVoiceHoldUntil) return;
         const pcm = _f32ToB64I16(ch, ctx.sampleRate || 48000, _TARGET_SR);
         sendWS({ type: 'voice_audio', sr: _TARGET_SR, pcm });
       };
       const zeroGain = ctx.createGain();
       zeroGain.gain.value = 0;
-      _wsMicSrc.connect(_wsMicProc);
+      _wsMicSrc.connect(_wsMicHp);
+      _wsMicHp.connect(_wsMicLp);
+      _wsMicLp.connect(_wsMicProc);
       _wsMicProc.connect(zeroGain);
       zeroGain.connect(ctx.destination);
     } catch (_) {}
@@ -47057,11 +47101,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
   function stopWsVoiceCapture() {
     try { if (_wsMicProc) { _wsMicProc.disconnect(); _wsMicProc.onaudioprocess = null; _wsMicProc = null; } } catch (_) {}
+    try { if (_wsMicLp) { _wsMicLp.disconnect(); _wsMicLp = null; } } catch (_) {}
+    try { if (_wsMicHp) { _wsMicHp.disconnect(); _wsMicHp = null; } } catch (_) {}
     try { if (_wsMicSrc) { _wsMicSrc.disconnect(); _wsMicSrc = null; } } catch (_) {}
   }
 
   function playIncomingWsVoice(fromId, b64, sr) {
     if (!voiceSpeakerOn || mutedPeers.has(fromId) || !b64) return;
+    // Never play duplicate WS audio when WebRTC Opus is already live for this peer
+    if (voiceConnected.has(fromId)) return;
     try {
       const ctx = _getWsAudCtx();
       if (!ctx) return;
@@ -47074,13 +47122,21 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       const sampleRate = Math.min(48000, Math.max(8000, Number(sr) || _TARGET_SR));
       const buf = ctx.createBuffer(1, i16.length, sampleRate);
       const data = buf.getChannelData(0);
-      for (let i = 0; i < i16.length; i++) data[i] = i16[i] / 32768;
+      const fade = Math.min(Math.floor(i16.length * 0.12), Math.floor(sampleRate * 0.006));
+      for (let i = 0; i < i16.length; i++) {
+        let g = 1.0;
+        if (fade > 0) {
+          if (i < fade) g = i / fade;
+          else if (i >= i16.length - fade) g = (i16.length - 1 - i) / fade;
+        }
+        data[i] = (i16[i] / 32768) * g;
+      }
       const src = ctx.createBufferSource();
       src.buffer = buf;
-      src.connect(ctx.destination);
+      src.connect(_getWsPlayBus(ctx));
       const now = ctx.currentTime;
       let t = _wsPlayAt.get(fromId) || now;
-      if (t < now || (t - now) > 0.35) t = now + 0.04;
+      if (t < now || (t - now) > 0.35) t = now + 0.045;
       src.start(t);
       _wsPlayAt.set(fromId, t + buf.duration);
     } catch (_) {}
@@ -47369,7 +47425,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     }
     try {
       voiceLocalStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 },
         video: false
       });
       voiceMicOn = true;
