@@ -42224,8 +42224,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           return;
         }
         if (msg.type === 'pong') {
-          ONL.pingMs = Math.max(1, Math.round(performance.now() - Number(msg.t || 0)));
+          const _rtt = Math.max(1, Math.min(9999, Math.round(performance.now() - Number(msg.t || 0))));
+          ONL.pingMs = (typeof ONL.pingMs === 'number') ? Math.round(ONL.pingMs * 0.45 + _rtt * 0.55) : _rtt;
           if (el('onl-ping')) el('onl-ping').textContent = ONL.pingMs + ' ms';
+          if (typeof window.__TS_UPDATE_PING_UI === 'function') {
+            try { window.__TS_UPDATE_PING_UI(ONL.pingMs); } catch (_) {}
+          }
           return;
         }
         if (msg.type === 'ping') {
@@ -43600,6 +43604,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       const pingEl = document.getElementById('sys-ping-val');
       const batWrap = document.getElementById('sys-bat-wrap');
 
+      window.__TS_UPDATE_PING_UI = function(ms) { try { updatePingDisplay(ms); } catch (_) {} };
       function updatePingDisplay(ms) {
         if (!pingEl) return;
         if (!navigator.onLine) {
@@ -46582,6 +46587,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   let activeTab = 'friends';
   let ws = null;
   let reconnectTimer = null;
+  let reconnectDelayMs = 800;
   let pendingInvite = null;
   let inviteHideTimer = null;
 
@@ -47377,7 +47383,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           ONL.active = norm.length > 1;
         }
         syncLobby3D();
-      } else if (data && (data.type === 'state' || data.type === 'hit' || data.type === 'kill' || data.type === 'shoot' || data.type === 'chat' || data.type === 'bots_state' || data.type === 'match_sync' || data.type === 'reload' || data.type === 'grenade' || data.type === 'ability' || data.type === 'bot_shot' || data.type === 'bot_hit' || data.type === 'bot_kill')) {
+      } else if (data && (data.type === 'pong' || data.type === 'state' || data.type === 'hit' || data.type === 'kill' || data.type === 'shoot' || data.type === 'chat' || data.type === 'bots_state' || data.type === 'match_sync' || data.type === 'reload' || data.type === 'grenade' || data.type === 'ability' || data.type === 'bot_shot' || data.type === 'bot_hit' || data.type === 'bot_kill')) {
         if (ONL) {
           ONL.mode = 'ws';
           ONL.ws = ws;
@@ -47438,7 +47444,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       ws = new WebSocket(url);
       window.__TS_WS = ws;
       ws.onopen = () => {
+        reconnectDelayMs = 800;
+        if (window.__TS_ONLINE) { window.__TS_ONLINE.ws = ws; window.__TS_ONLINE.mode = 'ws'; }
         setConnUI('on', 'متصل بالسيرفر ✓');
+        sendWS({ type: 'ping', t: performance.now() });
         sendWS({
           type: 'register',
           playerId: MY_ID,
@@ -47783,15 +47792,18 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           setTimeout(_confirmPartyEntry, 1200);
           return;
         }
-        if (data.type === 'state' || data.type === 'hit' || data.type === 'shoot' || data.type === 'kill' || data.type === 'chat' || data.type === 'bots_state' || data.type === 'match_sync' || data.type === 'reload' || data.type === 'grenade' || data.type === 'ability' || data.type === 'bot_shot') {
+        if (data.type === 'pong' || data.type === 'state' || data.type === 'hit' || data.type === 'shoot' || data.type === 'kill' || data.type === 'chat' || data.type === 'bots_state' || data.type === 'match_sync' || data.type === 'reload' || data.type === 'grenade' || data.type === 'ability' || data.type === 'bot_shot' || data.type === 'bot_hit' || data.type === 'bot_kill') {
           syncGlobalONL(data);
         }
       };
       ws.onerror = () => setConnUI('off', 'تعذّر الاتصال بالسيرفر');
       ws.onclose = () => {
+        if (window.__TS_ONLINE && window.__TS_ONLINE.ws === ws) window.__TS_ONLINE.pingMs = null;
         setConnUI('wait', 'إعادة الاتصال بالسيرفر...');
         clearTimeout(reconnectTimer);
-        reconnectTimer = setTimeout(connect, 4000);
+        const _d = reconnectDelayMs;
+        reconnectDelayMs = Math.min(4000, Math.round(reconnectDelayMs * 1.6));
+        reconnectTimer = setTimeout(connect, _d);
       };
     } catch (_) {
       setConnUI('off', 'تعذّر الاتصال بالسيرفر');

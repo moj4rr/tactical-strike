@@ -382,6 +382,7 @@ wss.on('connection', (ws, req) => {
   ws.on('pong', () => { ws.isAlive = true; });
 
   ws.on('message', (raw) => {
+    ws.isAlive = true;
     let msg;
     try { msg = JSON.parse(String(raw)); } catch (_) { return; }
     if (!msg || !msg.type) return;
@@ -1108,7 +1109,7 @@ const heartbeat = setInterval(() => {
     ws.isAlive = false;
     try { ws.ping(); } catch (_) {}
   });
-}, 30000);
+}, 20000);
 
 wss.on('close', () => clearInterval(heartbeat));
 
