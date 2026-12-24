@@ -18,7 +18,8 @@ let store = {
   names: {},     // { [playerId]: "lastKnownName" }
   outfits: {},   // { [playerId]: { top, bottom, shoes, back, head, mask, charSpec } }
   avatars: {},   // { [playerId]: "https://... or compressed data:image/..." }
-  banners: {}    // { [playerId]: "https://... or compressed data:image/..." }
+  banners: {},   // { [playerId]: "https://... or compressed data:image/..." }
+  profiles: {}   // { [playerId]: { bio, level, kills, wins, matches, rate, title } }
 };
 
 function loadStore() {
@@ -177,6 +178,7 @@ function broadcastRoomState(room) {
     team: p.team,
     isHost: p.id === room.hostId,
     ready: p.id === room.hostId ? true : !!p.ready,
+    micOn: !!p.micOn,
     outfit: p.outfit || store.outfits[p.id] || null
   }));
   const msg = {
@@ -527,6 +529,20 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    // 8b. Real-time Mic Open/Closed State Sync in Lobby Party
+    if (msg.type === 'mic_state') {
+      const room = findRoomOfPlayer(pid);
+      if (!room) return;
+      const p = room.players.get(pid);
+      if (p) p.micOn = !!msg.micOn;
+      broadcastToRoom(room, {
+        type: 'mic_state',
+        playerId: pid,
+        micOn: !!msg.micOn
+      }, pid);
+      return;
+    }
+
     // 9. Lobby Voice Chat WebRTC Signaling Relay
     if (msg.type === 'voice_signal') {
       const targetId = cleanId(msg.targetId);
@@ -569,6 +585,48 @@ wss.on('connection', (ws) => {
         saveStore();
         notifyFriendsPresence(pid);
       }
+      return;
+    }
+
+    // 10c. Real-time Player Profile / Bio Sync & Lookup
+    if (msg.type === 'profile_update') {
+      const p = (msg.profile && typeof msg.profile === 'object') ? msg.profile : {};
+      store.profiles = store.profiles || {};
+      store.profiles[pid] = {
+        bio: String(p.bio || 'جاهز للمعركة').trim().slice(0, 80),
+        level: String(p.level || 'Lv.1').trim().slice(0, 16),
+        kills: Math.max(0, Math.min(9999999, Math.round(Number(p.kills) || 0))),
+        wins: Math.max(0, Math.min(9999999, Math.round(Number(p.wins) || 0))),
+        matches: Math.max(0, Math.min(9999999, Math.round(Number(p.matches) || 0))),
+        rate: String(p.rate || '0%').trim().slice(0, 12),
+        title: String(p.title || 'مقاتل الساحة التكتيكي').trim().slice(0, 60)
+      };
+      if (msg.name) store.names[pid] = String(msg.name).trim().slice(0, 24);
+      saveStore();
+      return;
+    }
+
+    if (msg.type === 'get_profile') {
+      const targetId = cleanId(msg.targetId);
+      if (!targetId) return;
+      store.profiles = store.profiles || {};
+      const prof = store.profiles[targetId] || {};
+      const isOnline = isPlayerOnline(targetId);
+      sendToPlayer(pid, {
+        type: 'profile_data',
+        playerId: targetId,
+        name: store.names[targetId] || ('لاعب #' + targetId.slice(-4)),
+        online: isOnline,
+        avatar: store.avatars[targetId] || '',
+        banner: store.banners[targetId] || '',
+        bio: prof.bio || 'جاهز للمعركة',
+        level: prof.level || 'Lv.1',
+        kills: Number(prof.kills || 0),
+        wins: Number(prof.wins || 0),
+        matches: Number(prof.matches || 0),
+        rate: prof.rate || '0%',
+        title: prof.title || 'مقاتل الساحة التكتيكي'
+      });
       return;
     }
 

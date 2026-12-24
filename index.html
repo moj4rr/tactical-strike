@@ -6905,134 +6905,218 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   }
 </style>
 <style id="ts-unified-friends-drawer-css">
-  /* ===== UNIFIED FREE FIRE RIGHT-SIDE SLIDING DRAWER (FRIENDS + ADD + MAIL + PARTY) ===== */
+  /* ===== CLEAN FULL-HEIGHT FREE FIRE STYLE RIGHT DRAWER (LOBBY ONLY, ZERO OVERFLOW) ===== */
   body.lb #ts-friends-sidebar {
     position: fixed !important;
     left: auto !important;
     right: max(0px, env(safe-area-inset-right, 0px)) !important;
-    top: max(108px, calc(env(safe-area-inset-top, 0px) + 102px)) !important;
-    bottom: auto !important;
-    width: min(258px, 68vw) !important;
+    top: max(8px, env(safe-area-inset-top, 0px)) !important;
+    bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+    width: min(290px, 76vw) !important;
     height: auto !important;
-    max-height: calc(100vh - 208px) !important;
+    max-height: none !important;
     display: flex !important;
     flex-direction: column !important;
-    gap: 5px !important;
-    padding: 7px 8px !important;
-    border-radius: 12px 0 0 12px !important;
-    background: linear-gradient(180deg, rgba(8, 15, 30, 0.94), rgba(5, 10, 22, 0.96)) !important;
-    border: 1.5px solid rgba(250, 204, 21, 0.48) !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 14px 0 0 14px !important;
+    background: linear-gradient(180deg, rgba(10, 18, 34, 0.97), rgba(6, 12, 24, 0.98)) !important;
+    border: 1.5px solid rgba(250, 204, 21, 0.52) !important;
     border-right: none !important;
-    box-shadow: -10px 10px 30px rgba(0, 0, 0, 0.62) !important;
-    z-index: 42 !important;
+    box-shadow: -12px 0 36px rgba(0, 0, 0, 0.72) !important;
+    z-index: 98 !important;
     overflow: visible !important;
     transform: translateX(100%) !important;
     transition: transform 0.24s cubic-bezier(0.22, 0.8, 0.22, 1) !important;
     pointer-events: auto !important;
+    box-sizing: border-box !important;
   }
   body.lb #ts-friends-sidebar.open {
     transform: translateX(0) !important;
   }
 
-  /* Compact internal sizing so Friends + Add + Mail + Party fit comfortably on landscape phones */
-  body.lb #ts-friends-sidebar .ts-fs-hdr {
-    padding: 2px 2px 4px !important;
-    margin: 0 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-  }
-  body.lb #ts-friends-sidebar .ts-fs-title { font-size: 11px !important; }
-  body.lb #ts-friends-sidebar .ts-fs-myid { padding: 4px 6px !important; border-radius: 7px !important; }
-  body.lb #ts-friends-sidebar .ts-fs-myid-lbl { font-size: 8.5px !important; }
-  body.lb #ts-friends-sidebar .ts-fs-myid-val { font-size: 11.5px !important; }
-  body.lb #ts-friends-sidebar .ts-fs-status { font-size: 9.5px !important; padding: 2px 4px !important; }
-  body.lb #ts-friends-sidebar .ts-fs-add { gap: 4px !important; }
-  body.lb #ts-friends-sidebar .ts-fs-input { padding: 4px 6px !important; font-size: 10.5px !important; }
-  body.lb #ts-friends-sidebar .ts-fs-tabs { gap: 4px !important; }
-  body.lb #ts-friends-sidebar .ts-fs-tab { padding: 4px 6px !important; font-size: 10px !important; }
-  body.lb #ts-friends-sidebar .ts-fs-list {
-    max-height: calc(100vh - 370px) !important;
-    min-height: 46px !important;
+  /* Inner container clips everything cleanly inside the gold border */
+  body.lb #ts-friends-sidebar .ts-fs-inner-clip {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 9px 10px 10px !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
     overflow-y: auto !important;
-    gap: 4px !important;
-    scrollbar-width: none !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+    border-radius: 13px 0 0 13px !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(250, 204, 21, 0.35) transparent !important;
   }
-  body.lb #ts-friends-sidebar .ts-fs-list::-webkit-scrollbar { display: none !important; }
+  body.lb #ts-friends-sidebar .ts-fs-inner-clip > * {
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-hdr {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 2px 2px 6px !important;
+    margin: 0 !important;
+    border-bottom: 1px solid rgba(250, 204, 21, 0.22) !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-title {
+    font-size: 13px !important;
+    font-weight: 900 !important;
+    color: #facc15 !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-close {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 7px !important;
+    font-size: 13px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    color: #f8fafc !important;
+    cursor: pointer !important;
+  }
+  /* Player ID moved cleanly to Profile (الملف الشخصي -> UID) */
+  body.lb #ts-friends-sidebar .ts-fs-myid { display: none !important; }
+  body.lb #ts-friends-sidebar .ts-fs-list[style*="display:none"],
+  body.lb #ts-friends-sidebar .ts-fs-list[style*="display: none"] { display: none !important; }
+  body.lb #ts-friends-sidebar .ts-fs-myid-removed {
+    padding: 6px 8px !important;
+    border-radius: 9px !important;
+    background: rgba(15, 23, 42, 0.85) !important;
+    border: 1px solid rgba(56, 189, 248, 0.28) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-myid-lbl { font-size: 9px !important; color: #94a3b8 !important; }
+  body.lb #ts-friends-sidebar .ts-fs-myid-val { font-size: 13px !important; font-weight: 900 !important; color: #38bdf8 !important; letter-spacing: 0.6px !important; }
+  body.lb #ts-friends-sidebar .ts-fs-status {
+    font-size: 10px !important;
+    padding: 2px 4px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-add {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-input {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+    border-radius: 8px !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-add .ts-fs-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 6px 10px !important;
+    font-size: 11px !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-tabs {
+    display: flex !important;
+    gap: 5px !important;
+    width: 100% !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-tab {
+    flex: 1 1 0 !important;
+    padding: 6px 4px !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-list {
+    flex: 1 1 auto !important;
+    min-height: 70px !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    padding: 2px 0 !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-party {
+    margin-top: auto !important;
+    padding: 7px 8px !important;
+    border-radius: 9px !important;
+    background: rgba(15, 23, 42, 0.9) !important;
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+  }
+  body.lb #ts-friends-sidebar .ts-fs-item {
+    border-radius: 9px !important;
+    overflow: hidden !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
 
   /* Free Fire sliding arrow handle tab on LEFT edge of unified drawer */
   #ts-fs-arrow-handle {
     position: absolute;
-    left: -24px;
+    left: -26px;
     top: 50%;
     transform: translateY(-50%);
-    width: 24px;
-    height: 66px;
-    border: 1.5px solid rgba(250, 204, 21, 0.72);
-    border-right: none;
+    width: 26px;
+    height: 70px;
     border-radius: 10px 0 0 10px;
-    background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(6, 12, 24, 0.98));
-    color: #fde047;
-    font: 900 15px/1 system-ui, sans-serif;
+    background: linear-gradient(180deg, rgba(12, 20, 38, 0.96), rgba(8, 14, 28, 0.98));
+    border: 1.5px solid rgba(250, 204, 21, 0.6);
+    border-right: none;
+    color: #facc15;
+    font-size: 16px;
+    font-weight: 900;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: -5px 0 16px rgba(0, 0, 0, 0.52);
+    box-shadow: -6px 0 18px rgba(0, 0, 0, 0.55);
     padding: 0;
-    z-index: 5;
+    z-index: 2;
   }
-  #ts-fs-arrow-handle:active { background: rgba(250, 204, 21, 0.25); }
-
-  /* Hide the old duplicate #ts-fr-toggle pill so only ONE clean arrow/drawer controls Friends? Keep it compact ABOVE the drawer with zero overlap! */
-  body.lb #ts-fr-toggle {
-    top: max(64px, calc(env(safe-area-inset-top, 0px) + 58px)) !important;
-    right: max(10px, env(safe-area-inset-right, 0px)) !important;
-    z-index: 41 !important;
+  #ts-fs-arrow-handle:active {
+    background: rgba(250, 204, 21, 0.22);
   }
 
-  /* STRICT LOBBY-ONLY VISIBILITY — NEVER appear outside Lobby! */
+  /* Hide completely outside Lobby & inside every lobby modal/sub-page */
   body:not(.lb) #ts-friends-sidebar,
-  body:not(.lb) #ts-fr-toggle,
   body.ts-match-focus #ts-friends-sidebar,
-  body.ts-match-focus #ts-fr-toggle,
   body.settings-open #ts-friends-sidebar,
-  body.settings-open #ts-fr-toggle,
   body.vault-open #ts-friends-sidebar,
-  body.vault-open #ts-fr-toggle,
   body.shop-open #ts-friends-sidebar,
-  body.shop-open #ts-fr-toggle,
+  body.shop-tryon #ts-friends-sidebar,
   body.bp-open #ts-friends-sidebar,
-  body.bp-open #ts-fr-toggle,
   body.gear-open #ts-friends-sidebar,
-  body.gear-open #ts-fr-toggle,
   body.career-open #ts-friends-sidebar,
-  body.career-open #ts-fr-toggle,
   body.char-open #ts-friends-sidebar,
-  body.char-open #ts-fr-toggle,
+  body.char-room #ts-friends-sidebar,
   body.rewards-open #ts-friends-sidebar,
-  body.rewards-open #ts-fr-toggle,
   body.pirate-crate-open #ts-friends-sidebar,
-  body.pirate-crate-open #ts-fr-toggle,
   body.battle-open #ts-friends-sidebar,
-  body.battle-open #ts-fr-toggle,
-  body.online-open #ts-friends-sidebar,
-  body.online-open #ts-fr-toggle,
-  body.ts-ff-emotes-open #ts-friends-sidebar,
-  body.ts-ff-emotes-open #ts-fr-toggle {
+  body.online-open #ts-friends-sidebar {
     display: none !important;
-    visibility: hidden !important;
     pointer-events: none !important;
   }
 
-  @media (orientation: landscape) and (max-height: 560px) {
-    body.lb #ts-friends-sidebar {
-      top: max(96px, calc(env(safe-area-inset-top, 0px) + 92px)) !important;
-      max-height: calc(100vh - 186px) !important;
-      width: min(252px, 52vw) !important;
-    }
-    body.lb #ts-friends-sidebar .ts-fs-list {
-      max-height: calc(100vh - 320px) !important;
-    }
-  }
+  /* Hide legacy top-right Friends pill button so there is NO duplicate trigger */
+  #ts-fr-toggle { display: none !important; }
 </style>
 </head>
 <body class="lb">
@@ -7748,7 +7832,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           </div>
         </div>
         <div class="cp-uid-bar">
-          <span>UID: <b id="cp-uid">22245128</b></span>
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <span>UID: <b id="cp-uid">--------</b></span>
+            <button id="cp-copy-uid" type="button" style="padding:2px 8px;border-radius:6px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#38bdf8;font-size:10px;font-weight:800;cursor:pointer;font-family:inherit;">نسخ</button>
+          </span>
           <span id="cp-xp-mini">0 / 100 XP</span>
         </div>
 
@@ -35636,6 +35723,25 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         });
       }
       window.__TS_SYNC_LOBBY_SQUAD = syncLobbySquadAvatars;
+      window.__TS_PROJECT_LOBBY_FEET = function () {
+        const res = { me: null, peers: [] };
+        try {
+          if (!hasThree || !LC || !LC.position) return res;
+          const w = window.innerWidth || 800, h = window.innerHeight || 600;
+          const v = new THREE.Vector3();
+          v.set(0, -0.18, 0);
+          v.project(LC);
+          if (v.z <= 1) res.me = { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
+          _lobbySquadGroupMap.forEach((entry, id) => {
+            if (!entry || !entry.wrap) return;
+            v.set(entry.wrap.position.x, -0.18, entry.wrap.position.z);
+            v.project(LC);
+            if (v.z > 1) return;
+            res.peers.push({ id, name: entry.name || 'صديق', x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h });
+          });
+        } catch (_) {}
+        return res;
+      };
 
       function _playSquadMemberEmote(playerId, dance) {
         const entry = _lobbySquadGroupMap.get(playerId);
@@ -41555,7 +41661,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         });
       };
       window.__TS_ONLINE_HANDLE_MSG = function(msg) {
-        try { if (msg) handleNetMsg(msg); } catch (_) {}
+        try {
+          if (!msg) return;
+          if (msg.type === 'state' && !document.body.classList.contains('lb')) {
+            ONL.inMatch = true;
+          }
+          handleNetMessage(msg, msg.fromId || msg.id);
+        } catch (e) { console.error('[TS] handleNetMessage error:', e); }
       };
       window.__TS_ONLINE_START_LOOPS = function() {
         try { startLoops(); } catch (_) {}
@@ -41566,6 +41678,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       window.__TS_ONLINE_APPLY_PARTY_SLOTS = function() {
         try {
           if (!ONL.active || !Array.isArray(ONL.players) || ONL.players.length <= 1) return;
+          if (ONL.remoteStates && typeof ONL.remoteStates.clear === 'function') ONL.remoteStates.clear();
           const pl = _getPl();
           if (!Array.isArray(pl) || !pl.length) return;
           const myEntry = ONL.players.find(x => (x.id || x.playerId) === ONL.myId);
@@ -44894,13 +45007,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     <div class="ts-fs-title">👥 الأصدقاء والبريد</div>
     <button class="ts-fs-close" id="ts-fs-close" type="button">✕</button>
   </div>
-  <div class="ts-fs-myid">
-    <div class="ts-fs-myid-txt">
-      <span class="ts-fs-myid-lbl">الـ ID الخاص بك (شاركه مع أصحابك)</span>
-      <span class="ts-fs-myid-val" id="ts-fs-myid-val">--------</span>
-    </div>
-    <button class="ts-fs-btn primary" id="ts-fs-copy-id" type="button">نسخ</button>
-  </div>
+
   <div class="ts-fs-status">
     <span class="ts-fr-dot" id="ts-fr-dot-lg"></span>
     <span id="ts-fs-status-txt">جارٍ الاتصال بالسيرفر...</span>
@@ -45123,7 +45230,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   #ts-lobby-mic-btn {
     position: fixed;
     left: max(12px, env(safe-area-inset-left, 0px));
-    bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    bottom: max(60px, calc(env(safe-area-inset-bottom, 0px) + 60px));
     z-index: 94;
     display: none;
     align-items: center;
@@ -45176,10 +45283,16 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     color: #fff !important;
   }
 </style>
-<button id="ts-lobby-mic-btn" type="button" aria-label="مايك الفريق">
-  <span class="ts-lm-dot"></span>
-  <span id="ts-lobby-mic-lbl">🎙️ المايك: مغلق</span>
-</button>
+<div id="ts-lobby-mic-btn" role="group" aria-label="صوت الفريق">
+  <button id="ts-lm-mic-part" type="button" aria-label="المايك" title="المايك">
+    <svg id="ts-lm-mic-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"></svg>
+  </button>
+  <span class="ts-lm-sep"></span>
+  <button id="ts-lm-spk-part" type="button" aria-label="السماعة" title="السماعة">
+    <svg id="ts-lm-spk-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"></svg>
+  </button>
+</div>
+<div id="ts-lobby-peer-mics" aria-hidden="true"></div>
 
 <div id="ts-invite-toast" role="alert">
   <div class="ts-inv-msg" id="ts-inv-msg">دعوة لعب</div>
@@ -45280,6 +45393,24 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   const $ = id => document.getElementById(id);
   const myIdEl = $('ts-fs-myid-val');
   if (myIdEl) myIdEl.textContent = MY_ID;
+  const _cpUidEl = $('cp-uid');
+  if (_cpUidEl) _cpUidEl.textContent = MY_ID;
+  const _cpCopyBtn = $('cp-copy-uid');
+  if (_cpCopyBtn) {
+    _cpCopyBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(MY_ID).catch(() => {});
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = MY_ID; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); ta.remove();
+        }
+      } catch (_) {}
+      showToast('✓ تم نسخ الـ ID الخاص بك: ' + MY_ID);
+    });
+  }
 
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -45481,29 +45612,81 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   }
 
 
-  // ===== PARTY LOBBY VOICE CHAT (WebRTC over Railway WS) =====
+  // ===== PARTY LOBBY & MATCH VOICE CHAT (WebRTC + TURN + ICE Queue + Auto-Reconnect) =====
   const ICE_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' }
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    {
+      urls: [
+        'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:443',
+        'turn:openrelay.metered.ca:443?transport=tcp'
+      ],
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    }
   ];
   let voiceLocalStream = null;
   let voiceMicOn = false;
-  const voicePeers = new Map(); // remoteId -> RTCPeerConnection
-  const voiceAudios = new Map(); // remoteId -> HTMLAudioElement
+  const voicePeers = new Map();       // remoteId -> RTCPeerConnection
+  const voiceAudios = new Map();      // remoteId -> HTMLAudioElement
+  const voicePendingIce = new Map();  // remoteId -> Array<RTCIceCandidateInit>
+  const voiceConnected = new Set();   // remoteId currently connected
+  const peerMicState = new Map();     // playerId -> boolean
+  let voiceSpeakerOn = true;
+
+  const SVG_MIC_ON = '<path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11z"/>';
+  const SVG_MIC_OFF = '<path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-5.4-1.8l4.7 4.7a3 3 0 0 1-.4 1.6L12 14zm-3-3.1V9.5L7.1 7.6A3 3 0 0 0 9 11v.1zM17 11a1 1 0 1 0-2 0c0 .6-.2 1.2-.5 1.7l1.5 1.5c.6-.9 1-2 1-3.2zM5.3 3.3 3.9 4.7l3 3V11a5 5 0 0 0 4.1 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1c.9-.1 1.7-.5 2.4-1l3.9 3.9 1.4-1.4L5.3 3.3z"/>';
+  const SVG_SPK_ON = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/>';
+  const SVG_SPK_OFF = '<path d="M16.5 12a4.5 4.5 0 0 0-2.5-4v2.2l2.4 2.4c.1-.2.1-.4.1-.6zm2.5 0c0 .9-.2 1.8-.5 2.6l1.5 1.5A8.9 8.9 0 0 0 21 12c0-4.3-3-7.9-7-8.8v2.1a7 7 0 0 1 5 6.7zM4.3 3 3 4.3 7.7 9H3v6h4l5 5v-6.7l4.2 4.2c-.7.5-1.4.9-2.2 1.2v2.1a8.8 8.8 0 0 0 3.7-1.8l2 2L21 19.7 4.3 3zM12 4 9.9 6.1 12 8.2V4z"/>';
+
+  function broadcastMyMicState() {
+    try { sendWS({ type: 'mic_state', micOn: !!voiceMicOn }); } catch (_) {}
+  }
+
+  function renderPeerMicBadges() {
+    const host = $('ts-lobby-peer-mics');
+    if (!host) return;
+    const inLobby = document.body.classList.contains('lb');
+    const inParty = Array.isArray(partyPlayers) && partyPlayers.length >= 2;
+    if (!inLobby || !inParty) { host.innerHTML = ''; return; }
+    const proj = (typeof window.__TS_PROJECT_LOBBY_FEET === 'function') ? window.__TS_PROJECT_LOBBY_FEET() : { me: null, peers: [] };
+    const pill = $('ts-lobby-mic-btn');
+    if (pill && proj.me) {
+      pill.style.left = Math.round(proj.me.x) + 'px';
+      pill.style.top = Math.round(proj.me.y + 8) + 'px';
+    }
+    const peers = proj.peers || [];
+    if (!peers.length) { host.innerHTML = ''; return; }
+    host.innerHTML = peers.map(p => {
+      const on = !!peerMicState.get(p.id);
+      return '<div class="ts-peer-mic-badge' + (on ? ' on' : '') + '" style="left:' + Math.round(p.x) + 'px;top:' + Math.round(p.y + 8) + 'px;">' +
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">' + (on ? SVG_MIC_ON : SVG_MIC_OFF) + '</svg>' +
+      '</div>';
+    }).join('');
+  }
+  setInterval(renderPeerMicBadges, 200);
 
   function updateVoiceUI() {
     const floatBtn = $('ts-lobby-mic-btn');
     const floatLbl = $('ts-lobby-mic-lbl');
     const sideBtn = $('ts-fs-mic');
     const inParty = Array.isArray(partyPlayers) && partyPlayers.length >= 2;
+    const isLinked = voiceConnected.size > 0;
     if (floatBtn) {
       floatBtn.classList.toggle('show', inParty);
       floatBtn.classList.toggle('on', voiceMicOn);
     }
-    if (floatLbl) floatLbl.textContent = voiceMicOn ? '🎤 المايك: شغّال' : '🎙️ المايك: مغلق';
+    const micSvg = $('ts-lm-mic-svg');
+    const spkSvg = $('ts-lm-spk-svg');
+    if (micSvg) micSvg.innerHTML = voiceMicOn ? SVG_MIC_ON : SVG_MIC_OFF;
+    if (spkSvg) spkSvg.innerHTML = voiceSpeakerOn ? SVG_SPK_ON : SVG_SPK_OFF;
+    renderPeerMicBadges();
     if (sideBtn) {
       sideBtn.classList.toggle('on', voiceMicOn);
-      sideBtn.textContent = voiceMicOn ? '🎤 شغّال' : '🎙️ المايك';
+      sideBtn.textContent = voiceMicOn ? (isLinked ? '🎤 متصل ✓' : '🎤 شغّال') : '🎙️ المايك';
     }
   }
 
@@ -45512,6 +45695,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     if (pc) { try { pc.close(); } catch (_) {} voicePeers.delete(remoteId); }
     const aud = voiceAudios.get(remoteId);
     if (aud) { try { aud.srcObject = null; aud.remove(); } catch (_) {} voiceAudios.delete(remoteId); }
+    voicePendingIce.delete(remoteId);
+    voiceConnected.delete(remoteId);
+    updateVoiceUI();
   }
 
   function closeAllVoicePeers() {
@@ -45524,34 +45710,87 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       aud = document.createElement('audio');
       aud.autoplay = true;
       aud.playsInline = true;
+      aud.setAttribute('playsinline', '');
+      aud.setAttribute('webkit-playsinline', '');
       aud.style.display = 'none';
       document.body.appendChild(aud);
       voiceAudios.set(remoteId, aud);
     }
     aud.srcObject = stream;
-    try { const p = aud.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+    aud.volume = 1.0;
+    aud.muted = false;
+    try {
+      const p = aud.play();
+      if (p && p.catch) p.catch(() => {
+        const unlock = () => {
+          voiceAudios.forEach(a => { a.muted = false; a.volume = 1.0; a.play().catch(() => {}); });
+          document.removeEventListener('pointerdown', unlock);
+        };
+        document.addEventListener('pointerdown', unlock, { once: true });
+      });
+    } catch (_) {}
+  }
+
+  async function flushPendingIce(remoteId, pc) {
+    const q = voicePendingIce.get(remoteId);
+    if (!q || !q.length || !pc || !pc.remoteDescription) return;
+    voicePendingIce.delete(remoteId);
+    for (const c of q) {
+      try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+    }
+  }
+
+  function ensureLocalTracksOnPC(pc) {
+    if (!pc || !voiceLocalStream) return;
+    const tracks = voiceLocalStream.getAudioTracks();
+    const senders = pc.getSenders();
+    for (const track of tracks) {
+      const existing = senders.find(s => s.track && s.track.kind === 'audio');
+      if (existing) {
+        if (existing.track !== track) {
+          try { existing.replaceTrack(track); } catch (_) {}
+        }
+      } else {
+        try { pc.addTrack(track, voiceLocalStream); } catch (_) {}
+      }
+    }
   }
 
   function getOrCreateVoicePC(remoteId) {
     if (voicePeers.has(remoteId)) return voicePeers.get(remoteId);
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS, iceCandidatePoolSize: 4 });
     voicePeers.set(remoteId, pc);
-    if (voiceLocalStream) {
-      voiceLocalStream.getAudioTracks().forEach(track => {
-        try { pc.addTrack(track, voiceLocalStream); } catch (_) {}
-      });
-    }
+    ensureLocalTracksOnPC(pc);
     pc.onicecandidate = ev => {
       if (ev.candidate) {
         sendWS({ type: 'voice_signal', targetId: remoteId, signal: { kind: 'ice', candidate: ev.candidate } });
       }
     };
     pc.ontrack = ev => {
-      if (ev.streams && ev.streams[0]) attachVoiceAudio(remoteId, ev.streams[0]);
+      const stream = (ev.streams && ev.streams[0]) ? ev.streams[0] : (ev.track ? new MediaStream([ev.track]) : null);
+      if (stream) {
+        attachVoiceAudio(remoteId, stream);
+        voiceConnected.add(remoteId);
+        updateVoiceUI();
+      }
     };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      const st = pc.connectionState;
+      if (st === 'connected') {
+        voiceConnected.add(remoteId);
+        updateVoiceUI();
+        try { showToast('✅ تم توصيل الصوت مع صديقك!'); } catch (_) {}
+      } else if (st === 'failed' || st === 'closed') {
+        voiceConnected.delete(remoteId);
+        updateVoiceUI();
         closeVoicePeer(remoteId);
+        // Auto-retry connection if still in party and mic is on
+        if (voiceMicOn && (partyPlayers || []).some(p => (p.playerId || p.id) === remoteId)) {
+          setTimeout(() => { if (voiceMicOn) offerVoiceTo(remoteId); }, 1500);
+        }
+      } else if (st === 'disconnected') {
+        voiceConnected.delete(remoteId);
+        updateVoiceUI();
       }
     };
     return pc;
@@ -45560,18 +45799,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   async function offerVoiceTo(remoteId) {
     if (!remoteId || remoteId === MY_ID) return;
     const pc = getOrCreateVoicePC(remoteId);
-    if (voiceLocalStream) {
-      const senders = pc.getSenders();
-      voiceLocalStream.getAudioTracks().forEach(track => {
-        if (!senders.some(s => s.track === track)) {
-          try { pc.addTrack(track, voiceLocalStream); } catch (_) {}
-        }
-      });
-    }
+    ensureLocalTracksOnPC(pc);
     try {
       const offer = await pc.createOffer({ offerToReceiveAudio: true });
       await pc.setLocalDescription(offer);
-      sendWS({ type: 'voice_signal', targetId: remoteId, signal: { kind: 'offer', sdp: offer } });
+      sendWS({ type: 'voice_signal', targetId: remoteId, signal: { kind: 'offer', sdp: pc.localDescription } });
     } catch (_) {}
   }
 
@@ -45580,24 +45812,29 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     const pc = getOrCreateVoicePC(fromId);
     try {
       if (signal.kind === 'offer' && signal.sdp) {
-        await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
-        if (voiceLocalStream) {
-          const senders = pc.getSenders();
-          voiceLocalStream.getAudioTracks().forEach(track => {
-            if (!senders.some(s => s.track === track)) {
-              try { pc.addTrack(track, voiceLocalStream); } catch (_) {}
-            }
-          });
+        const polite = String(MY_ID) > String(fromId);
+        if (pc.signalingState !== 'stable') {
+          if (!polite) return;
+          try { await pc.setLocalDescription({ type: 'rollback' }); } catch (_) {}
         }
+        await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+        await flushPendingIce(fromId, pc);
+        ensureLocalTracksOnPC(pc);
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
-        sendWS({ type: 'voice_signal', targetId: fromId, signal: { kind: 'answer', sdp: answer } });
+        sendWS({ type: 'voice_signal', targetId: fromId, signal: { kind: 'answer', sdp: pc.localDescription } });
       } else if (signal.kind === 'answer' && signal.sdp) {
-        if (pc.signalingState !== 'stable') {
+        if (pc.signalingState === 'have-local-offer') {
           await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+          await flushPendingIce(fromId, pc);
         }
       } else if (signal.kind === 'ice' && signal.candidate) {
-        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
+        if (pc.remoteDescription && pc.remoteDescription.type) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(signal.candidate)); } catch (_) {}
+        } else {
+          if (!voicePendingIce.has(fromId)) voicePendingIce.set(fromId, []);
+          voicePendingIce.get(fromId).push(signal.candidate);
+        }
       }
     } catch (_) {}
   }
@@ -45610,7 +45847,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     updateVoiceUI();
     if (voiceMicOn) {
       ids.forEach(rid => {
-        if (!voicePeers.has(rid) || String(MY_ID) < String(rid)) offerVoiceTo(rid);
+        if (!voicePeers.has(rid) || !voiceConnected.has(rid)) offerVoiceTo(rid);
       });
     }
   }
@@ -45620,9 +45857,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       showToast('ادخل فريقاً مع صديق أولاً لتشغيل المايك');
       return;
     }
+    // Unlock any waiting remote <audio> elements on this user gesture
+    voiceAudios.forEach(a => { a.muted = false; a.volume = 1.0; a.play().catch(() => {}); });
     if (voiceLocalStream) {
       voiceMicOn = !voiceMicOn;
       voiceLocalStream.getAudioTracks().forEach(t => { t.enabled = voiceMicOn; });
+      broadcastMyMicState();
       updateVoiceUI();
       if (voiceMicOn) {
         partyPlayers.forEach(p => {
@@ -45643,12 +45883,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         video: false
       });
       voiceMicOn = true;
+      broadcastMyMicState();
       updateVoiceUI();
       partyPlayers.forEach(p => {
         const rid = p.playerId || p.id;
         if (rid && rid !== MY_ID) offerVoiceTo(rid);
       });
-      showToast('🎤 تم تفعيل المايك — يمكنك التحدث مع فريقك الآن');
+      showToast('🎤 تم تفعيل المايك — جارٍ توصيل الصوت مع فريقك...');
     } catch (err) {
       const n = err && err.name;
       if (n === 'NotAllowedError' || n === 'PermissionDeniedError') {
@@ -45808,6 +46049,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           ONL.mode = 'ws';
           ONL.ws = ws;
           ONL.myId = MY_ID;
+          if (Array.isArray(ONL.players) && ONL.players.length > 1) ONL.active = true;
+          if (data.type === 'state' && !document.body.classList.contains('lb')) ONL.inMatch = true;
         }
         if (typeof window.__TS_ONLINE_HANDLE_MSG === 'function') {
           window.__TS_ONLINE_HANDLE_MSG(data);
@@ -45960,6 +46203,17 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           renderParty();
           return;
         }
+        if (data.type === 'profile_data' && data.playerId) {
+          if (typeof window.__TS_SHOW_FRIEND_PROFILE === 'function') {
+            window.__TS_SHOW_FRIEND_PROFILE(data);
+          }
+          return;
+        }
+        if (data.type === 'mic_state' && data.playerId) {
+          peerMicState.set(data.playerId, !!data.micOn);
+          renderPeerMicBadges();
+          return;
+        }
         if (data.type === 'voice_signal' && data.fromId && data.signal) {
           handleVoiceSignal(data.fromId, data.signal);
           return;
@@ -45998,7 +46252,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (data.roomMode && !computeIsLeader()) window.__tsMode = data.roomMode;
           if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
           renderParty();
+          if (Array.isArray(data.players)) {
+            data.players.forEach(p => {
+              const pid = p.playerId || p.id;
+              if (pid && typeof p.micOn === 'boolean') peerMicState.set(pid, p.micOn);
+            });
+          }
           syncVoicePeers();
+          renderPeerMicBadges();
           syncGlobalONL(data);
           return;
         }
@@ -46020,6 +46281,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             }
           } catch (_) {}
           applyPartyRoleUI();
+          try {
+            if (window.__TS_ONLINE && Array.isArray(partyPlayers) && partyPlayers.length > 1) {
+              window.__TS_ONLINE.active = true;
+              window.__TS_ONLINE.inMatch = true;
+            }
+          } catch (_) {}
           if (typeof window.__TS_LAUNCH_PARTY_MATCH === 'function') {
             showToast('🎮 القائد بدأ المباراة — جارٍ دخولك مع فريقك...');
             window.__TS_LAUNCH_PARTY_MATCH(data.map, data.mode || data.roomMode);
@@ -46140,7 +46407,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     updateVoiceUI();
     syncLobby3D();
   });
-  if ($('ts-lobby-mic-btn')) $('ts-lobby-mic-btn').addEventListener('click', togglePartyMic);
+  if ($('ts-lm-mic-part')) $('ts-lm-mic-part').addEventListener('click', (e) => { e.stopPropagation(); togglePartyMic(); });
+  if ($('ts-lm-spk-part')) $('ts-lm-spk-part').addEventListener('click', (e) => {
+    e.stopPropagation();
+    voiceSpeakerOn = !voiceSpeakerOn;
+    voiceAudios.forEach(a => { a.muted = !voiceSpeakerOn; });
+    updateVoiceUI();
+    showToast(voiceSpeakerOn ? '🔊 تم تشغيل صوت الفريق' : '🔇 تم كتم صوت الفريق');
+  });
   if ($('ts-fs-mic')) $('ts-fs-mic').addEventListener('click', togglePartyMic);
   updateVoiceUI();
 
@@ -60798,6 +61072,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     const sb = document.getElementById('ts-friends-sidebar');
     const h = document.getElementById('ts-fs-arrow-handle');
     if (!sb || !h) return;
+    if (!sb.querySelector('.ts-fs-inner-clip')) {
+      const clip = document.createElement('div');
+      clip.className = 'ts-fs-inner-clip';
+      Array.from(sb.children).forEach(ch => {
+        if (ch !== h) clip.appendChild(ch);
+      });
+      sb.appendChild(clip);
+    }
     const syncArrow = () => {
       h.textContent = sb.classList.contains('open') ? '❯' : '❮';
     };
@@ -60823,10 +61105,475 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     });
     bodyMo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     syncArrow();
+
+    // ===== Friend Profile Modal Logic (click friend name/avatar to view their bio & stats) =====
+    const fpModal = document.getElementById('ts-friend-profile-modal');
+    const fpClose = document.getElementById('ts-fp-close');
+    const fpCopy = document.getElementById('ts-fp-copy-uid');
+    const fpInv = document.getElementById('ts-fp-invite');
+    let curFpId = '';
+    function renderFriendProfile(d) {
+      if (!fpModal || !d) return;
+      curFpId = String(d.playerId || '');
+      const hero = document.getElementById('ts-fp-hero');
+      const av = document.getElementById('ts-fp-av');
+      const nm = document.getElementById('ts-fp-name');
+      const bio = document.getElementById('ts-fp-bio');
+      const lv = document.getElementById('ts-fp-lv');
+      const st = document.getElementById('ts-fp-status');
+      const uid = document.getElementById('ts-fp-uid');
+      const mt = document.getElementById('ts-fp-matches');
+      const kl = document.getElementById('ts-fp-kills');
+      const wn = document.getElementById('ts-fp-wins');
+      const rt = document.getElementById('ts-fp-rate');
+      const tl = document.getElementById('ts-fp-title');
+      if (hero) hero.style.backgroundImage = d.banner ? ('url(' + String(d.banner).replace(/[()]/g, '') + ')') : '';
+      if (av) {
+        if (d.avatar) av.innerHTML = '<img src="' + String(d.avatar).replace(/"/g, '') + '" alt="">';
+        else av.textContent = String(d.name || 'P').trim().charAt(0).toUpperCase();
+      }
+      if (nm) nm.textContent = d.name || ('لاعب #' + curFpId.slice(-4));
+      if (bio) bio.textContent = d.bio || 'جاهز للمعركة';
+      if (lv) lv.textContent = '⭐ ' + (d.level || 'Lv.1');
+      if (st) {
+        st.textContent = d.online ? '● متصل الآن' : '● غير متصل';
+        st.style.color = d.online ? '#4ade80' : '#94a3b8';
+        st.style.borderColor = d.online ? 'rgba(74,222,128,0.5)' : 'rgba(148,163,184,0.35)';
+      }
+      if (uid) uid.textContent = curFpId || '--------';
+      if (mt) mt.textContent = '🎮 ' + Number(d.matches || 0) + ' مباراة';
+      if (kl) kl.textContent = String(Number(d.kills || 0));
+      if (wn) wn.textContent = String(Number(d.wins || 0));
+      if (rt) rt.textContent = String(d.rate || '0%');
+      if (tl) tl.textContent = '★ ' + String(d.title || 'مقاتل الساحة التكتيكي');
+      fpModal.classList.add('open');
+    }
+    window.__TS_SHOW_FRIEND_PROFILE = renderFriendProfile;
+    if (fpClose && fpModal) fpClose.onclick = () => fpModal.classList.remove('open');
+    if (fpModal) fpModal.onclick = (e) => { if (e.target === fpModal) fpModal.classList.remove('open'); };
+    if (fpCopy) {
+      fpCopy.onclick = () => {
+        if (!curFpId) return;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(curFpId).catch(() => {});
+        } catch (_) {}
+        try { if (typeof toast === 'function') toast('✓ تم نسخ UID الصديق: ' + curFpId); } catch (_) {}
+      };
+    }
+    if (fpInv) {
+      fpInv.onclick = () => {
+        if (!curFpId) return;
+        if (window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
+          window.__TS_FRIENDS_API.sendWS({ type: 'invite_friend', targetId: curFpId });
+          try { if (typeof toast === 'function') toast('✓ تم إرسال دعوة الفريق لصديقك!'); } catch (_) {}
+        }
+        if (fpModal) fpModal.classList.remove('open');
+      };
+    }
+    // Delegate click on friend banner card left area (avatar / name)
+    const frListEl = document.getElementById('ts-fs-list');
+    if (frListEl) {
+      frListEl.addEventListener('click', (ev) => {
+        if (ev.target.closest('button')) return;
+        const card = ev.target.closest('.ts-fs-item[data-fid]');
+        if (!card) return;
+        const fid = card.getAttribute('data-fid');
+        if (!fid) return;
+        const nameEl = card.querySelector('.ts-fr-name');
+        const imgEl = card.querySelector('.ts-fr-avatar-wrap img');
+        const bgMatch = (card.style.backgroundImage || '').match(/url\(["']?([^"')]+)["']?\)/);
+        renderFriendProfile({
+          playerId: fid,
+          name: nameEl ? nameEl.textContent.trim() : ('لاعب #' + fid.slice(-4)),
+          online: card.classList.contains('online'),
+          avatar: imgEl ? imgEl.src : '',
+          banner: bgMatch ? bgMatch[1] : '',
+          bio: 'جارٍ تحميل السيرة...',
+          level: 'Lv.1', kills: 0, wins: 0, matches: 0, rate: '0%', title: 'مقاتل الساحة التكتيكي'
+        });
+        if (window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
+          window.__TS_FRIENDS_API.sendWS({ type: 'get_profile', targetId: fid });
+        }
+      });
+    }
+    // Sync MY profile bio & stats to server periodically when changed
+    let _lastProfSig = '';
+    function pushMyProfile() {
+      if (!window.__TS_FRIENDS_API || typeof window.__TS_FRIENDS_API.sendWS !== 'function') return;
+      const nm = (document.getElementById('cp-card-name') || {}).textContent || 'Player';
+      const bio = (document.getElementById('cp-card-bio') || {}).textContent || 'جاهز للمعركة';
+      const lv = (document.getElementById('cp-av-lv') || {}).textContent || 'Lv.1';
+      const mt = parseInt(((document.getElementById('cp-card-matches-mini') || {}).textContent || '0'), 10) || 0;
+      const kl = parseInt(((document.getElementById('cp-c-kills') || {}).textContent || '0'), 10) || 0;
+      const wn = parseInt(((document.getElementById('cp-c-wins') || {}).textContent || '0'), 10) || 0;
+      const rt = (document.getElementById('cp-c-rate') || {}).textContent || '0%';
+      const tl = (document.getElementById('cp-ribbon-title') || {}).textContent || 'مقاتل الساحة التكتيكي';
+      const sig = [nm, bio, lv, mt, kl, wn, rt, tl].join('|');
+      if (sig === _lastProfSig) return;
+      _lastProfSig = sig;
+      window.__TS_FRIENDS_API.sendWS({
+        type: 'profile_update',
+        name: nm.trim(),
+        profile: { bio: bio.trim(), level: lv.trim(), matches: mt, kills: kl, wins: wn, rate: rt.trim(), title: tl.trim() }
+      });
+    }
+    setTimeout(pushMyProfile, 2200);
+    setInterval(pushMyProfile, 6000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUnifiedDrawer);
   else initUnifiedDrawer();
 })();
 </script>
+
+<style id="ts-friend-profile-css">
+  #ts-friend-profile-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(6px);
+    padding: 14px;
+    direction: rtl;
+    box-sizing: border-box;
+  }
+  #ts-friend-profile-modal.open { display: flex; }
+  .ts-fp-card {
+    width: min(390px, 94vw);
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(12, 22, 42, 0.98), rgba(6, 12, 24, 0.99));
+    border: 1.5px solid rgba(250, 204, 21, 0.6);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    overflow: hidden;
+    color: #f8fafc;
+    font-family: inherit;
+  }
+  .ts-fp-hero {
+    position: relative;
+    height: 112px;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: flex-end;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .ts-fp-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(2, 6, 23, 0.2), rgba(2, 6, 23, 0.88));
+  }
+  .ts-fp-close {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 3;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(15, 23, 42, 0.8);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .ts-fp-av {
+    position: relative;
+    z-index: 2;
+    width: 58px;
+    height: 58px;
+    border-radius: 12px;
+    border: 2px solid #facc15;
+    background: #0f172a;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 900;
+    color: #fde047;
+    flex-shrink: 0;
+  }
+  .ts-fp-av img { width: 100%; height: 100%; object-fit: cover; }
+  .ts-fp-info {
+    position: relative;
+    z-index: 2;
+    min-width: 0;
+    flex: 1;
+  }
+  .ts-fp-name {
+    font-size: 16px;
+    font-weight: 900;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ts-fp-bio {
+    font-size: 11.5px;
+    color: #cbd5e1;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ts-fp-badges {
+    display: flex;
+    gap: 5px;
+    margin-top: 5px;
+    flex-wrap: wrap;
+  }
+  .ts-fp-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    color: #fde68a;
+  }
+  .ts-fp-uidbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    background: rgba(15, 23, 42, 0.85);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 11.5px;
+    font-weight: 800;
+  }
+  .ts-fp-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    padding: 10px 12px;
+  }
+  .ts-fp-stat {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .ts-fp-stat b { display: block; font-size: 15px; color: #facc15; }
+  .ts-fp-stat small { font-size: 10px; color: #94a3b8; font-weight: 700; }
+  .ts-fp-title {
+    margin: 0 12px 10px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #fde68a;
+    background: linear-gradient(90deg, rgba(161, 98, 7, 0.28), rgba(202, 138, 4, 0.16), rgba(161, 98, 7, 0.28));
+    border: 1px solid rgba(250, 204, 21, 0.35);
+  }
+  .ts-fp-actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 12px 12px;
+  }
+  .ts-fp-actions button {
+    flex: 1;
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    border: none;
+  }
+  #ts-fp-invite {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #fff;
+  }
+  #ts-fp-copy-uid {
+    background: rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #38bdf8;
+    padding: 3px 9px;
+    border-radius: 7px;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .ts-fs-item.ts-fr-banner-card .ts-fr-card-left { cursor: pointer; }
+</style>
+<div id="ts-friend-profile-modal" role="dialog" aria-modal="true" aria-label="سيرة الصديق">
+  <div class="ts-fp-card">
+    <div class="ts-fp-hero" id="ts-fp-hero">
+      <button class="ts-fp-close" id="ts-fp-close" type="button">✕</button>
+      <div class="ts-fp-av" id="ts-fp-av">P</div>
+      <div class="ts-fp-info">
+        <div class="ts-fp-name" id="ts-fp-name">لاعب</div>
+        <div class="ts-fp-bio" id="ts-fp-bio">جاهز للمعركة</div>
+        <div class="ts-fp-badges">
+          <span class="ts-fp-badge" id="ts-fp-lv">⭐ Lv.1</span>
+          <span class="ts-fp-badge" id="ts-fp-status">● غير متصل</span>
+        </div>
+      </div>
+    </div>
+    <div class="ts-fp-uidbar">
+      <span style="display:inline-flex;align-items:center;gap:6px;direction:ltr;">
+        <span style="color:#94a3b8;">UID:</span>
+        <b id="ts-fp-uid" style="color:#f8ff7a;">--------</b>
+        <button id="ts-fp-copy-uid" type="button">نسخ</button>
+      </span>
+      <span id="ts-fp-matches" style="color:#cbd5e1;">🎮 0 مباراة</span>
+    </div>
+    <div class="ts-fp-stats">
+      <div class="ts-fp-stat"><b id="ts-fp-kills">0</b><small>الإقصاءات</small></div>
+      <div class="ts-fp-stat"><b id="ts-fp-wins">0</b><small>الانتصارات</small></div>
+      <div class="ts-fp-stat"><b id="ts-fp-rate">0%</b><small>نسبة الفوز</small></div>
+    </div>
+    <div class="ts-fp-title" id="ts-fp-title">★ مقاتل الساحة التكتيكي</div>
+    <div class="ts-fp-actions">
+      <button id="ts-fp-invite" type="button">＋ دعوة للفريق</button>
+    </div>
+  </div>
+</div>
+
+<style id="ts-fps-top-lobby-only-css">
+  /* Move FPS counter to top-center-right (between coins bar & ping) and show ONLY in Lobby */
+  body.lb #fps,
+  body.lb #fps-pill {
+    top: max(18px, calc(env(safe-area-inset-top, 0px) + 14px)) !important;
+    bottom: auto !important;
+    left: 62% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    z-index: 40 !important;
+  }
+  body:not(.lb) #fps,
+  body:not(.lb) #fps-pill,
+  body.ts-match-focus #fps,
+  body.ts-match-focus #fps-pill,
+  body.settings-open #fps,
+  body.vault-open #fps,
+  body.shop-open #fps,
+  body.shop-tryon #fps,
+  body.bp-open #fps,
+  body.gear-open #fps,
+  body.career-open #fps,
+  body.char-open #fps,
+  body.char-room #fps,
+  body.rewards-open #fps,
+  body.pirate-crate-open #fps,
+  body.battle-open #fps,
+  body.online-open #fps {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+
+<style id="ts-lobby-foot-mic-css">
+  /* Sleek translucent split Mic | Speaker pill directly below player's feet */
+  #ts-lobby-mic-btn {
+    position: fixed !important;
+    left: 50%;
+    top: 74%;
+    bottom: auto !important;
+    transform: translate(-50%, 6px) !important;
+    z-index: 41 !important;
+    display: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    height: 40px !important;
+    padding: 0 4px !important;
+    border-radius: 10px !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    background: rgba(112, 74, 30, 0.78) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+    backdrop-filter: blur(6px) !important;
+    -webkit-backdrop-filter: blur(6px) !important;
+    pointer-events: auto !important;
+  }
+  body.lb #ts-lobby-mic-btn.show {
+    display: inline-flex !important;
+  }
+  #ts-lobby-mic-btn.on {
+    background: rgba(22, 101, 52, 0.86) !important;
+    border-color: rgba(74, 222, 128, 0.75) !important;
+    box-shadow: 0 0 16px rgba(34, 197, 94, 0.45), 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+  }
+  #ts-lobby-mic-btn button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: #f8fafc;
+    cursor: pointer;
+    padding: 0;
+    border-radius: 7px;
+  }
+  #ts-lobby-mic-btn button:active {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  #ts-lobby-mic-btn .ts-lm-sep {
+    width: 1.5px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.35);
+    border-radius: 2px;
+    margin: 0 2px;
+  }
+
+  /* Peer mic indicator pill directly below each friend's feet in Lobby */
+  #ts-lobby-peer-mics {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+  }
+  body:not(.lb) #ts-lobby-peer-mics,
+  body.ts-match-focus #ts-lobby-peer-mics,
+  body.settings-open #ts-lobby-peer-mics,
+  body.vault-open #ts-lobby-peer-mics,
+  body.shop-open #ts-lobby-peer-mics,
+  body.shop-tryon #ts-lobby-peer-mics,
+  body.bp-open #ts-lobby-peer-mics,
+  body.gear-open #ts-lobby-peer-mics,
+  body.career-open #ts-lobby-peer-mics,
+  body.char-open #ts-lobby-peer-mics,
+  body.char-room #ts-lobby-peer-mics,
+  body.rewards-open #ts-lobby-peer-mics,
+  body.pirate-crate-open #ts-lobby-peer-mics,
+  body.battle-open #ts-lobby-peer-mics,
+  body.online-open #ts-lobby-peer-mics {
+    display: none !important;
+  }
+  .ts-peer-mic-badge {
+    position: fixed;
+    transform: translate(-50%, 6px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 26px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(112, 74, 30, 0.78);
+    color: #f8fafc;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(5px);
+  }
+  .ts-peer-mic-badge.on {
+    background: rgba(22, 101, 52, 0.9);
+    border-color: rgba(74, 222, 128, 0.8);
+    color: #dcfce7;
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.5), 0 4px 14px rgba(0, 0, 0, 0.45);
+  }
+</style>
 </body>
 </html>
