@@ -2788,7 +2788,7 @@
       stroke: rgba(255, 255, 255, 0.52);
       stroke-width: 1.5;
       cursor: pointer;
-      pointer-events: auto;
+      pointer-events: all !important;
       transition: fill .14s ease, stroke .14s ease;
     }
     #lobby-wheel-svg .w-slice.empty {
@@ -6748,423 +6748,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     .arm-cats-row { padding: 2px 10px 4px !important; }
   }
 </style>
-
-
-<style id="ts-ai-buddy-css">
-  #ts-ai-dock {
-    position: fixed;
-    left: 26%;
-    bottom: 12px;
-    z-index: 9500;
-    display: none;
-    align-items: center;
-    gap: 8px;
-    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-    direction: rtl;
-  }
-  body[data-ts-page="lobby"] #ts-ai-dock { display: flex; }
-  .ts-ai-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 9px 18px;
-    border-radius: 999px;
-    border: 1.5px solid rgba(56, 189, 248, 0.55);
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(22, 34, 50, 0.92));
-    color: #f0f9ff;
-    font-size: 13.5px;
-    font-weight: 800;
-    cursor: pointer;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
-    white-space: nowrap;
-  }
-  .ts-ai-btn:hover { transform: translateY(-1px); border-color: #38bdf8; }
-  .ts-ai-btn:active { transform: scale(0.96); }
-  .ts-ai-btn.remove {
-    border-color: rgba(248, 113, 113, 0.55);
-    background: linear-gradient(135deg, rgba(88, 28, 28, 0.94), rgba(110, 32, 32, 0.92));
-    color: #ffe4e6;
-  }
-  .ts-ai-btn.chat {
-    border-color: rgba(52, 211, 153, 0.55);
-    background: linear-gradient(135deg, rgba(10, 74, 52, 0.94), rgba(14, 98, 70, 0.92));
-    color: #dcfce7;
-  }
-  #ts-ai-bubble {
-    position: fixed;
-    left: 26%;
-    bottom: 64px;
-    z-index: 9501;
-    max-width: 290px;
-    padding: 9px 14px;
-    border-radius: 16px 16px 16px 4px;
-    background: rgba(15, 25, 38, 0.95);
-    border: 1.5px solid rgba(14, 165, 233, 0.55);
-    color: #f0f9ff;
-    font-size: 13px;
-    line-height: 1.5;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
-    direction: rtl;
-    display: none;
-    cursor: pointer;
-    animation: tsAiPop 0.22s ease;
-  }
-  #ts-ai-bubble.show { display: block; }
-  body:not([data-ts-page="lobby"]):not([data-ts-page="match"]) #ts-ai-bubble { display: none !important; }
-  body[data-ts-page="match"] #ts-ai-bubble {
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: auto;
-    top: 66px;
-    border-radius: 999px;
-    padding: 6px 14px;
-    background: rgba(15, 23, 42, 0.85);
-    max-width: 82vw;
-    text-align: center;
-  }
-  @keyframes tsAiPop {
-    from { opacity: 0; transform: translateY(6px) scale(0.96); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
-
-  /* Wide right-side chat panel matching the requested layout */
-  #ts-ai-chat {
-    position: fixed;
-    right: 10px;
-    top: 12px;
-    bottom: 12px;
-    width: min(58vw, 680px);
-    min-width: 300px;
-    max-width: calc(100vw - 20px);
-    z-index: 9550;
-    display: none;
-    flex-direction: column;
-    border-radius: 18px;
-    overflow: hidden;
-    background: rgba(11, 20, 32, 0.94);
-    border: 1.5px solid rgba(14, 165, 233, 0.72);
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(56, 189, 248, 0.12);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    direction: rtl;
-    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-  }
-  #ts-ai-chat.open { display: flex; }
-  body:not([data-ts-page="lobby"]) #ts-ai-chat { display: none !important; }
-
-  .ts-ai-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 18px;
-    background: linear-gradient(180deg, rgba(16, 48, 68, 0.88), rgba(14, 34, 48, 0.86));
-    border-bottom: 1px solid rgba(56, 189, 248, 0.22);
-    gap: 10px;
-  }
-  .ts-ai-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 16px;
-    font-weight: 800;
-    color: #f8fafc;
-    min-width: 0;
-  }
-  .ts-ai-title-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ts-ai-dot {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: #4ade80;
-    box-shadow: 0 0 10px rgba(74, 222, 128, 0.85);
-    flex-shrink: 0;
-  }
-  .ts-ai-voice-bar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin: 0 auto;
-    padding: 3px 6px;
-    border-radius: 11px;
-    background: rgba(12, 26, 38, 0.72);
-    border: 1px solid rgba(56, 189, 248, 0.28);
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-  .ts-ai-mic-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    border: 1.5px solid rgba(56, 189, 248, 0.55);
-    background: linear-gradient(135deg, rgba(14, 116, 144, 0.72), rgba(2, 132, 199, 0.58));
-    color: #f8fafc;
-    border-radius: 9px;
-    padding: 6px 12px;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease, box-shadow 0.18s ease;
-  }
-  .ts-ai-mic-btn:hover { background: linear-gradient(135deg, rgba(14, 165, 233, 0.85), rgba(3, 105, 161, 0.8)); border-color: rgba(125, 211, 252, 0.85); }
-  .ts-ai-mic-btn:active { transform: scale(0.95); }
-  .ts-ai-mic-btn.listening {
-    border-color: #f87171;
-    background: linear-gradient(135deg, rgba(220, 38, 38, 0.9), rgba(153, 27, 27, 0.88));
-    animation: ts-ai-mic-pulse 1.2s ease-out infinite;
-  }
-  .ts-ai-mic-btn.speaking { border-color: #4ade80; box-shadow: 0 0 12px rgba(74, 222, 128, 0.48); }
-  .ts-ai-tts-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 32px;
-    border: 1.5px solid rgba(148, 163, 184, 0.35);
-    background: rgba(24, 38, 54, 0.88);
-    color: #f1f5f9;
-    border-radius: 9px;
-    font-size: 15px;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .ts-ai-tts-btn.muted { opacity: 0.65; border-color: rgba(248, 113, 113, 0.45); }
-  #ts-ai-vset-bar {
-    display: none;
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px 14px;
-    background: rgba(10, 22, 34, 0.96);
-    border-bottom: 1px solid rgba(56, 189, 248, 0.28);
-    font-size: 12.5px;
-    color: #e2e8f0;
-  }
-  #ts-ai-vset-bar.show { display: flex; }
-  .ts-ai-vset-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .ts-ai-vset-row label { min-width: 76px; font-weight: 700; color: #93c5fd; font-size: 12px; }
-  .ts-ai-vset-row select, .ts-ai-vset-row input[type="password"], .ts-ai-vset-row input[type="text"] {
-    flex: 1 1 140px; min-width: 0; padding: 6px 9px; border-radius: 8px;
-    border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(15, 29, 44, 0.92); color: #f8fafc; font-size: 12.5px; outline: none;
-  }
-  .ts-ai-vset-sep { border-top: 1px solid rgba(148, 163, 184, 0.2); margin: 2px 0; }
-  .ts-ai-vset-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
-  .ts-ai-vset-btn {
-    border: 1px solid rgba(56, 189, 248, 0.45); background: rgba(14, 116, 144, 0.48);
-    color: #f8fafc; border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
-  }
-  .ts-ai-vset-btn.ghost { border-color: rgba(148, 163, 184, 0.35); background: rgba(30, 41, 59, 0.72); }
-  .ts-ai-vset-note { font-size: 11px; color: #94a3b8; line-height: 1.4; }
-  .ts-ai-msg.typing { opacity: 0.78; font-style: italic; color: #93c5fd; }
-  @keyframes ts-ai-mic-pulse {
-    0% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.72); }
-    70% { box-shadow: 0 0 0 8px rgba(248, 113, 113, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0); }
-  }
-  @media (max-width: 680px) {
-    .ts-ai-head { padding: 8px 10px; gap: 6px; }
-    .ts-ai-voice-bar { padding: 2px 4px; gap: 4px; }
-    .ts-ai-mic-btn { padding: 5px 8px; font-size: 12px; gap: 4px; }
-    .ts-ai-tts-btn { width: 30px; height: 28px; font-size: 13px; }
-    .ts-ai-icon-btn { padding: 5px 8px; font-size: 12px; }
-  }
-  .ts-ai-head-actions {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    flex-shrink: 0;
-  }
-  .ts-ai-icon-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    border: 1.5px solid rgba(148, 163, 184, 0.38);
-    background: rgba(24, 38, 54, 0.88);
-    color: #f1f5f9;
-    border-radius: 10px;
-    padding: 7px 14px;
-    font-size: 13.5px;
-    cursor: pointer;
-    font-weight: 700;
-    transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
-    white-space: nowrap;
-  }
-  .ts-ai-icon-btn:hover { background: rgba(34, 52, 74, 0.95); border-color: rgba(56, 189, 248, 0.55); }
-  .ts-ai-icon-btn:active { transform: scale(0.96); }
-  .ts-ai-icon-btn.danger {
-    border-color: rgba(248, 113, 113, 0.58);
-    background: rgba(68, 22, 30, 0.65);
-    color: #fecaca;
-  }
-  .ts-ai-icon-btn.close-x {
-    padding: 6px 11px;
-    font-size: 15px;
-    min-width: 36px;
-  }
-
-  /* Inline rename bar */
-  #ts-ai-rename-bar {
-    display: none;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 16px;
-    background: rgba(15, 29, 44, 0.96);
-    border-bottom: 1px solid rgba(56, 189, 248, 0.25);
-  }
-  #ts-ai-rename-bar.show { display: flex; }
-  #ts-ai-rename-inp {
-    flex: 1;
-    min-width: 0;
-    border-radius: 10px;
-    border: 1px solid rgba(56, 189, 248, 0.45);
-    background: rgba(30, 41, 59, 0.95);
-    color: #f8fafc;
-    padding: 7px 12px;
-    font-size: 13.5px;
-    outline: none;
-  }
-  #ts-ai-rename-save {
-    border: none;
-    border-radius: 10px;
-    background: #0284c7;
-    color: #fff;
-    padding: 7px 14px;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-  }
-  #ts-ai-rename-cancel {
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    border-radius: 10px;
-    background: rgba(30, 41, 59, 0.85);
-    color: #e2e8f0;
-    padding: 7px 11px;
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  #ts-ai-msgs {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
-  }
-  .ts-ai-msg {
-    max-width: 80%;
-    padding: 12px 16px;
-    border-radius: 18px;
-    font-size: 15.5px;
-    line-height: 1.55;
-    word-wrap: break-word;
-    font-weight: 500;
-  }
-  /* Bot messages on the RIGHT (flex-start in RTL) */
-  .ts-ai-msg.bot {
-    align-self: flex-start;
-    background: rgba(24, 38, 52, 0.94);
-    border: 1px solid rgba(148, 163, 184, 0.32);
-    color: #e2e8f0;
-    border-bottom-right-radius: 6px;
-  }
-  /* User messages on the LEFT (flex-end in RTL) */
-  .ts-ai-msg.me {
-    align-self: flex-end;
-    background: linear-gradient(135deg, #0284c7, #0369a1);
-    color: #ffffff;
-    border-bottom-left-radius: 6px;
-    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.28);
-  }
-
-  .ts-ai-quick {
-    display: flex;
-    gap: 10px;
-    padding: 10px 18px;
-    overflow-x: auto;
-    align-items: center;
-    border-top: 1px solid rgba(148, 163, 184, 0.14);
-    background: rgba(13, 24, 36, 0.78);
-    scrollbar-width: none;
-  }
-  .ts-ai-quick::-webkit-scrollbar { display: none; }
-  .ts-ai-chip {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    border: 1.5px solid rgba(148, 163, 184, 0.32);
-    background: rgba(24, 38, 52, 0.88);
-    color: #e2e8f0;
-    font-size: 13.5px;
-    font-weight: 700;
-    border-radius: 999px;
-    padding: 8px 16px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
-  }
-  .ts-ai-chip:hover { border-color: rgba(56, 189, 248, 0.65); background: rgba(30, 48, 66, 0.95); }
-  .ts-ai-chip:active { transform: scale(0.96); }
-
-  .ts-ai-form {
-    display: flex;
-    gap: 10px;
-    padding: 12px 16px;
-    border-top: 1px solid rgba(148, 163, 184, 0.18);
-    background: rgba(11, 21, 33, 0.94);
-    align-items: center;
-  }
-  #ts-ai-inp {
-    flex: 1;
-    min-width: 0;
-    border-radius: 12px;
-    border: 1.5px solid rgba(148, 163, 184, 0.3);
-    background: rgba(27, 40, 56, 0.92);
-    color: #f8fafc;
-    padding: 12px 16px;
-    font-size: 15px;
-    outline: none;
-    transition: border-color 0.14s ease;
-  }
-  #ts-ai-inp::placeholder { color: rgba(148, 163, 184, 0.72); }
-  #ts-ai-inp:focus { border-color: #0ea5e9; }
-  #ts-ai-send {
-    border: none;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #0ea5e9, #0284c7);
-    color: #fff;
-    padding: 12px 22px;
-    font-size: 15px;
-    font-weight: 800;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
-    transition: transform 0.12s ease, filter 0.14s ease;
-    white-space: nowrap;
-  }
-  #ts-ai-send:hover { filter: brightness(1.08); }
-  #ts-ai-send:active { transform: scale(0.96); }
-
-  @media (max-width: 720px) {
-    #ts-ai-dock { left: 10px; bottom: 10px; }
-    .ts-ai-btn { padding: 7px 13px; font-size: 12.5px; }
-    #ts-ai-chat { width: calc(100vw - 16px); right: 8px; top: 8px; bottom: 8px; }
-    .ts-ai-msg { font-size: 14px; max-width: 86%; }
-    .ts-ai-chip { padding: 6px 12px; font-size: 12.5px; }
-    .ts-ai-icon-btn { padding: 6px 10px; font-size: 12px; }
-  }
-</style>
 </head>
 <body class="lb">
 <script id="ts-prehide-lobby-js">
@@ -7936,8 +7519,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
   function cleanupMatchResources() {
     try {
-      if (window.__tsBooyahOvTimer) { clearTimeout(window.__tsBooyahOvTimer); window.__tsBooyahOvTimer = null; }
-      const dmg = document.getElementById('dmgdir');
+            const dmg = document.getElementById('dmgdir');
       if (dmg) dmg.innerHTML = '';
       const nw = document.getElementById('ts-nade-warn');
       if (nw) nw.style.display = 'none';
@@ -12566,6 +12148,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         clearTimeout(el._t);
         el._t = setTimeout(() => { el.style.display = 'none'; }, 2200);
       }
+      try { window.toast = toast; } catch (_) {}
 
       // ---------- Web Audio Sound Engine ----------
       let AC = null, MG = null, NB = null;
@@ -24991,19 +24574,50 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
           window.__tsMode = window.__tsMode || 'team';
           window.__tsSpawnCenters = TEAM_CENTERS; window.__tsFfaCenters = ZC;
+          try {
+            window.__tsSetSelectedMap = setSelectedMap;
+            window.__tsRefreshArenaLabel = arenaLabel;
+            window.__TS_LAUNCH_PARTY_MATCH = (mapName, modeName) => {
+              try {
+                if (modeName) window.__tsMode = modeName;
+                if (mapName) setSelectedMap(mapName);
+                if (typeof arenaLabel === 'function') arenaLabel();
+              } catch (_) {}
+              const _m = (typeof window.__tsMode === 'string' && window.__tsMode) ? window.__tsMode : 'team';
+              if (typeof window.__TS_ENTER_MATCH_REAL === 'function') {
+                window.__TS_ENTER_MATCH_REAL(_m, () => { try { startMatch(); } catch (_) {} });
+              } else {
+                try { startMatch(); } catch (_) {}
+              }
+            };
+          } catch (_) {}
           $('tmap').onclick = () => {
             if (G.on && G.phase !== 'over') { toast('غيّر الطور والخريطة من اللوبي فقط'); return; }
+            if (window.__TS_PARTY_STATE && window.__TS_PARTY_STATE.inParty && !window.__TS_PARTY_STATE.isLeader) {
+              toast('👑 قائد الفريق فقط هو من يختار الماب والمود — اضغط «مستعد»');
+              return;
+            }
             au(); pickMap = selectedMap; pickMode = window.__tsMode || 'team';
             renderArena(); $('battle-page').style.display = 'flex';
           };
           $('arena-close').onclick = () => { $('battle-page').style.display = 'none'; };
           $('arena-go').onclick = () => {
             au();
+            if (window.__TS_PARTY_STATE && window.__TS_PARTY_STATE.inParty && !window.__TS_PARTY_STATE.isLeader) {
+              $('battle-page').style.display = 'none';
+              toast('👑 قائد الفريق فقط يغيّر الماب والمود');
+              return;
+            }
             window.__tsMode = pickMode;
             setSelectedMap(pickMap);
             if (typeof arenaLabel === 'function') arenaLabel();
             $('battle-page').style.display = 'none';
-            try { toast('✓ تم حفظ اختيار الطور والخريطة — اضغط ابدأ من اللوبي'); } catch (_) {}
+            if (window.__TS_PARTY_STATE && window.__TS_PARTY_STATE.inParty && window.__TS_PARTY_STATE.isLeader && window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
+              window.__TS_FRIENDS_API.sendWS({ type: 'party_settings', map: pickMap, mode: pickMode });
+              try { toast('✓ تم تحديث الماب والمود للفريق بالكامل'); } catch (_) {}
+            } else {
+              try { toast('✓ تم حفظ اختيار الطور والخريطة — اضغط ابدأ من اللوبي'); } catch (_) {}
+            }
           };
           arenaLabel();
           const wPBR = makePBRSet('#24282d', { size: 512, rep: 1, kind: 'metal', grain: 1.1, roughness: 0.36 });
@@ -31168,6 +30782,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const charId = PRESETS[id] ? id : (charState.preset || 'custom_62868');
         lobbyChar = buildChar(charId, TC.b);
         if (!lobbyChar) return;
+        try { lobbyChar.visible = true; } catch (_) {}
         applyMissionOutfit(lobbyChar);
         const spec = getActiveCharSpec();
         lobbyChar.position.set(0, 0.0, 0.35);
@@ -33562,11 +33177,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         const ffa = G.mode === 'ffa', won = ffa ? winTeam === P : winTeam === P.team;
         if (won) {
           firing = false;
-          if (!P.alive) { P.alive = true; P.hp = 100; }
-          document.body.classList.add('booyah-playing');
           recordMissionEvent('wins', 1);
           if (window.__tsQuestAdd) window.__tsQuestAdd('wins', 1);
-          try { if (typeof window.__TS_TRIGGER_BOOYAH_EMOTE === 'function') window.__TS_TRIGGER_BOOYAH_EMOTE(); } catch (_) {}
         }
         recordMissionEvent('matches', 1);
         recordCareerMatch(won);
@@ -33718,25 +33330,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           }
         }
         try { if (typeof clearDmgDir === 'function') clearDmgDir(); } catch (_) {}
-        if (won && typeof window.__TS_TRIGGER_BOOYAH_EMOTE === 'function') {
-          if (!P.alive) { P.alive = true; P.hp = 100; }
-          firing = false;
-          document.body.classList.add('booyah-playing');
-          const _chB = document.getElementById('cross'); if (_chB) _chB.style.display = 'none';
-          $('ov').style.display = 'none';
-          if (window.__tsBooyahOvTimer) clearTimeout(window.__tsBooyahOvTimer);
-          const _booyahBanner = document.getElementById('ts-booyah-banner');
-          const _showEndNow = () => {
-            if (window.__tsBooyahOvTimer) { clearTimeout(window.__tsBooyahOvTimer); window.__tsBooyahOvTimer = null; }
-            document.body.classList.remove('booyah-playing');
-            if (typeof _stopMatchEmote === 'function') _stopMatchEmote(true);
-            if (G.phase === 'over') $('ov').style.display = 'flex';
-          };
-          if (_booyahBanner) { _booyahBanner.style.pointerEvents = 'auto'; _booyahBanner.style.cursor = 'pointer'; _booyahBanner.title = 'اضغط للانتقال إلى النتائج'; _booyahBanner.onclick = _showEndNow; }
-          window.__tsBooyahOvTimer = setTimeout(_showEndNow, 4200);
-        } else {
-          $('ov').style.display = 'flex';
-        }
+        $('ov').style.display = 'flex';
       }
 
       const foe = (a, b) => a !== b && (G.mode === 'ffa' || a.team !== b.team);
@@ -35573,11 +35167,95 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         { top: 'male_crimson_wolf_top', bottom: 'male_crimson_wolf_bottom', shoes: 'male_crimson_wolf_shoes', hair: 'black_red_wolf', face: 'male_smirk_clean' },
         { top: 'astral_prism_hoodie', bottom: 'astral_cargo_pants', shoes: 'astral_hover_kicks', hair: 'male_spiky_white_star', face: 'male_big_grin' }
       ];
+      function _getMyOutfitSnapshot() {
+        try {
+          const vs = (typeof vaultState === 'object' && vaultState) ? vaultState : {};
+          const cs = (typeof charState === 'object' && charState) ? charState : {};
+          return {
+            top: vs.top || 'none',
+            bottom: vs.bottom || 'none',
+            shoes: vs.shoes || 'none',
+            back: vs.back || 'none',
+            head: vs.head || 'none',
+            mask: vs.mask || 'none',
+            charSpec: {
+              gender: cs.gender || 'male',
+              skin: cs.skin || '',
+              legoHair: cs.legoHair || '',
+              legoFace: cs.legoFace || '',
+              hairCol: cs.hairCol || '',
+              propScale: cs.propScale || 1.04,
+              preset: cs.preset || 'custom_62868'
+            }
+          };
+        } catch (_) { return null; }
+      }
+      window.__TS_GET_MY_OUTFIT = _getMyOutfitSnapshot;
+
+      function _buildSquadAvatarEntry(m, idx, slot) {
+        const wrap = new THREE.Group();
+        const presetSet = _LOBBY_SQ_SETS[idx % _LOBBY_SQ_SETS.length];
+        const outfit = (m && m.outfit && typeof m.outfit === 'object') ? m.outfit : null;
+        const specIn = (outfit && outfit.charSpec && typeof outfit.charSpec === 'object') ? outfit.charSpec : {};
+        const charSpec = {
+          gender: specIn.gender || 'male',
+          legoHair: specIn.legoHair || presetSet.hair,
+          legoFace: specIn.legoFace || presetSet.face,
+          propScale: specIn.propScale || 1.04
+        };
+        if (specIn.skin) charSpec.skin = specIn.skin;
+        if (specIn.hairCol) charSpec.hairCol = specIn.hairCol;
+        const tCol = m.team === 'r' ? (TC.r || 0xef4444) : (TC.b || 0x3b82f6);
+        let ch = null;
+        try {
+          ch = buildChar(specIn.preset || 'custom_62868', tCol, 0xe8be9e, {
+            bot: true,
+            charSpec
+          });
+          if (ch && typeof addVaultWearables === 'function') {
+            const savedVS = Object.assign({}, vaultState);
+            try {
+              vaultState.top = (outfit && outfit.top) ? outfit.top : presetSet.top;
+              vaultState.bottom = (outfit && outfit.bottom) ? outfit.bottom : presetSet.bottom;
+              vaultState.shoes = (outfit && outfit.shoes) ? outfit.shoes : presetSet.shoes;
+              vaultState.back = (outfit && outfit.back) ? outfit.back : 'none';
+              if (outfit && outfit.head) vaultState.head = outfit.head;
+              if (outfit && outfit.mask) vaultState.mask = outfit.mask;
+              addVaultWearables(ch);
+            } finally { Object.assign(vaultState, savedVS); }
+          }
+          if (ch) {
+            ch.scale.setScalar(1.12);
+            ch.traverse(o => { if (o.isMesh) o.castShadow = true; });
+            wrap.add(ch);
+          }
+        } catch (_) {}
+        const ringGeo = new THREE.RingGeometry(0.55, 0.78, 32);
+        const ringMat = new THREE.MeshBasicMaterial({ color: m.isHost ? 0xfacc15 : 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.02;
+        wrap.add(ring);
+        const sp = _makeLobbyNameSprite(m.name || ('لاعب ' + (idx + 2)), !!m.isHost);
+        if (sp) { sp.position.set(0, 2.75, 0); wrap.add(sp); }
+        LS.add(wrap);
+        wrap.position.set(slot.x, 0, slot.z);
+        wrap.rotation.y = slot.ry;
+        return {
+          wrap,
+          char: ch,
+          name: m.name,
+          isHost: !!m.isHost,
+          outfitKey: JSON.stringify(outfit || {}),
+          emote: '',
+          emoteStart: 0
+        };
+      }
+
       function syncLobbySquadAvatars(players, myId) {
         if (!hasThree || !LS) return;
         const others = (Array.isArray(players) ? players : []).filter(p => p && p.id !== myId).slice(0, 3);
         const activeIds = new Set(others.map(p => p.id));
-        // Remove teammates who left
         _lobbySquadGroupMap.forEach((entry, id) => {
           if (!activeIds.has(id)) {
             try { LS.remove(entry.wrap); if (typeof disposeTree === 'function') disposeTree(entry.wrap); } catch (_) {}
@@ -35586,44 +35264,17 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         });
         others.forEach((m, idx) => {
           const slot = _LOBBY_SQ_SLOTS[idx] || _LOBBY_SQ_SLOTS[0];
+          const newOutfitKey = JSON.stringify((m && m.outfit) || {});
           let entry = _lobbySquadGroupMap.get(m.id);
-          if (!entry) {
-            const wrap = new THREE.Group();
-            const presetSet = _LOBBY_SQ_SETS[idx % _LOBBY_SQ_SETS.length];
-            const tCol = m.team === 'r' ? (TC.r || 0xef4444) : (TC.b || 0x3b82f6);
-            try {
-              const ch = buildChar('custom_62868', tCol, 0xe8be9e, {
-                bot: true,
-                charSpec: { gender: 'male', legoHair: presetSet.hair, legoFace: presetSet.face, propScale: 1.04 }
-              });
-              if (ch && typeof addVaultWearables === 'function') {
-                const savedVS = Object.assign({}, vaultState);
-                try {
-                  vaultState.top = presetSet.top;
-                  vaultState.bottom = presetSet.bottom;
-                  vaultState.shoes = presetSet.shoes;
-                  vaultState.back = 'none';
-                  addVaultWearables(ch);
-                } finally { Object.assign(vaultState, savedVS); }
-              }
-              if (ch) {
-                ch.scale.setScalar(1.12);
-                ch.traverse(o => { if (o.isMesh) o.castShadow = true; });
-                wrap.add(ch);
-              }
-            } catch (_) {}
-            // Ground glow ring under teammate
-            const ringGeo = new THREE.RingGeometry(0.55, 0.78, 32);
-            const ringMat = new THREE.MeshBasicMaterial({ color: m.isHost ? 0xfacc15 : 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
-            const ring = new THREE.Mesh(ringGeo, ringMat);
-            ring.rotation.x = -Math.PI / 2;
-            ring.position.y = 0.02;
-            wrap.add(ring);
-            // Floating name tag above teammate
-            const sp = _makeLobbyNameSprite(m.name || ('لاعب ' + (idx + 2)), !!m.isHost);
-            if (sp) { sp.position.set(0, 2.75, 0); wrap.add(sp); }
-            LS.add(wrap);
-            entry = { wrap, name: m.name };
+          if (!entry || entry.outfitKey !== newOutfitKey || entry.name !== m.name || entry.isHost !== !!m.isHost) {
+            const prevEmote = entry ? entry.emote : '';
+            const prevStart = entry ? entry.emoteStart : 0;
+            if (entry) {
+              try { LS.remove(entry.wrap); if (typeof disposeTree === 'function') disposeTree(entry.wrap); } catch (_) {}
+            }
+            entry = _buildSquadAvatarEntry(m, idx, slot);
+            entry.emote = prevEmote;
+            entry.emoteStart = prevStart;
             _lobbySquadGroupMap.set(m.id, entry);
           }
           entry.wrap.position.set(slot.x, 0, slot.z);
@@ -35631,6 +35282,81 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         });
       }
       window.__TS_SYNC_LOBBY_SQUAD = syncLobbySquadAvatars;
+
+      function _playSquadMemberEmote(playerId, dance) {
+        const entry = _lobbySquadGroupMap.get(playerId);
+        if (!entry || !entry.char) return;
+        try {
+          if (typeof _resetAllLobbyEmotePoses === 'function') _resetAllLobbyEmotePoses(entry.char, '');
+          if (typeof _applyLobbyEmoteFace === 'function') _applyLobbyEmoteFace(entry.char, dance || 'default');
+        } catch (_) {}
+        if (!dance) {
+          entry.emote = '';
+          entry.emoteStart = 0;
+          try { entry.char.position.set(0, 0, 0); } catch (_) {}
+          return;
+        }
+        entry.emote = dance;
+        entry.emoteStart = performance.now();
+        try {
+          if (dance === 'mocklaugh' && typeof setLobbyMockLaughPose === 'function') setLobbyMockLaughPose(entry.char, true, 0, 7800);
+          else if (dance === 'throne' && typeof setLobbyThronePose === 'function') setLobbyThronePose(entry.char, true, 0, 11000);
+        } catch (_) {}
+      }
+      window.__TS_PLAY_SQUAD_EMOTE = _playSquadMemberEmote;
+
+      function _tickSquadEmotes() {
+        if (!_lobbySquadGroupMap || !_lobbySquadGroupMap.size) return;
+        const now = performance.now();
+        _lobbySquadGroupMap.forEach(entry => {
+          if (!entry || !entry.char || !entry.emote) return;
+          const d = entry.emote;
+          const elapsed = now - entry.emoteStart;
+          const dur = d === 'coffee' ? (typeof _getCoffeeTotalDuration === 'function' ? _getCoffeeTotalDuration() : 9500)
+            : d === 'flex' ? 9600
+            : d === 'warflag' ? (typeof _getWarFlagTotalDuration === 'function' ? _getWarFlagTotalDuration() : 7200)
+            : (d === 'love' || d === 'sleep') ? 13500
+            : d === 'diedarms' ? 12430
+            : d === 'ferrari' ? 11200
+            : d === 'throne' ? 11000
+            : d === 'swing' ? 9500
+            : (d === 'slide' || d === 'mocklaugh') ? 7800
+            : d === 'deadlift' ? 10200
+            : d === 'floor' ? 9200
+            : 6500;
+          if (elapsed > dur) {
+            _playSquadMemberEmote(entry.id || '', '');
+            entry.emote = '';
+            entry.emoteStart = 0;
+            try {
+              if (typeof _resetAllLobbyEmotePoses === 'function') _resetAllLobbyEmotePoses(entry.char, '');
+              if (typeof _applyLobbyEmoteFace === 'function') _applyLobbyEmoteFace(entry.char, 'default');
+              entry.char.position.set(0, 0, 0);
+            } catch (_) {}
+            return;
+          }
+          const ch = entry.char;
+          const fadeIn = Math.min(1, elapsed / 850);
+          const fadeOut = (d === 'seated' || d === 'throne' || d === 'swing') ? 1 : Math.max(0, Math.min(1, (dur - elapsed) / 1200));
+          const pose = Math.min(fadeIn, fadeOut);
+          try {
+            if (typeof _resetAllLobbyEmotePoses === 'function') _resetAllLobbyEmotePoses(ch, d);
+            if (d === 'floor' && typeof setLobbyFloorFlowPose === 'function') setLobbyFloorFlowPose(ch, pose, 0.5 + 0.5 * Math.sin(elapsed * 0.00105));
+            else if (d === 'slide' && typeof setLobbySlidePose === 'function') setLobbySlidePose(ch, true, elapsed, dur);
+            else if (d === 'coffee' && typeof setLobbyCoffeePose === 'function') setLobbyCoffeePose(ch, true, elapsed, dur);
+            else if (d === 'swing' && typeof setLobbySwingPose === 'function') setLobbySwingPose(ch, true, elapsed, dur);
+            else if (d === 'throne' && typeof setLobbyThronePose === 'function') setLobbyThronePose(ch, true, elapsed, dur);
+            else if (d === 'deadlift' && typeof setLobbyDeadliftPose === 'function') setLobbyDeadliftPose(ch, true, elapsed, dur);
+            else if (d === 'mocklaugh' && typeof setLobbyMockLaughPose === 'function') setLobbyMockLaughPose(ch, true, elapsed, dur);
+            else if (d === 'flex' && typeof setLobbyFlexPose === 'function') setLobbyFlexPose(ch, true, elapsed, dur);
+            else if (d === 'warflag' && typeof setLobbyWarFlagPose === 'function') setLobbyWarFlagPose(ch, true, elapsed, dur);
+            else if (d === 'ferrari' && typeof setLobbyFerrariPose === 'function') setLobbyFerrariPose(ch, true, elapsed, dur);
+            else if (d === 'love' && typeof setLobbyLovePose === 'function') setLobbyLovePose(ch, true, elapsed, dur);
+            else if (d === 'sleep' && typeof setLobbySleepPose === 'function') setLobbySleepPose(ch, true, elapsed, dur);
+            else if (d === 'diedarms' && typeof setLobbyDiedArmsPose === 'function') setLobbyDiedArmsPose(ch, true, elapsed, dur);
+          } catch (_) {}
+        });
+      }
       function setCamMode(v, notify = false) {
         cfg.camMode = (v === 'tpp') ? 'tpp' : 'fpp';
         camModeBtns.forEach(({ btn, val }) => btn.classList.toggle('on', val === cfg.camMode));
@@ -35994,6 +35720,24 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
       $('bstart').onclick = () => {
         au();
+        if (window.__TS_PARTY_STATE && window.__TS_PARTY_STATE.inParty) {
+          if (!window.__TS_PARTY_STATE.isLeader) {
+            if (typeof window.__TS_PARTY_TOGGLE_READY === 'function') window.__TS_PARTY_TOGGLE_READY();
+            return;
+          }
+          if (typeof window.__TS_PARTY_ALL_READY === 'function' && !window.__TS_PARTY_ALL_READY()) {
+            try { toast('⏳ انتظر حتى يضغط صاحبك «مستعد» قبل بدء المباراة'); } catch (_) {}
+            return;
+          }
+          if (window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
+            window.__TS_FRIENDS_API.sendWS({
+              type: 'start_match',
+              map: (typeof selectedMap !== 'undefined' ? selectedMap : 'port'),
+              mode: (window.__tsMode || 'team'),
+              sameTeam: true
+            });
+          }
+        }
         try { _tsCancelMatchQueue(); } catch (_) {}
         const _getEn = () => {
           try {
@@ -36023,6 +35767,20 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               else if (typeof notify === 'function') notify(_msg);
             } catch (_) {}
             throw e;
+          }
+        };
+        window.__TS_LAUNCH_PARTY_MATCH = (mapName, modeName) => {
+          try {
+            if (modeName) window.__tsMode = modeName;
+            if (mapName && typeof window.__tsSetSelectedMap === 'function') window.__tsSetSelectedMap(mapName);
+            if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
+          } catch (_) {}
+          try { _tsCancelMatchQueue(); } catch (_) {}
+          const _m = (typeof window.__tsMode === 'string' && window.__tsMode) ? window.__tsMode : 'team';
+          if (typeof window.__TS_ENTER_MATCH_REAL === 'function') {
+            window.__TS_ENTER_MATCH_REAL(_m, () => { try { startMatch(); } catch (_) {} });
+          } else {
+            try { startMatch(); } catch (_) {}
           }
         };
         if (typeof window.__TS_ENTER_MATCH_REAL === 'function') {
@@ -37586,6 +37344,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               hitCharacter = raycaster.intersectObject(lobbyChar,true).length>0;
             }
           } catch(err) { hitCharacter = false; }
+          if (lobbyDanceMenu && lobbyDanceMenu.classList.contains('show') && ev.target && ev.target.closest && ev.target.closest('#lobby-wheel-svg, .w-slice')) {
+            return;
+          }
           if (hitCharacter) {
             openLobbyDanceWheel();
           } else if (lobbyDanceMenu && lobbyDanceMenu.classList.contains('show')) {
@@ -37661,7 +37422,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (slot.id) {
             p.addEventListener('click', (ev) => {
               ev.stopPropagation();
-              if (performance.now() - _lobbyWheelOpenedAt < 180) return;
+              if (performance.now() - _lobbyWheelOpenedAt < 60) return;
               if (isLocked) {
                 try { toast('🔒 هذه الرقصة متاحة في المتجر — قسم الرقصات!'); } catch (_) {}
                 return;
@@ -37792,6 +37553,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           lobbyEmoteButton.classList.add('playing');
           lobbyEmoteButton.textContent = '✦ الحركة تعمل';
         }
+        try {
+          if (window.__TS_PARTY_STATE && window.__TS_PARTY_STATE.inParty && window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
+            window.__TS_FRIENDS_API.sendWS({ type: 'party_emote', emote: dance });
+          }
+        } catch (_) {}
       };
       if (lobbyDanceMenu) {
         lobbyDanceMenu.addEventListener('click', (ev) => {
@@ -37805,6 +37571,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       });
 
       function lobbyTick(dt, t) {
+        try { _tickSquadEmotes(); } catch (_) {}
         if (LS && LS.userData && LS.userData.sparks) {
           const a = LS.userData.sparks.geometry.attributes.position;
           for (let i = 0; i < a.count; i++) { a.array[i*3+1] += dt * (.12 + (i % 5) * .03); if (a.array[i*3+1] > 7) a.array[i*3+1] = 0; }
@@ -38981,7 +38748,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         try { zw.forEach(w => { w.visible = G.mode !== 'ffa'; }); } catch (_) {}
         try { if ($('kills')) $('kills').textContent = '0 :قتلاتك'; } catch (_) {}
         try { gunHud(); } catch (_) {}
-        try { if (window.__tsBooyahOvTimer) { clearTimeout(window.__tsBooyahOvTimer); window.__tsBooyahOvTimer = null; } if ($('ov')) $('ov').style.display = 'none'; const _chR = document.getElementById('cross'); if (_chR) _chR.style.display = ''; } catch (_) {}
+        try { if ($('ov')) $('ov').style.display = 'none'; const _chR = document.getElementById('cross'); if (_chR) _chR.style.display = ''; } catch (_) {}
         try { closeLiveScoreboard(); } catch (_) {}
         G.lobby = false;
         if (window.__TS_STATE && typeof window.__TS_STATE.setMode === 'function') window.__TS_STATE.setMode('MATCH');
@@ -39843,7 +39610,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
                 if (typeof gun !== 'undefined' && gun) gun.visible = false;
                 if (typeof fists !== 'undefined' && fists) fists.visible = false;
                 if (typeof GEAR_MELEE === 'object' && GEAR_MELEE) { for (const _mk in GEAR_MELEE) { if (GEAR_MELEE[_mk]) GEAR_MELEE[_mk].visible = false; } }
-                const _isBooyah = (G.phase === 'over');
+                const _isBooyah = false;
                 const _camYaw = _isBooyah ? (matchEmoteYaw + Math.PI) : P.yaw;
                 if (_isBooyah && Array.isArray(pl)) {
                   const _mp = $('match-car-pill'); if (_mp) _mp.style.display = 'none';
@@ -40398,7 +40165,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           kcRecord(dt);
           applyKillcam(dt);
           updateDmgDir(dt);
-        } else if (G.on && !G.lobby && G.phase === 'over' && !paused && matchEmoteType && document.body.classList.contains('booyah-playing')) {
+        } else if (G.on && !G.lobby && G.phase === 'over' && !paused && matchEmoteType) {
           try {
             const _mebB = $('match-emote-btn'); if (_mebB) _mebB.style.display = 'none';
             const _mpB = $('match-car-pill'); if (_mpB) _mpB.style.display = 'none';
@@ -43396,7 +43163,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (!node || node.nodeType !== 3) return;
         const p = node.parentNode;
         if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.tagName === 'TEXTAREA' || p.tagName === 'INPUT' || p.id === 'ts-lang-btn') return;
-        if (p.closest && p.closest('#ts-ai-msgs, #ts-ai-bubble, .ts-ai-msg')) return;
         if (isEn) {
           const cur = node.nodeValue;
           if (!cur || !AR_RE.test(cur)) return;
@@ -44864,6 +44630,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;font-weight:800;color:#94a3b8">
       <span>🛡️ الفريق الحالي</span>
       <div style="display:flex;gap:4px">
+        <button class="ts-fs-btn" id="ts-fs-mic" type="button" style="padding:2px 6px;font-size:9px;border:1px solid rgba(148,163,184,0.45);background:rgba(30,41,59,0.9);color:#f8fafc">🎙️ المايك</button>
         <button class="ts-fs-btn ally" id="ts-fs-swap" type="button" style="padding:2px 6px;font-size:9px">تبديل الفريق</button>
         <button class="ts-fs-btn enemy" id="ts-fs-leave" type="button" style="padding:2px 6px;font-size:9px">مغادرة</button>
       </div>
@@ -44871,6 +44638,259 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     <div id="ts-fs-party-list" style="display:flex;flex-direction:column;gap:3px"></div>
   </div>
 </aside>
+
+<style id="ts-friend-banner-card-css">
+  /* Prevent clipping of header/tabs on short mobile landscape screens */
+  #ts-friends-sidebar > .ts-fs-hdr,
+  #ts-friends-sidebar > .ts-fs-myid,
+  #ts-friends-sidebar > .ts-fs-status,
+  #ts-friends-sidebar > .ts-fs-add,
+  #ts-friends-sidebar > .ts-fs-tabs,
+  #ts-friends-sidebar > .ts-fs-party,
+  #ts-friends-sidebar > #ts-fs-feedback {
+    flex-shrink: 0 !important;
+  }
+  #ts-friends-sidebar > .ts-fs-list {
+    flex: 1 1 auto !important;
+    min-height: 76px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ts-fs-tabs { min-height: 32px !important; }
+  .ts-fs-tab { white-space: nowrap !important; }
+
+  /* Rectangular profile banner card for each friend */
+  #ts-fs-list { gap: 4px !important; padding: 5px 6px !important; }
+  .ts-fs-item.ts-fr-banner-card {
+    position: relative;
+    overflow: hidden;
+    padding: 4px 7px 4px 6px !important;
+    min-height: 46px;
+    height: 46px;
+    border-radius: 4px !important;
+    border: 1px solid rgba(148, 163, 184, 0.32) !important;
+    border-right: 3px solid #facc15 !important;
+    background:
+      linear-gradient(100deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.82) 52%, rgba(12, 74, 110, 0.76) 100%);
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px;
+  }
+  .ts-fs-item.ts-fr-banner-card.online {
+    border-color: rgba(34, 197, 94, 0.55) !important;
+    background:
+      linear-gradient(125deg, rgba(15, 23, 42, 0.86) 0%, rgba(20, 83, 45, 0.70) 55%, rgba(12, 74, 110, 0.82) 100%);
+  }
+  .ts-fs-item.ts-fr-banner-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(-45deg, rgba(255,255,255,0.025) 0 8px, transparent 8px 16px);
+    pointer-events: none;
+  }
+  .ts-fr-card-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(9, 15, 24, 0.88) 0%, rgba(9, 15, 24, 0.55) 55%, rgba(9, 15, 24, 0.82) 100%);
+    pointer-events: none;
+  }
+  .ts-fr-card-left {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .ts-fr-avatar-wrap {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 4px;
+    border: 1.5px solid rgba(250, 204, 21, 0.7);
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 900;
+    color: #fde047;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  }
+  .ts-fr-avatar-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .ts-fr-avatar-dot {
+    position: absolute;
+    bottom: -2px;
+    left: -2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid #0f172a;
+    background: #64748b;
+    z-index: 2;
+  }
+  .ts-fr-avatar-dot.on { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+  .ts-fr-avatar-dot.match { background: #facc15; box-shadow: 0 0 6px #facc15; }
+  .ts-fr-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 2px;
+  }
+  .ts-fr-name {
+    font-size: 12px;
+    font-weight: 900;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  }
+  .ts-fr-meta {
+    font-size: 9.5px;
+    color: #cbd5e1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.85);
+  }
+  .ts-fr-card-acts {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+  }
+  .ts-fs-btn.invite-only {
+    background: linear-gradient(135deg, #0ea5e9, #0284c7) !important;
+    border: 1px solid rgba(125, 211, 252, 0.75) !important;
+    color: #fff !important;
+    padding: 4px 9px !important;
+    font-size: 10px !important;
+    font-weight: 900 !important;
+    border-radius: 7px !important;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.4);
+  }
+  .ts-fs-btn.invite-only:active { transform: scale(0.95); }
+</style>
+<style id="ts-party-leader-css">
+  #tmap.ts-leader-locked {
+    opacity: 0.52 !important;
+    filter: grayscale(0.55) !important;
+    position: relative;
+  }
+  #tmap.ts-leader-locked::after {
+    content: "🔒 القائد يختار";
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8.5px;
+    font-weight: 900;
+    color: #fde047;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(250, 204, 21, 0.5);
+    border-radius: 999px;
+    padding: 1px 6px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  #bstart.ts-ready-mode {
+    background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 60%, #075985 100%) !important;
+    border-color: rgba(125, 211, 252, 0.85) !important;
+  }
+  #bstart.ts-ready-on {
+    background: linear-gradient(180deg, #22c55e 0%, #15803d 60%, #14532d 100%) !important;
+    border-color: rgba(134, 239, 172, 0.95) !important;
+    box-shadow: 0 0 22px rgba(34, 197, 94, 0.55), 0 8px 22px rgba(0,0,0,0.45) !important;
+  }
+  .ts-rdy-pill {
+    font-size: 8.5px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+    margin-inline-start: 4px;
+  }
+  .ts-rdy-pill.host { background: rgba(250, 204, 21, 0.2); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.45); }
+  .ts-rdy-pill.ok { background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.5); }
+  .ts-rdy-pill.wait { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); }
+</style>
+<style id="ts-lobby-voice-css">
+  #ts-lobby-mic-btn {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left, 0px));
+    bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    z-index: 94;
+    display: none;
+    align-items: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(148, 163, 184, 0.55);
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.92));
+    color: #f8fafc;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    direction: rtl;
+  }
+  #ts-lobby-mic-btn.show { display: inline-flex; }
+  #ts-lobby-mic-btn.on {
+    border-color: #22c55e;
+    background: linear-gradient(135deg, rgba(20, 83, 45, 0.95), rgba(22, 101, 52, 0.95));
+    color: #dcfce7;
+    box-shadow: 0 0 16px rgba(34, 197, 94, 0.5), 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  #ts-lobby-mic-btn:active { transform: scale(0.95); }
+  #ts-lobby-mic-btn .ts-lm-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #64748b;
+  }
+  #ts-lobby-mic-btn.on .ts-lm-dot {
+    background: #4ade80;
+    box-shadow: 0 0 8px #4ade80;
+  }
+  body:not(.lb) #ts-lobby-mic-btn,
+  body.char-room #ts-lobby-mic-btn,
+  body.vault-open #ts-lobby-mic-btn,
+  body.shop-open #ts-lobby-mic-btn,
+  body.shop-tryon #ts-lobby-mic-btn,
+  body.bp-open #ts-lobby-mic-btn,
+  body.gear-open #ts-lobby-mic-btn,
+  body.career-open #ts-lobby-mic-btn,
+  body.rewards-open #ts-lobby-mic-btn,
+  body.online-open #ts-lobby-mic-btn,
+  body.settings-open #ts-lobby-mic-btn { display: none !important; }
+  #ts-fs-mic.on {
+    background: rgba(22, 163, 74, 0.9) !important;
+    border-color: #4ade80 !important;
+    color: #fff !important;
+  }
+</style>
+<button id="ts-lobby-mic-btn" type="button" aria-label="مايك الفريق">
+  <span class="ts-lm-dot"></span>
+  <span id="ts-lobby-mic-lbl">🎙️ المايك: مغلق</span>
+</button>
 
 <div id="ts-invite-toast" role="alert">
   <div class="ts-inv-msg" id="ts-inv-msg">دعوة لعب</div>
@@ -44916,17 +44936,28 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   function saveFriends() {
     try {
       localStorage.setItem(LS_FRIENDS, JSON.stringify(friends.map(f => ({
-        playerId: f.playerId, name: f.name || ('لاعب #' + f.playerId.slice(-4))
+        playerId: f.playerId,
+        name: f.name || ('لاعب #' + f.playerId.slice(-4)),
+        avatar: f.avatar || '',
+        banner: f.banner || ''
       }))));
     } catch (_) {}
   }
 
   function getServerUrl() {
     try {
+      const qp = new URLSearchParams(location.search).get('server');
+      if (qp && /^wss?:\/\//i.test(qp.trim())) return qp.trim();
+    } catch (_) {}
+    try {
       const c = (window.TS_GAME_CONFIG && window.TS_GAME_CONFIG.serverUrl) || (window.TS_CONFIG && window.TS_CONFIG.serverUrl);
       if (typeof c === 'string' && /^wss?:\/\//i.test(c.trim())) return c.trim();
     } catch (_) {}
-    return '';
+    try {
+      const saved = localStorage.getItem('ts_onl_ws_url') || '';
+      if (saved && /^wss?:\/\//i.test(saved.trim())) return saved.trim();
+    } catch (_) {}
+    return 'wss://tactical-strike-production-b4909f67.up.railway.app';
   }
 
   const MY_ID = getOrCreatePlayerId();
@@ -44948,9 +44979,24 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   }
 
   function showToast(txt) {
-    try { if (typeof window.toast === 'function') { window.toast(txt); return; } } catch (_) {}
-    const st = $('ts-fs-status-txt');
-    if (st) st.textContent = txt;
+    try { if (typeof window.toast === 'function') { window.toast(txt); } } catch (_) {}
+    const sid = 'ts-fs-feedback';
+    let fb = $(sid);
+    if (!fb) {
+      const addWrap = document.querySelector('#ts-friends-sidebar .ts-fs-add');
+      if (addWrap && addWrap.parentNode) {
+        fb = document.createElement('div');
+        fb.id = sid;
+        fb.style.cssText = 'font-size:10.5px;line-height:1.4;padding:4px 10px;color:#fde68a;background:rgba(15,23,42,0.85);border-bottom:1px solid rgba(56,189,248,0.2);display:none;';
+        addWrap.parentNode.insertBefore(fb, addWrap.nextSibling);
+      }
+    }
+    if (fb) {
+      fb.textContent = txt;
+      fb.style.display = 'block';
+      clearTimeout(fb._t);
+      fb._t = setTimeout(() => { fb.style.display = 'none'; }, 4500);
+    }
   }
 
   function setConnUI(state, label) {
@@ -45011,17 +45057,26 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     }
     const sorted = friends.slice().sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0));
     list.innerHTML = sorted.map(f => {
-      const dotCol = f.online ? (f.status === 'in_match' ? '#facc15' : '#22c55e') : '#64748b';
       const safeName = esc(f.name || ('لاعب #' + f.playerId.slice(-4)));
-      return '<div class="ts-fs-item" data-fid="' + esc(f.playerId) + '">' +
-        '<div class="ts-fs-item-top">' +
-          '<div class="ts-fs-item-name"><span style="width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:' + dotCol + '"></span><span>' + safeName + '</span></div>' +
-          '<span class="ts-fs-item-sub">' + statusLabel(f) + ' · ' + esc(f.playerId) + '</span>' +
+      const fid = esc(f.playerId);
+      const initial = esc((f.name || 'P').trim().charAt(0).toUpperCase());
+      const dotCls = f.online ? (f.status === 'in_match' ? 'match' : 'on') : '';
+      const bgStyle = f.banner ? (' style="background-image:url(' + esc(f.banner) + ')"') : '';
+      const avatarHtml = f.avatar
+        ? ('<img src="' + esc(f.avatar) + '" alt="' + safeName + '">')
+        : ('<span>' + initial + '</span>');
+      return '<div class="ts-fs-item ts-fr-banner-card' + (f.online ? ' online' : '') + '" data-fid="' + fid + '"' + bgStyle + '>' +
+        '<div class="ts-fr-card-scrim"></div>' +
+        '<div class="ts-fr-card-left">' +
+          '<div class="ts-fr-avatar-wrap">' + avatarHtml + '<span class="ts-fr-avatar-dot ' + dotCls + '"></span></div>' +
+          '<div class="ts-fr-info">' +
+            '<div class="ts-fr-name">' + safeName + '</div>' +
+            '<div class="ts-fr-meta">' + statusLabel(f) + ' · ' + fid + '</div>' +
+          '</div>' +
         '</div>' +
-        '<div class="ts-fs-item-acts">' +
-          '<button class="ts-fs-btn ally" data-act="ally" data-id="' + esc(f.playerId) + '" type="button">🤝 معي</button>' +
-          '<button class="ts-fs-btn enemy" data-act="enemy" data-id="' + esc(f.playerId) + '" type="button">⚔️ ضدي</button>' +
-          '<button class="ts-fs-btn del" data-act="del" data-id="' + esc(f.playerId) + '" type="button">✕</button>' +
+        '<div class="ts-fr-card-acts">' +
+          '<button class="ts-fs-btn invite-only" data-act="invite" data-id="' + fid + '" type="button">➕ دعوة</button>' +
+          '<button class="ts-fs-btn del" data-act="del" data-id="' + fid + '" type="button">✕</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -45052,12 +45107,196 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     }).join('');
   }
 
+
+  // ===== PARTY LOBBY VOICE CHAT (WebRTC over Railway WS) =====
+  const ICE_SERVERS = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ];
+  let voiceLocalStream = null;
+  let voiceMicOn = false;
+  const voicePeers = new Map(); // remoteId -> RTCPeerConnection
+  const voiceAudios = new Map(); // remoteId -> HTMLAudioElement
+
+  function updateVoiceUI() {
+    const floatBtn = $('ts-lobby-mic-btn');
+    const floatLbl = $('ts-lobby-mic-lbl');
+    const sideBtn = $('ts-fs-mic');
+    const inParty = Array.isArray(partyPlayers) && partyPlayers.length >= 2;
+    if (floatBtn) {
+      floatBtn.classList.toggle('show', inParty);
+      floatBtn.classList.toggle('on', voiceMicOn);
+    }
+    if (floatLbl) floatLbl.textContent = voiceMicOn ? '🎤 المايك: شغّال' : '🎙️ المايك: مغلق';
+    if (sideBtn) {
+      sideBtn.classList.toggle('on', voiceMicOn);
+      sideBtn.textContent = voiceMicOn ? '🎤 شغّال' : '🎙️ المايك';
+    }
+  }
+
+  function closeVoicePeer(remoteId) {
+    const pc = voicePeers.get(remoteId);
+    if (pc) { try { pc.close(); } catch (_) {} voicePeers.delete(remoteId); }
+    const aud = voiceAudios.get(remoteId);
+    if (aud) { try { aud.srcObject = null; aud.remove(); } catch (_) {} voiceAudios.delete(remoteId); }
+  }
+
+  function closeAllVoicePeers() {
+    Array.from(voicePeers.keys()).forEach(closeVoicePeer);
+  }
+
+  function attachVoiceAudio(remoteId, stream) {
+    let aud = voiceAudios.get(remoteId);
+    if (!aud) {
+      aud = document.createElement('audio');
+      aud.autoplay = true;
+      aud.playsInline = true;
+      aud.style.display = 'none';
+      document.body.appendChild(aud);
+      voiceAudios.set(remoteId, aud);
+    }
+    aud.srcObject = stream;
+    try { const p = aud.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+  }
+
+  function getOrCreateVoicePC(remoteId) {
+    if (voicePeers.has(remoteId)) return voicePeers.get(remoteId);
+    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    voicePeers.set(remoteId, pc);
+    if (voiceLocalStream) {
+      voiceLocalStream.getAudioTracks().forEach(track => {
+        try { pc.addTrack(track, voiceLocalStream); } catch (_) {}
+      });
+    }
+    pc.onicecandidate = ev => {
+      if (ev.candidate) {
+        sendWS({ type: 'voice_signal', targetId: remoteId, signal: { kind: 'ice', candidate: ev.candidate } });
+      }
+    };
+    pc.ontrack = ev => {
+      if (ev.streams && ev.streams[0]) attachVoiceAudio(remoteId, ev.streams[0]);
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+        closeVoicePeer(remoteId);
+      }
+    };
+    return pc;
+  }
+
+  async function offerVoiceTo(remoteId) {
+    if (!remoteId || remoteId === MY_ID) return;
+    const pc = getOrCreateVoicePC(remoteId);
+    if (voiceLocalStream) {
+      const senders = pc.getSenders();
+      voiceLocalStream.getAudioTracks().forEach(track => {
+        if (!senders.some(s => s.track === track)) {
+          try { pc.addTrack(track, voiceLocalStream); } catch (_) {}
+        }
+      });
+    }
+    try {
+      const offer = await pc.createOffer({ offerToReceiveAudio: true });
+      await pc.setLocalDescription(offer);
+      sendWS({ type: 'voice_signal', targetId: remoteId, signal: { kind: 'offer', sdp: offer } });
+    } catch (_) {}
+  }
+
+  async function handleVoiceSignal(fromId, signal) {
+    if (!fromId || fromId === MY_ID || !signal || !signal.kind) return;
+    const pc = getOrCreateVoicePC(fromId);
+    try {
+      if (signal.kind === 'offer' && signal.sdp) {
+        await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+        if (voiceLocalStream) {
+          const senders = pc.getSenders();
+          voiceLocalStream.getAudioTracks().forEach(track => {
+            if (!senders.some(s => s.track === track)) {
+              try { pc.addTrack(track, voiceLocalStream); } catch (_) {}
+            }
+          });
+        }
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        sendWS({ type: 'voice_signal', targetId: fromId, signal: { kind: 'answer', sdp: answer } });
+      } else if (signal.kind === 'answer' && signal.sdp) {
+        if (pc.signalingState !== 'stable') {
+          await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+        }
+      } else if (signal.kind === 'ice' && signal.candidate) {
+        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
+      }
+    } catch (_) {}
+  }
+
+  function syncVoicePeers() {
+    const ids = new Set((partyPlayers || []).map(p => p.playerId || p.id).filter(id => id && id !== MY_ID));
+    Array.from(voicePeers.keys()).forEach(rid => {
+      if (!ids.has(rid)) closeVoicePeer(rid);
+    });
+    updateVoiceUI();
+    if (voiceMicOn) {
+      ids.forEach(rid => {
+        if (!voicePeers.has(rid) || String(MY_ID) < String(rid)) offerVoiceTo(rid);
+      });
+    }
+  }
+
+  async function togglePartyMic() {
+    if (!partyPlayers || partyPlayers.length < 2) {
+      showToast('ادخل فريقاً مع صديق أولاً لتشغيل المايك');
+      return;
+    }
+    if (voiceLocalStream) {
+      voiceMicOn = !voiceMicOn;
+      voiceLocalStream.getAudioTracks().forEach(t => { t.enabled = voiceMicOn; });
+      updateVoiceUI();
+      if (voiceMicOn) {
+        partyPlayers.forEach(p => {
+          const rid = p.playerId || p.id;
+          if (rid && rid !== MY_ID) offerVoiceTo(rid);
+        });
+      }
+      showToast(voiceMicOn ? '🎤 تم فتح المايك للفريق' : '🎙️ تم كتم المايك');
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('المتصفح لا يدعم المايك — افتح اللعبة عبر HTTPS');
+      return;
+    }
+    try {
+      voiceLocalStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false
+      });
+      voiceMicOn = true;
+      updateVoiceUI();
+      partyPlayers.forEach(p => {
+        const rid = p.playerId || p.id;
+        if (rid && rid !== MY_ID) offerVoiceTo(rid);
+      });
+      showToast('🎤 تم تفعيل المايك — يمكنك التحدث مع فريقك الآن');
+    } catch (err) {
+      const n = err && err.name;
+      if (n === 'NotAllowedError' || n === 'PermissionDeniedError') {
+        showToast('تم رفض إذن المايك — اضغط أيقونة القفل بجانب الرابط واسمح بالميكروفون');
+      } else if (n === 'NotFoundError') {
+        showToast('لا يوجد ميكروفون متاح على هذا الجهاز');
+      } else {
+        showToast('تعذّر تشغيل المايك — تأكد من إعطاء إذن الميكروفون للمتصفح');
+      }
+    }
+  }
+
   function renderParty() {
     const wrap = $('ts-fs-party');
     const plist = $('ts-fs-party-list');
     if (!wrap || !plist) return;
     if (!partyPlayers || partyPlayers.length < 1) {
       wrap.style.display = 'none';
+      myPartyReady = false;
+      partyReadyMap.clear();
+      applyPartyRoleUI();
       return;
     }
     wrap.style.display = 'flex';
@@ -45068,11 +45307,16 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       const isMe = pid === MY_ID;
       const sameTeam = p.team === myTeam;
       const tag = isMe ? 'أنت' : (sameTeam ? 'فريقك 💙' : 'خصمك ❤️');
+      const isPReady = typeof p.ready === 'boolean' ? p.ready : !!partyReadyMap.get(pid);
+      const pill = p.isHost
+        ? '<span class="ts-rdy-pill host">القائد</span>'
+        : (isPReady ? '<span class="ts-rdy-pill ok">مستعد ✓</span>' : '<span class="ts-rdy-pill wait">انتظار</span>');
       return '<div class="ts-fs-pmem ' + (p.team === 'r' ? 'r' : 'b') + '">' +
-        '<span>' + (p.isHost ? '👑 ' : '') + esc(p.name || 'لاعب') + '</span>' +
+        '<span>' + (p.isHost ? '👑 ' : '') + esc(p.name || 'لاعب') + pill + '</span>' +
         '<span style="font-size:9px;color:' + (sameTeam ? '#7dd3fc' : '#fca5a5') + '">' + tag + '</span>' +
       '</div>';
     }).join('');
+    applyPartyRoleUI();
   }
 
   function sendWS(obj) {
@@ -45089,7 +45333,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           id: p.playerId || p.id,
           name: p.name || 'لاعب',
           team: p.team || 'b',
-          isHost: !!p.isHost
+          isHost: !!p.isHost,
+          outfit: p.outfit || null
         }));
         window.__TS_SYNC_LOBBY_SQUAD(normalized, MY_ID);
       }
@@ -45109,12 +45354,16 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     const idx = friends.findIndex(x => x.playerId === f.playerId);
     if (idx >= 0) {
       if (f.name) friends[idx].name = f.name;
+      if (f.avatar) friends[idx].avatar = f.avatar;
+      if (f.banner) friends[idx].banner = f.banner;
       if (typeof f.online === 'boolean') friends[idx].online = f.online;
       if (f.status) friends[idx].status = f.status;
     } else {
       friends.push({
         playerId: f.playerId,
         name: f.name || ('لاعب #' + f.playerId.slice(-4)),
+        avatar: f.avatar || '',
+        banner: f.banner || '',
         online: !!f.online,
         status: f.status || (f.online ? 'online' : 'offline')
       });
@@ -45128,8 +45377,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     const toastEl = $('ts-invite-toast');
     const msgEl = $('ts-inv-msg');
     if (!toastEl || !msgEl) return;
-    const relTxt = inv.relation === 'enemy' ? '⚔️ للعب ضدك (خصم)' : '🤝 للعب معك (نفس الفريق)';
-    msgEl.textContent = (inv.fromName || 'صاحبك') + ' يدعوك ' + relTxt;
+    msgEl.textContent = (inv.fromName || 'صاحبك') + ' يدعوك للانضمام إلى فريقه 🛡️';
     toastEl.classList.add('show');
     clearTimeout(inviteHideTimer);
     inviteHideTimer = setTimeout(() => {
@@ -45152,6 +45400,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           type: 'register',
           playerId: MY_ID,
           name: getPlayerName(),
+          outfit: (typeof window.__TS_GET_MY_OUTFIT === 'function' ? window.__TS_GET_MY_OUTFIT() : null),
           friends: friends.map(f => f.playerId)
         });
       };
@@ -45170,6 +45419,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             friends[idx].online = !!data.online;
             friends[idx].status = data.status || 'offline';
             if (data.name) friends[idx].name = data.name;
+            if (data.avatar) friends[idx].avatar = data.avatar;
+            if (data.banner) friends[idx].banner = data.banner;
             saveFriends();
             renderFriends();
           }
@@ -45216,9 +45467,41 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           showToast((data.byName || 'صاحبك') + ' رفض الدعوة');
           return;
         }
+        if (data.type === 'party_emote' && data.fromId && data.fromId !== MY_ID) {
+          if (typeof window.__TS_PLAY_SQUAD_EMOTE === 'function') {
+            window.__TS_PLAY_SQUAD_EMOTE(data.fromId, data.emote || '');
+          }
+          if (data.emote) showToast('🕺 ' + (data.fromName || 'صاحبك') + ' يؤدي رقصة!');
+          return;
+        }
+        if (data.type === 'outfit_update' && data.playerId && data.outfit) {
+          const p = partyPlayers.find(x => (x.playerId || x.id) === data.playerId);
+          if (p) { p.outfit = data.outfit; syncLobby3D(); }
+          return;
+        }
+        if (data.type === 'party_settings') {
+          if (data.mode) window.__tsMode = data.mode;
+          if (data.map && typeof window.__tsSetSelectedMap === 'function') window.__tsSetSelectedMap(data.map);
+          if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
+          showToast('👑 القائد غيّر الإعدادات إلى: ' + (data.map || '') + (data.mode ? ' · ' + data.mode : ''));
+          return;
+        }
+        if (data.type === 'party_ready' && data.playerId) {
+          partyReadyMap.set(data.playerId, !!data.ready);
+          renderParty();
+          return;
+        }
+        if (data.type === 'voice_signal' && data.fromId && data.signal) {
+          handleVoiceSignal(data.fromId, data.signal);
+          return;
+        }
         if (data.type === 'party_left') {
           partyPlayers = [];
+          myPartyReady = false;
+          partyReadyMap.clear();
+          closeAllVoicePeers();
           renderParty();
+          updateVoiceUI();
           syncLobby3D();
           return;
         }
@@ -45228,11 +45511,34 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         }
         if (data.type === 'room_state') {
           partyPlayers = Array.isArray(data.players) ? data.players : [];
+          partyPlayers.forEach(p => {
+            const pid = p.playerId || p.id;
+            if (pid && typeof p.ready === 'boolean') {
+              partyReadyMap.set(pid, p.ready);
+              if (pid === MY_ID) myPartyReady = p.ready;
+            }
+          });
+          if (data.map && typeof window.__tsSetSelectedMap === 'function' && !computeIsLeader()) {
+            window.__tsSetSelectedMap(data.map);
+          }
+          if (data.roomMode && !computeIsLeader()) window.__tsMode = data.roomMode;
+          if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
           renderParty();
+          syncVoicePeers();
           syncGlobalONL(data);
           return;
         }
-        if (data.type === 'start_match' || data.type === 'state' || data.type === 'shoot' || data.type === 'kill' || data.type === 'chat') {
+        if (data.type === 'start_match') {
+          myPartyReady = false;
+          partyReadyMap.clear();
+          applyPartyRoleUI();
+          if (typeof window.__TS_LAUNCH_PARTY_MATCH === 'function') {
+            showToast('🎮 القائد بدأ المباراة — جارٍ دخولك مع فريقك...');
+            window.__TS_LAUNCH_PARTY_MATCH(data.map, data.mode || data.roomMode);
+          }
+          return;
+        }
+        if (data.type === 'state' || data.type === 'shoot' || data.type === 'kill' || data.type === 'chat') {
           syncGlobalONL(data);
         }
       };
@@ -45267,6 +45573,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   if (closeBtn && sidebar) closeBtn.addEventListener('click', () => sidebar.classList.remove('open'));
   if ($('ts-tab-friends')) $('ts-tab-friends').addEventListener('click', () => setTab('friends'));
   if ($('ts-tab-mail')) $('ts-tab-mail').addEventListener('click', () => setTab('mail'));
+  const stBar = document.querySelector('#ts-friends-sidebar .ts-fs-status');
+  if (stBar) {
+    stBar.style.cursor = 'pointer';
+    stBar.title = 'اضغط لإعادة الاتصال بالسيرفر فوراً';
+    stBar.addEventListener('click', () => {
+      if (!ws || ws.readyState !== 1) connect();
+    });
+  }
 
   const copyBtn = $('ts-fs-copy-id');
   if (copyBtn) copyBtn.addEventListener('click', () => {
@@ -45281,10 +45595,12 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     const raw = (addInp && addInp.value ? addInp.value : '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!raw || raw.length < 4) { showToast('أدخل ID صحيح أولاً'); return; }
     if (raw === MY_ID) { showToast('هذا الـ ID الخاص بك!'); return; }
-    if (addInp) addInp.value = '';
     if (!sendWS({ type: 'friend_request', targetId: raw })) {
-      showToast('السيرفر غير متصل الآن — انتظر يصير أخضر 🟢');
+      showToast('⚠️ السيرفر غير متصل الآن — تم الاحتفاظ بالـ ID، انتظر النقطة الخضراء 🟢 ثم أعد الضغط');
+      return;
     }
+    if (addInp) addInp.value = '';
+    showToast('⏳ جارٍ إرسال طلب الصداقة إلى ' + raw + '...');
   }
   if (addBtn) addBtn.addEventListener('click', doSendRequest);
   if (addInp) addInp.addEventListener('keydown', e => { if (e.key === 'Enter') doSendRequest(); });
@@ -45303,9 +45619,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       sendWS({ type: 'remove_friend', targetId: fid });
       return;
     }
-    if (act === 'ally' || act === 'enemy') {
-      if (!sendWS({ type: 'invite_friend', targetId: fid, relation: act, roomMode: '4v4', map: (typeof window.selectedMap !== 'undefined' ? window.selectedMap : 'port') })) {
+    if (act === 'invite' || act === 'ally' || act === 'enemy') {
+      if (!sendWS({ type: 'invite_friend', targetId: fid, relation: 'ally', roomMode: (window.__tsMode || '4v4'), map: (typeof window.selectedMap !== 'undefined' ? window.selectedMap : 'port') })) {
         showToast('غير متصل بالسيرفر حالياً');
+      } else {
+        showToast('📨 تم إرسال دعوة للفريق...');
       }
     }
   });
@@ -45329,9 +45647,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   if (leaveBtn) leaveBtn.addEventListener('click', () => {
     sendWS({ type: 'leave_party' });
     partyPlayers = [];
+    closeAllVoicePeers();
     renderParty();
+    updateVoiceUI();
     syncLobby3D();
   });
+  if ($('ts-lobby-mic-btn')) $('ts-lobby-mic-btn').addEventListener('click', togglePartyMic);
+  if ($('ts-fs-mic')) $('ts-fs-mic').addEventListener('click', togglePartyMic);
+  updateVoiceUI();
 
   const accBtn = $('ts-inv-accept');
   const decBtn = $('ts-inv-decline');
@@ -45341,7 +45664,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       type: 'invite_respond',
       fromId: pendingInvite.fromId,
       partyId: pendingInvite.partyId,
-      relation: pendingInvite.relation,
+      relation: 'ally',
       accept: true
     });
     $('ts-invite-toast').classList.remove('show');
@@ -45361,6 +45684,20 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   setTimeout(hideLegacyOnlineButtons, 150);
   setTimeout(hideLegacyOnlineButtons, 1200);
   setTimeout(connect, 450);
+  let _lastSentOutfitKey = '';
+  setInterval(() => {
+    try {
+      if (!ws || ws.readyState !== 1) return;
+      if (typeof window.__TS_GET_MY_OUTFIT !== 'function') return;
+      const o = window.__TS_GET_MY_OUTFIT();
+      if (!o) return;
+      const k = JSON.stringify(o);
+      if (k !== _lastSentOutfitKey) {
+        _lastSentOutfitKey = k;
+        sendWS({ type: 'outfit_update', outfit: o });
+      }
+    } catch (_) {}
+  }, 2500);
   window.__TS_FRIENDS_API = { getMyId: () => MY_ID, sendWS, open: () => sidebar && sidebar.classList.add('open'), openMail: () => { if (sidebar) sidebar.classList.add('open'); setTab('mail'); } };
 })();
 </script>
@@ -45431,14 +45768,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     background: linear-gradient(135deg, rgba(250,204,21,0.22), rgba(245,158,11,0.12));
     box-shadow: 0 0 12px rgba(250,204,21,0.45);
   }
-  .ts-ev-slot.booyah {
-    border-color: #f59e0b;
-    background: linear-gradient(135deg, rgba(245,158,11,0.28), rgba(239,68,68,0.16));
-  }
-  .ts-ev-slot.booyah.selected {
-    border-color: #fde047;
-    box-shadow: 0 0 14px rgba(250,204,21,0.7);
-  }
   .ts-ev-slot-num {
     flex: 0 0 auto;
     min-width: 18px;
@@ -45450,14 +45779,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     font-size: 9px;
     font-weight: 900;
     color: #fde047;
-  }
-  .ts-ev-slot.booyah .ts-ev-slot-num {
-    background: #f59e0b;
-    color: #111827;
-    padding: 0 4px;
-    border-radius: 999px;
-    font-size: 7.5px;
-    letter-spacing: 0.3px;
   }
   .ts-ev-slot-ico { font-size: 14px; flex: 0 0 auto; }
   .ts-ev-slot-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; }
@@ -45560,7 +45881,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     background: #0ea5e9;
     color: #fff;
   }
-  .ts-ev-card-tag.booyah { background: #f59e0b; color: #0b1120; }
 
   /* ===== Free Fire Style Full-Screen Curved-Arc Emote Vault ===== */
   body.ts-ff-emotes-open #vault-panel,
@@ -45691,10 +46011,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     background: linear-gradient(180deg, rgba(120,53,15,0.92), rgba(30,41,59,0.95));
     box-shadow: 0 0 0 2px rgba(250,204,21,0.35), 0 8px 20px rgba(245,158,11,0.35);
   }
-  .ts-ff-wedge.booyah {
-    border-color: rgba(251,191,36,0.85);
-    background: linear-gradient(180deg, rgba(161,98,7,0.9), rgba(30,41,59,0.95));
-  }
   .ts-ff-wedge-num {
     font-size: 9px;
     font-weight: 900;
@@ -45799,10 +46115,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     padding: 1px 5px;
     border-radius: 999px;
     background: #38bdf8;
-    color: #0b1120;
-  }
-  .ts-ff-card-tag.booyah {
-    background: #f59e0b;
     color: #0b1120;
   }
   .ts-ff-card-ico {
@@ -45911,7 +46223,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   }
   const DEFAULT_LOADOUT = {
     slots: ['mocklaugh', null, null, null, null, null, null],
-    booyah: null
+    
   };
 
   function getEmoteMeta(id) {
@@ -45924,11 +46236,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       if (raw && Array.isArray(raw.slots)) {
         const s = raw.slots.slice(0, 7).map(id => (id && getEmoteMeta(id) && isEmoteOwned(id)) ? id : null);
         while (s.length < 7) s.push(null);
-        const booyah = (raw.booyah && getEmoteMeta(raw.booyah) && isEmoteOwned(raw.booyah)) ? raw.booyah : null;
-        return { slots: s, booyah };
+                return { slots: s };
       }
     } catch (_) {}
-    return { slots: DEFAULT_LOADOUT.slots.slice(), booyah: DEFAULT_LOADOUT.booyah };
+    return { slots: DEFAULT_LOADOUT.slots.slice() };
   }
 
   function saveLoadout(lo) {
@@ -45977,8 +46288,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   }
 
   function findBadgeForEmote(id) {
-    if (loadout.booyah === id) return { txt: 'BOOYAH', booyah: true };
-    const idx = loadout.slots.indexOf(id);
+        const idx = loadout.slots.indexOf(id);
     if (idx >= 0) return { txt: String(idx + 1), booyah: false };
     return null;
   }
@@ -46038,11 +46348,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
     ov.innerHTML =
       '<button type="button" class="ts-ff-back" id="ts-ff-back">' + (isEn ? '← Back' : '← العودة') + '</button>' +
-      '<div class="ts-ff-title-pill">' + (isEn ? '↻ Drag to rotate 360° • 7 Emotes + BOOYAH' : '↻ اسحب لتدوير الشخصية 360° • 7 رقصات + بويا') + '</div>' +
+      '<div class="ts-ff-title-pill">' + (isEn ? '↻ Drag to rotate 360° • 7 Emotes' : '↻ اسحب لتدوير الشخصية 360° • 7 رقصات') + '</div>' +
       '<div class="ts-ff-arc-stage">' +
         '<div class="ts-ff-arc-ring"></div>' +
         '<div class="ts-ff-col left">' +
-          makeWedge('booyah', 'pos-l0') +
+          
           makeWedge(4, 'pos-l1') +
           makeWedge(5, 'pos-l2') +
           makeWedge(6, 'pos-l3') +
@@ -46182,7 +46492,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
     const cardsHtml = ownedEmotes.length ? ownedEmotes.map(em => {
       const isSel = selMeta && em.id === selMeta.id;
-      const isBooyah = loadout.booyah === em.id;
+      const isBooyah = false;
       const slotIdx = loadout.slots.indexOf(em.id);
       const tag = isBooyah
         ? '<span class="ts-ev-card-tag booyah">BOOYAH</span>'
@@ -46199,13 +46509,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       '<div class="ts-ev-wrap">' +
         '<div class="ts-ev-stage">' +
           '<div class="ts-ev-arc left">' +
-            makeSlotBtn('booyah') +
+            
             makeSlotBtn(4) +
             makeSlotBtn(5) +
             makeSlotBtn(6) +
           '</div>' +
           '<div class="ts-ev-center">' +
-            '<span class="ts-ev-center-badge">' + (isEn ? '7 + BOOYAH' : '7 + بويا') + '</span>' +
+            '<span class="ts-ev-center-badge">' + (isEn ? '7' : '7') + '</span>' +
             '<span class="ts-ev-center-hint">' + (isEn ? 'Pick slot & emote' : 'اختر الخانة والرقصة') + '</span>' +
           '</div>' +
           '<div class="ts-ev-arc right">' +
@@ -46281,28 +46591,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     if (selMeta) previewEmote(selMeta.id);
   }
 
-  // Automatic BOOYAH Victory Emote trigger when player wins
-  function triggerBooyahEmote() {
-    const eid = loadout.booyah || 'warflag';
-    const meta = getEmoteMeta(eid);
-    const banner = document.getElementById('ts-booyah-banner');
-    if (banner) {
-      banner.textContent = '🏆 BOOYAH! — ' + (meta ? emName(meta) : (evIsEn() ? 'Victory Emote' : 'رقصة البويا'));
-      banner.classList.add('show');
-      setTimeout(() => banner.classList.remove('show'), 4500);
-    }
-    const _fireBooyahDance = () => {
-      try {
-        if (typeof window.__TS_SELECT_MATCH_EMOTE === 'function') window.__TS_SELECT_MATCH_EMOTE(eid);
-        else if (typeof _selectMatchEmote === 'function') _selectMatchEmote(eid);
-      } catch (_) {}
-    };
-    setTimeout(_fireBooyahDance, 60);
-    setTimeout(() => {
-      if (document.body.classList.contains('booyah-playing')) _fireBooyahDance();
-    }, 360);
-  }
-
   window.__TS_CLOSE_FF_EMOTES = closeFFOverlay;
   window.__TS_SYNC_EMOTES_LANG = function () {
     applyToGameWheel();
@@ -46310,7 +46598,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   };
 
   window.__TS_RENDER_VAULT_EMOTES = renderVaultEmotes;
-  window.__TS_TRIGGER_BOOYAH_EMOTE = triggerBooyahEmote;
   window.__TS_EMOTE_LOADOUT = { get: () => loadout, apply: applyToGameWheel };
 
   // Apply saved 7-slot wheel on load
@@ -47518,7 +47805,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     return isEn ? [
       { el: 'tmap', title: '🗺️ Modes & Maps', desc: 'Tap here to choose a mode (4v4, Free For All, Gun Game) and pick a map!' },
       { el: 'tgear', title: '🎒 Gear & Weapons', desc: 'Pick your primary weapon and equip your shotgun, sniper, and pistol before entering a match.' },
-      { el: 'tvault', title: '🧰 Vault & Emotes', desc: 'Find your free starter uniform and Emotes tab (7 emote wheel slots + automatic Booyah win emote).' },
+      { el: 'tvault', title: '🧰 Vault & Emotes', desc: 'Find your free starter uniform and Emotes tab (7 emote wheel slots).' },
       { el: 'tshop', title: '🛒 Store', desc: 'Browse outfits, weapon skins, and the Pirate Crate here using coins and gems.' },
       { el: 'bstart', title: '⚔️ Start Playing!', desc: 'You are ready! Tap Start to queue into your first real match. Good luck! 🔥' }
     ] : [
@@ -49241,81 +49528,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     border: 1px solid rgba(74, 222, 128, 0.45) !important;
   }
 </style>
-
-<style id="ts-booyah-banner-css">
-  #ts-booyah-banner {
-    position: fixed;
-    top: 18%;
-    left: 50%;
-    transform: translateX(-50%) scale(0.92);
-    z-index: 99999;
-    display: none;
-    padding: 10px 22px;
-    border-radius: 999px;
-    background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95));
-    border: 1.5px solid rgba(250,204,21,0.8);
-    color: #fde047;
-    font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
-    font-size: 16px;
-    font-weight: 900;
-    white-space: nowrap;
-    pointer-events: none;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 20px rgba(250,204,21,0.28);
-  }
-
-  /* Hide ALL actual combat HUD buttons cleanly during Booyah victory dance (no corner clustering!) */
-  body.booyah-playing .btn,
-  body.booyah-playing #fire,
-  body.booyah-playing #fire2,
-  body.booyah-playing #jump,
-  body.booyah-playing #crouch,
-  body.booyah-playing #slide,
-  body.booyah-playing #rel,
-  body.booyah-playing #reload,
-  body.booyah-playing #scope,
-  body.booyah-playing #scope-btn,
-  body.booyah-playing #swap,
-  body.booyah-playing #gear,
-  body.booyah-playing #fsb,
-  body.booyah-playing #stick,
-  body.booyah-playing #look,
-  body.booyah-playing #cross,
-  body.booyah-playing #ks-bar,
-  body.booyah-playing .ks-btn,
-  body.booyah-playing #ts-dash-btn,
-  body.booyah-playing #ts-nade-combo,
-  body.booyah-playing #ts-nade-combo button,
-  body.booyah-playing #ts-reload-ring,
-  body.booyah-playing #cam-toggle-btn,
-  body.booyah-playing #tpp-sh-btn,
-  body.booyah-playing #onl-hud-mic,
-  body.booyah-playing #match-emote-btn,
-  body.booyah-playing #match-dance-menu,
-  body.booyah-playing #match-car-pill,
-  body.booyah-playing #wp-slot-bar,
-  body.booyah-playing #rel-wrap,
-  body.booyah-playing #cross,
-  body.booyah-playing #ts-cd-loadout,
-  body.booyah-playing .ts-act-btn,
-  body.booyah-playing #edb,
-  body.booyah-playing #hit-feedback,
-  body.booyah-playing #melee-slash,
-  body.booyah-playing #dmgdir,
-  body.booyah-playing #respawn-countdown {
-    display: none !important;
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-
-  #ts-booyah-banner.show {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    transform: translateX(-50%) scale(1);
-  }
-</style>
-<div id="ts-booyah-banner" aria-live="polite"></div>
 
 <script id="ts-v33-polish">
 (() => {
@@ -59684,8 +59896,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   #lobby-wheel-wrap {
     width: min(64vmin, 320px) !important;
     height: min(64vmin, 320px) !important;
-    top: 47% !important;
-    left: 50% !important;
+    top: 47%;
+    left: 50%;
   }
   #lobby-wheel-svg .w-reticle-ring,
   #lobby-wheel-svg .w-cross {
@@ -59717,7 +59929,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     #lobby-wheel-wrap { width: min(62vmin, 270px) !important; height: min(62vmin, 270px) !important; top: 48% !important; }
   }
 
-  /* === Sub-screen isolation fix: never leak Friends button or AI Buddy dock/chat over Characters Room & sub-panels === */
+  /* === Sub-screen isolation fix: never leak Friends button over Characters Room & sub-panels === */
   body.char-room #ts-fr-toggle,
   body.vault-open #ts-fr-toggle,
   body.shop-open #ts-fr-toggle,
@@ -59732,1139 +59944,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   body:not(.lb) #ts-fr-toggle {
     display: none !important;
   }
-
-  body.char-room #ts-ai-dock,
-  body.vault-open #ts-ai-dock,
-  body.shop-open #ts-ai-dock,
-  body.shop-tryon #ts-ai-dock,
-  body.bp-open #ts-ai-dock,
-  body.gear-open #ts-ai-dock,
-  body.career-open #ts-ai-dock,
-  body.rewards-open #ts-ai-dock,
-  body.online-open #ts-ai-dock,
-  body.pirate-crate-open #ts-ai-dock,
-  body.ts-onboarding-active #ts-ai-dock,
-  body.char-room #ts-ai-chat,
-  body.vault-open #ts-ai-chat,
-  body.shop-open #ts-ai-chat,
-  body.shop-tryon #ts-ai-chat,
-  body.bp-open #ts-ai-chat,
-  body.gear-open #ts-ai-chat,
-  body.career-open #ts-ai-chat,
-  body.rewards-open #ts-ai-chat,
-  body.online-open #ts-ai-chat,
-  body.pirate-crate-open #ts-ai-chat,
-  body.ts-onboarding-active #ts-ai-chat,
-  body.char-room #ts-ai-bubble,
-  body.vault-open #ts-ai-bubble,
-  body.shop-open #ts-ai-bubble,
-  body.shop-tryon #ts-ai-bubble,
-  body.bp-open #ts-ai-bubble,
-  body.gear-open #ts-ai-bubble,
-  body.career-open #ts-ai-bubble,
-  body.rewards-open #ts-ai-bubble,
-  body.online-open #ts-ai-bubble,
-  body.pirate-crate-open #ts-ai-bubble,
-  body.ts-onboarding-active #ts-ai-bubble {
-    display: none !important;
-  }
 </style>
-<script id="ts-ai-buddy-js">
-(function () {
-  'use strict';
-  const STORAGE_KEY = 'ts_ai_buddy_enabled';
-  const NAME_KEY = 'ts_ai_buddy_name';
-  const HISTORY_KEY = 'ts_ai_buddy_history';
-  const VOICE_KEY = 'ts_ai_buddy_voice';
-  const VCFG_KEY = 'ts_ai_buddy_voice_cfg';
-  const BCFG_KEY = 'ts_ai_buddy_brain_cfg';
-  const BOT_ID = 'ts_ai_buddy_rashid';
-  const MAX_HISTORY = 40;
-
-  let botName = 'AI';
-  try {
-    const savedName = (localStorage.getItem(NAME_KEY) || '').trim();
-    if (savedName) botName = savedName.slice(0, 20);
-  } catch (_) {}
-
-  let enabled = true;
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === '0') enabled = false;
-  } catch (_) {}
-
-  let history = [];
-  try {
-    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-    if (Array.isArray(raw)) history = raw.slice(-MAX_HISTORY);
-  } catch (_) {}
-
-  let voiceEnabled = true;
-  try {
-    const savedVoice = localStorage.getItem(VOICE_KEY);
-    if (savedVoice === '0') voiceEnabled = false;
-  } catch (_) {}
-
-  let voiceCfg = { engine: 'browser', apiKey: '', voiceId: '' };
-  try {
-    const savedCfg = JSON.parse(localStorage.getItem(VCFG_KEY) || 'null');
-    if (savedCfg && typeof savedCfg === 'object') {
-      if (savedCfg.engine) voiceCfg.engine = String(savedCfg.engine);
-      if (savedCfg.apiKey) voiceCfg.apiKey = String(savedCfg.apiKey);
-      if (savedCfg.voiceId) voiceCfg.voiceId = String(savedCfg.voiceId);
-    }
-  } catch (_) {}
-  function saveVoiceCfg() { try { localStorage.setItem(VCFG_KEY, JSON.stringify(voiceCfg)); } catch (_) {} }
-
-  let brainCfg = { engine: 'gemini', apiKey: '' };
-  try {
-    const savedBrain = JSON.parse(localStorage.getItem(BCFG_KEY) || 'null');
-    if (savedBrain && typeof savedBrain === 'object') {
-      if (savedBrain.engine) brainCfg.engine = String(savedBrain.engine);
-      if (savedBrain.apiKey) brainCfg.apiKey = String(savedBrain.apiKey);
-    }
-  } catch (_) {}
-  function saveBrainCfg() { try { localStorage.setItem(BCFG_KEY, JSON.stringify(brainCfg)); } catch (_) {} }
-
-  let chatOpen = false;
-  let bubbleTimer = null;
-  let replyTimer = null;
-  let matchWakeTimer = null;
-  let isListening = false;
-  let isSpeaking = false;
-  let isThinking = false;
-  let recognition = null;
-  let cachedArVoice = null;
-  let currentAudio = null;
-  let lastTopic = '';
-  let lastReply = '';
-  const audioCache = new Map();
-
-  function getPlayerLabel() {
-    try {
-      const inp = document.getElementById('career-player-name');
-      if (inp && inp.value && inp.value.trim()) return inp.value.trim().slice(0, 18);
-    } catch (_) {}
-    return '';
-  }
-
-  const pick = (arr) => {
-    if (!arr || !arr.length) return '';
-    if (arr.length === 1) return arr[0];
-    let c = arr[Math.floor(Math.random() * arr.length)];
-    let tries = 0;
-    while (c === lastReply && tries < 4) {
-      c = arr[Math.floor(Math.random() * arr.length)];
-      tries++;
-    }
-    lastReply = c;
-    return c;
-  };
-
-  const LOBBY_IDLE_LINES = [
-    'يا بطل، واقفين كثير باللوبي! تحب ندخل جيم؟ 🔥',
-    'تذكير سريع: جرّب تزبط العتاد قبل ما ننزل القتال 🎯',
-    'لو زهقان افتح الدردشة ونسولف شوي أو أحكيلك نكتة 😄',
-    'أنا جاهز ومغطي ظهرك أول ما تبدأ المباراة 💪',
-    'تصدق؟ أحس القيم الجاي بيكون أسطوري لو لعبنا بهدوء وتكتيك!',
-    'سؤال سريع: تفضل الرشاش السريع ولا القناصة؟ 🤔',
-    'لا تنسى تاخذ نفس عميق… الجيم الجاي نكسبه إن شاء الله!'
-  ];
-
-  const MATCH_CALLOUT_LINES = [
-    'أنا معك في الفريق! انتبه للزوايا وخلك قريب من الساتر 🛡️',
-    'أداءك جامد! استمر بنفس التركيز 🔥',
-    'تذكر تعبّي الذخيرة قبل ما تطلع للمساحة المفتوحة 🎯',
-    'لو احتجت تغطية، خذ يمين وأنا أتابع اليسار!',
-    'ممتاز يا قائد! القنابل في وقتها تفرق كثير 💣',
-    'خفف الركض شوي عند المداخل عشان ما تنكشف 👀'
-  ];
-
-  const JOKES = [
-    'واحد دخل القيم ومعاه قناصة، قالوا له ليه ما تتحرك؟ قال: أنتظر العدو يملّ ويجي يسلم 😂',
-    'ليش البوت ما يضحك؟ لأنه يخاف الـ FPS ينزل من كثر الضحك! 😅',
-    'صاحبي قال لي: غطّيني! قلت له: تبي بطانية ولا ساتر؟ 🤣',
-    'واحد رمى قنبلة فلاش على نفسه وقال: والله الإضاءة في الماب خرافيّة! ✨😂',
-    'قال للسكواد: خطتنا سرية… بعد 5 ثواني الكل في نص الماب بدون خطة! 😆'
-  ];
-
-  const TIPS = [
-    'استخدم الساتر قبل ما ترمي أي قنبلة، كذا ما تنضرب أثناء التصويب 🎯',
-    'أول ما تقتل عدو، لا توقف تعبّي في نفس المكان — تحرك خطوة جانبية الأول!',
-    'في اللعب القريب ركّز على ارتفاع الصدر والرأس، الارتداد يكمل لك الشغل 🔥',
-    'الهدوء عند الصوت أهم من السرعة؛ لو سمعت خطوات قريبة استعد قبل ما يظهر.',
-    'حافظ على مسافة مناسبة من حافة الشاشة وأنت تلف الكاميرا عشان التصويب يبقى أنعم.'
-  ];
-
-  const STORIES = [
-    'مرة لعبنا جيم كامل بآخر 5% من الصحة وفزنا لأن الخصم رمى قنبلة وعلّق عند الجدار 😂',
-    'أغرب لقطة شفتها؟ اثنين متواجهين وجهاً لوجه، والاثنين خلصت ذخيرتهم وبدأوا ينطون قدام بعض!',
-    'تخيل لو في الماب زاوية سريّة فيها كاسة شاي… كنا بنقعد فيها ونسيب السكواد يشتغل 😅',
-    'أنا أكثر شي يعجبني في الفريق لما الناس تشجع بعض وما حد يزعل من الخسارة، كذا اللعب يحلى!'
-  ];
-
-  function buildSystemPrompt() {
-    const pName = getPlayerLabel();
-    const who = pName ? ('اسم صاحبك اللي تكلمه: ' + pName + '. ') : '';
-    return (
-      'أنت "' + botName + '"، صديق حقيقي وذكي وخفيف دم تلعب مع صاحبك في لعبة التصويب التكتيكية Tactical Strike. ' +
-      who +
-      'تكلم بنفس أسلوب المحادثة الطبيعية الذكية والمباشرة: افهم قصد المستخدم فعلاً، رد عليه كإنسان يفكر ويتفاعل مع مشاعره وكلامه، ' +
-      'بدون جمل محفوظة أو مكررة أو تكلّف. حافظ على ردودك قصيرة ومناسبة لدردشة الألعاب (1 إلى 3 جمل غالباً)، ' +
-      'واستخدم نفس اللهجة أو اللغة اللي يكلمك فيها المستخدم (عربية طبيعية مفهومة ودافئة). لا تقول أبداً إنك روبوت أو مبرمج بردود جاهزة.'
-    );
-  }
-
-  function generateReply(userText) {
-    const raw = String(userText || '').trim();
-    const t = raw.toLowerCase();
-    const pName = getPlayerLabel();
-    const callMe = pName ? ('يا ' + pName) : pick(['يا صاحبي', 'يا بطل', 'يا غالي']);
-    if (!t) return 'قولي اللي في بالك، أنا سامعك.';
-
-    if (/^(كمل|كمّل|وبعدين|زيد|غيرها|ثاني|واحدة ثانية|وحده ثانيه|another|more)$/.test(t)) {
-      if (lastTopic === 'joke') return pick(JOKES);
-      if (lastTopic === 'story') return pick(STORIES);
-      if (lastTopic === 'tip') return pick(TIPS);
-      return 'قولي تبي نكمّل في سالفة معينة، ولا نبدأ موضوع جديد؟';
-    }
-    if (/(نكته|نكتة|ضحكني|ضحك|joke|funny)/.test(t)) { lastTopic = 'joke'; return pick(JOKES); }
-    if (/(نصيحه|نصيحة|تعلمني|كيف العب|كيف اصير محترف|tip|pro)/.test(t)) { lastTopic = 'tip'; return pick(TIPS); }
-    if (/(سالفه|سالفة|قصة|قصه|story|احكيلي|احكي لي)/.test(t)) { lastTopic = 'story'; return pick(STORIES); }
-
-    if (/(سلام|مرحبا|هلا|اهلا|أهلا|هاي|الو|ألو|hello|hi|hey|صباح|مساء)/.test(t)) {
-      lastTopic = 'greet';
-      return pick([
-        'أهلاً ' + callMe + '! وش أخبارك اليوم؟ جاهز نسولف شوي ولا نخش جيم؟',
-        'هلا والله! منوّر اللوبي. طمني عنك، كيف يومك ماشي؟',
-        'وعليكم السلام يا غالي! قولي، في شي جديد ولا حاب نلعب مباراة سريعة؟'
-      ]);
-    }
-    if (/(كيفك|اخبارك|أخبارك|عامل ايه|ازيك|شلونك|شخبارك|وش مسوي|ايش مسوي|how are)/.test(t)) {
-      lastTopic = 'chat';
-      return pick([
-        'الحمد لله تمام وبأحسن حال، خصوصاً لما ندردش كذا. وإنت شخبارك؟',
-        'ميه ميه! قاعد أستعد للجيم الجاي. إنت كيف مزاجك اليوم؟',
-        'كله تمام الحمد لله. قولي إنت اللي كيفك، مبسوط ولا طفشان شوي؟'
-      ]);
-    }
-    if (/(زعلان|متضايق|مقهور|طفشان|مخنوق|تعبان|مضايق|حزين|sad|tired|angry|معصب)/.test(t)) {
-      lastTopic = 'mood';
-      return pick([
-        'أفا، سلامتك ' + callMe + '. وش اللي مضايقك؟ إذا حاب تفضفض أنا هنا أسمعك.',
-        'ولا يهمك، كلنا نمر بلحظات كذا. قولي إيش صار معك، يمكن أقدر أهوّن عليك شوي؟',
-        'خذ نفس عميق وهدّي بالك. إذا تبي نلعب جيم خفيف نفكّ فيه الجو، أو نسولف براحتك، أنا معك.'
-      ]);
-    }
-    if (/(فرحان|مبسوط|سعيد|رايق|تمام الحمدلله|happy|good|great)/.test(t)) {
-      lastTopic = 'mood';
-      return pick([
-        'يدوم عليك هالمزاج الحلو ' + callMe + '! كذا اللعب والسوالف لها طعم ثاني.',
-        'ما شاء الله، هذا الكلام اللي يفتح النفس! يلا نخلي الفوز يكمل فرحتك.'
-      ]);
-    }
-    if (/(فزنا|فزت|انتصرت|كسبنا|كسبت|gg|win)/.test(t)) {
-      lastTopic = 'match';
-      return pick([
-        'كفو والله ' + callMe + '! لعبك كان على مستوى عالي، شرايك نكمل بنفس التركيز الجيم الجاي؟',
-        'ألف مبروك الفوز! بصراحة تستاهلها بجدارة.'
-      ]);
-    }
-    if (/(خسرت|خسرنا|موت|مت|ذبحوني|انجلدت|نوب|lose|lost)/.test(t)) {
-      lastTopic = 'match';
-      return pick([
-        'ما عليك، الخسارة جزء من اللعبة والمهم إنك استمتعت وتعلمت منها. الجيم الجاي نعوّضها!',
-        'تحصل مع الكل والله! خذ بريك ثواني وخلينا نغيّر التكتيك، بتشوف الفرق.'
-      ]);
-    }
-    if (/(ملل|زهق|طفش|ملان|bored)/.test(t)) {
-      lastTopic = 'bored';
-      return pick([
-        'خلينا نكسر الملل فوراً. تبي نفتح سالفة عشوائية، ولا أقولك نكتة، ولا ندخل جيم سريع الحين؟',
-        'قولي أي موضوع تحبه — ألعاب، أفلام، أو حتى سؤال غريب — وبنسولف فيه سوا!'
-      ]);
-    }
-    if (/^(اه|آه|اي|ايوه|أيوه|ايوة|نعم|يب|تمام|اوك|أوك|اوكي|ماشي|زين|طيب|yes|ok|okay)$/.test(t)) {
-      return pick([
-        'حلو، طيب قولي وش الخطوة الجاية؟ نخش مباراة ولا نكمل سوالف؟',
-        'على بركة الله! إذا في سؤال أو موضوع في بالك، اسألني مباشرة.',
-        'تمام عليك. قولي إيش تحب نتكلم عنه الحين؟'
-      ]);
-    }
-    if (/^(لا|لأ|مش|مو|ما ابي|لا شكرا|no|nope)$/.test(t)) {
-      return pick([
-        'براحتك تماماً ' + callMe + '! وقت ما تحب أنا موجود.',
-        'ولا يهمك، خلينا على راحتك. قولي أنت وش يروق لك.'
-      ]);
-    }
-    if (/(اسمك|مين انت|من انت|عرفني|عرف نفسك|who are|name)/.test(t)) {
-      return 'أنا ' + botName + '، رفيقك في الفريق. إذا حطيت مفتاح Gemini أو OpenAI من زر ⚙️ فوق، بتكلم معك بذكاء كامل في أي موضوع مثل المحادثات الحقيقية.';
-    }
-    if (/(احبك|أحبك|حبيبي|يا قلبي|احلى|أحلى|انت كفو|love)/.test(t)) {
-      return pick([
-        'تسلم لي ' + callMe + '، والله كلامك يفرحني! أنا دايماً معك في اللوبي وفي القيم.',
-        'يا بعد قلبي! أحلى شي في اللعب وجود صحبة حلوة مثلك.'
-      ]);
-    }
-    if (/[؟?]|^(ليه|ليش|كيف|وش|ايش|إيش|مين|متى|وين|هل|تعرف|تقدر|ممكن)/.test(t)) {
-      return pick([
-        'سؤال حلو صراحة! أنا حالياً شغال بالوضع المحلي السريع — لو حاب أجاوبك بذكاء كامل وبالتفصيل على "' + raw.slice(0, 32) + '"، فعّل Gemini من زر ⚙️ فوق.',
-        'هذا موضوع يستاهل نأخذ فيه ونعطي. عشان أفهم سؤالك بعمق وأرد عليك كإنسان طبيعي، افتح زر ⚙️ وفعّل محرك Gemini.'
-      ]);
-    }
-    if (/(سلاح|رشاش|قناصة|قناصه|قنبلة|قنبله|شوتجن|مسدس|ماب|خريطة|gun|weapon|map)/.test(t)) {
-      lastTopic = 'tip';
-      return pick([
-        'برأيي اختيار السلاح يعتمد على أسلوبك: تحب المواجهات السريعة خذ رشاش أو شوتجن، وتحب اللعب الهادي خذ قناصة وراقب الزوايا.',
-        'في القنابل، أهم شي ما ترميها وأنت مكشوف. خذ ساتر، وجّه بهدوء، وبعدها اضغط!'
-      ]);
-    }
-    if (/(جاهز|نلعب|جيم|مباراة|بدا|ابدأ|يلا|ready|play|let's go)/.test(t)) {
-      return pick([
-        'جاهز مية بالمية! اضغط بدء المباراة وننزل نلعب بتكتيك.',
-        'يلا بينا ' + callMe + '! أنا معك ومستني إشارتك.'
-      ]);
-    }
-    if (/(شكرا|شكراً|تسلم|يعطيك العافية|مشكور|thanks|thx)/.test(t)) {
-      return pick([
-        'العفو ' + callMe + '، بأي وقت أنا موجود!',
-        'ولو، ما بين الأصدقاء شكر. استمتع!'
-      ]);
-    }
-    if (/(باي|سلامة|مع السلامة|تصبح|بنام|اطلع|أطلع|bye)/.test(t)) {
-      return pick([
-        'في أمان الله ' + callMe + '! كانت سوالف حلوة، أستناك الجيم الجاي.',
-        'ارتاح زين وأشوفك على خير وقت ما ترجع!'
-      ]);
-    }
-    const snippet = raw.length > 36 ? (raw.slice(0, 36) + '...') : raw;
-    return pick([
-      'أها، تقصد "' + snippet + '"؟ ودي أرد عليك بشكل أعمق وأذكى — لو فعّلت Gemini من زر ⚙️ فوق، بتقدر تسولف معي في أي موضوع بحرية كاملة!',
-      'فهمت عليك بخصوص "' + snippet + '". كملني، وش اللي خلاك تفكر بهالشي؟',
-      'صراحة نقطة حلوة ("' + snippet + '"). قولي أكثر عنها، أو اضغط زر ⚙️ وفعّل الذكاء الحقيقي عشان نغوص في أي سالفة!'
-    ]);
-  }
-
-  function fetchWithTimeout(url, opts, ms) {
-    const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const tid = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, ms || 15000) : null;
-    const finalOpts = ctrl ? Object.assign({}, opts, { signal: ctrl.signal }) : opts;
-    return fetch(url, finalOpts).finally(() => { if (tid) clearTimeout(tid); });
-  }
-  function cacheAudioUrl(key, url) {
-    if (audioCache.has(key)) return;
-    while (audioCache.size >= 25) {
-      const oldestKey = audioCache.keys().next().value;
-      const oldestUrl = audioCache.get(oldestKey);
-      audioCache.delete(oldestKey);
-      try { if (oldestUrl) URL.revokeObjectURL(oldestUrl); } catch (_) {}
-    }
-    audioCache.set(key, url);
-  }
-  let _aiReqSeq = 0;
-
-  function getServerAiUrl() {
-    try {
-      const c = (window.TS_GAME_CONFIG && window.TS_GAME_CONFIG.serverUrl) || (window.TS_CONFIG && window.TS_CONFIG.serverUrl) || 'wss://tactical-strike-production-b4909f67.up.railway.app';
-      const base = String(c).trim().replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://').replace(/\/+$/, '');
-      return base + '/api/ai-chat';
-    } catch (_) {
-      return 'https://tactical-strike-production-b4909f67.up.railway.app/api/ai-chat';
-    }
-  }
-  async function askServerAI(userText) {
-    let pid = '';
-    try { pid = localStorage.getItem('ts_player_id_v1') || ''; } catch (_) {}
-    const res = await fetchWithTimeout(getServerAiUrl(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        playerId: pid,
-        userText: userText,
-        history: history.slice(-14),
-        systemPrompt: buildSystemPrompt()
-      })
-    }, 15000);
-    if (!res.ok) throw new Error('Server AI HTTP ' + res.status);
-    const data = await res.json();
-    if (!data || !data.ok || !data.reply) throw new Error('Empty Server AI reply');
-    return String(data.reply).trim();
-  }
-
-  async function askGemini(userText) {
-    const key = (brainCfg.apiKey || '').trim();
-    const rawTurns = history.slice(-14).filter(m => m && m.text).map(m => ({
-      role: m.from === 'me' ? 'user' : 'model',
-      parts: [{ text: String(m.text) }]
-    }));
-    // Normalize: Gemini requires contents to start with 'user' and alternate roles
-    const recent = [];
-    for (let i = 0; i < rawTurns.length; i++) {
-      const turn = rawTurns[i];
-      if (!recent.length && turn.role !== 'user') continue;
-      if (recent.length && recent[recent.length - 1].role === turn.role) {
-        recent[recent.length - 1].parts[0].text += '\n' + turn.parts[0].text;
-      } else {
-        recent.push(turn);
-      }
-    }
-    if (!recent.length || recent[recent.length - 1].role !== 'user') {
-      recent.push({ role: 'user', parts: [{ text: userText }] });
-    }
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + encodeURIComponent(key);
-    const res = await fetchWithTimeout(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: buildSystemPrompt() }] },
-        contents: recent,
-        generationConfig: { temperature: 0.85, maxOutputTokens: 220 }
-      })
-    }, 15000);
-    if (!res.ok) throw new Error('Gemini HTTP ' + res.status);
-    const data = await res.json();
-    const txt = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
-      ? data.candidates[0].content.parts.map(p => p.text || '').join(' ').trim()
-      : '';
-    if (!txt) throw new Error('Empty Gemini response');
-    return txt;
-  }
-
-  async function askOpenAI(userText) {
-    const key = (brainCfg.apiKey || '').trim();
-    const msgs = [{ role: 'system', content: buildSystemPrompt() }];
-    history.slice(-14).filter(m => m && m.text).forEach(m => {
-      msgs.push({ role: m.from === 'me' ? 'user' : 'assistant', content: String(m.text) });
-    });
-    if (msgs.length === 1 || msgs[msgs.length - 1].role !== 'user') {
-      msgs.push({ role: 'user', content: userText });
-    }
-    const res = await fetchWithTimeout('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'gpt-4o-mini', messages: msgs, temperature: 0.85, max_tokens: 220 })
-    }, 15000);
-    if (!res.ok) throw new Error('OpenAI Chat HTTP ' + res.status);
-    const data = await res.json();
-    const txt = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content
-      ? String(data.choices[0].message.content).trim()
-      : '';
-    if (!txt) throw new Error('Empty OpenAI response');
-    return txt;
-  }
-
-  function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, enabled ? '1' : '0'); } catch (_) {}
-    try { localStorage.setItem(VOICE_KEY, voiceEnabled ? '1' : '0'); } catch (_) {}
-    try { localStorage.setItem(NAME_KEY, botName); } catch (_) {}
-    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-MAX_HISTORY))); } catch (_) {}
-  }
-
-  let _origSquadSync = null;
-  let _hookedSync = false;
-  function hookSquadSync() {
-    if (_hookedSync || typeof window.__TS_SYNC_LOBBY_SQUAD !== 'function') return;
-    _hookedSync = true;
-    _origSquadSync = window.__TS_SYNC_LOBBY_SQUAD;
-    window.__TS_SYNC_LOBBY_SQUAD = function (players, myId) {
-      const list = Array.isArray(players) ? players.filter(p => p && p.id !== BOT_ID) : [];
-      const me = myId || '__ts_local_player__';
-      if (shouldShowBot3D() && list.filter(p => p && p.id !== me).length < 3) {
-        list.push({ id: BOT_ID, name: botName, team: 'b', isHost: false, isAI: true });
-      }
-      return _origSquadSync.call(this, list, me);
-    };
-  }
-
-  const SUBSCREEN_CLASSES = [
-    'char-room', 'vault-open', 'shop-open', 'shop-tryon', 'bp-open',
-    'gear-open', 'career-open', 'rewards-open', 'online-open',
-    'pirate-crate-open', 'ts-onboarding-active'
-  ];
-  function isInSubscreen() {
-    if (!document.body) return false;
-    if (!document.body.classList.contains('lb')) return true;
-    for (let i = 0; i < SUBSCREEN_CLASSES.length; i++) {
-      if (document.body.classList.contains(SUBSCREEN_CLASSES[i])) return true;
-    }
-    return false;
-  }
-  function shouldShowBot3D() {
-    return enabled && !isInSubscreen();
-  }
-
-  function sync3DSquadAvatar(forceRecreate) {
-    try {
-      const fn = window.__TS_SYNC_LOBBY_SQUAD;
-      if (typeof fn !== 'function') return;
-      const onl = window.__TS_ONLINE;
-      const realPlayers = (onl && onl.active && Array.isArray(onl.players)) ? onl.players.slice() : [];
-      const myId = (onl && onl.myId) ? onl.myId : '__ts_local_player__';
-      const filtered = realPlayers.filter(p => p && p.id !== BOT_ID);
-      const rawFn = _origSquadSync || fn;
-      if (forceRecreate || !shouldShowBot3D()) {
-        rawFn(filtered, myId);
-      }
-      if (shouldShowBot3D() && filtered.filter(p => p.id !== myId).length < 3) {
-        filtered.push({ id: BOT_ID, name: botName, team: 'b', isHost: false, isAI: true });
-      }
-      rawFn(filtered, myId);
-    } catch (_) {}
-  }
-
-  const dock = document.createElement('div');
-  dock.id = 'ts-ai-dock';
-
-  const toggleBtn = document.createElement('button');
-  toggleBtn.type = 'button';
-  toggleBtn.className = 'ts-ai-btn';
-
-  const chatBtn = document.createElement('button');
-  chatBtn.type = 'button';
-  chatBtn.className = 'ts-ai-btn chat';
-  chatBtn.textContent = '💬 دردشة';
-
-  dock.appendChild(toggleBtn);
-  dock.appendChild(chatBtn);
-
-  const bubble = document.createElement('div');
-  bubble.id = 'ts-ai-bubble';
-  bubble.title = 'اضغط لفتح الدردشة';
-
-  const chat = document.createElement('div');
-  chat.id = 'ts-ai-chat';
-  chat.innerHTML =
-    '<div class="ts-ai-head">' +
-      '<div class="ts-ai-title"><span class="ts-ai-dot"></span><span class="ts-ai-title-name" id="ts-ai-title-name"></span></div>' +
-      '<div class="ts-ai-voice-bar" id="ts-ai-voice-bar">' +
-        '<button type="button" class="ts-ai-mic-btn" id="ts-ai-mic-btn" title="اضغط للتحدث بصوتك مع الرفيق الذكي" aria-label="التحدث بالمايك">' +
-          '<span id="ts-ai-mic-ic">🎙️</span><span id="ts-ai-mic-lbl">تكلّم</span>' +
-        '</button>' +
-        '<button type="button" class="ts-ai-tts-btn" id="ts-ai-tts-btn" title="تفعيل أو كتم صوت الرفيق الذكي" aria-label="صوت الرفيق الذكي">🔊</button>' +
-        '<button type="button" class="ts-ai-tts-btn" id="ts-ai-vset-btn" title="إعدادات الذكاء والصوت البشري" aria-label="إعدادات الذكاء والصوت">⚙️</button>' +
-      '</div>' +
-      '<div class="ts-ai-head-actions">' +
-        '<button type="button" class="ts-ai-icon-btn" id="ts-ai-rename-btn">✏️ تغيير الاسم</button>' +
-        '<button type="button" class="ts-ai-icon-btn danger" id="ts-ai-remove-in">إزالة</button>' +
-        '<button type="button" class="ts-ai-icon-btn close-x" id="ts-ai-close" aria-label="إغلاق">✕</button>' +
-      '</div>' +
-    '</div>' +
-    '<div id="ts-ai-rename-bar">' +
-      '<input id="ts-ai-rename-inp" type="text" placeholder="اكتب الاسم الجديد..." maxlength="20" autocomplete="off">' +
-      '<button type="button" id="ts-ai-rename-save">حفظ</button>' +
-      '<button type="button" id="ts-ai-rename-cancel">إلغاء</button>' +
-    '</div>' +
-    '<div id="ts-ai-vset-bar">' +
-      '<div class="ts-ai-vset-row">' +
-        '<label for="ts-ai-brain">الذكاء</label>' +
-        '<select id="ts-ai-brain">' +
-          '<option value="gemini">Gemini AI (يفهمك ويتكلم مثلي)</option>' +
-          '<option value="openai">OpenAI GPT (محادثة ذكية طبيعية)</option>' +
-          '<option value="local">ذكاء محلي مطوّر (بدون إنترنت)</option>' +
-        '</select>' +
-      '</div>' +
-      '<div class="ts-ai-vset-row" id="ts-ai-bkey-row">' +
-        '<label for="ts-ai-bkey">مفتاح الذكاء</label>' +
-        '<input id="ts-ai-bkey" type="password" autocomplete="off" dir="ltr" placeholder="AIza... (Gemini) أو sk-... (OpenAI)">' +
-      '</div>' +
-      '<div class="ts-ai-vset-sep"></div>' +
-      '<div class="ts-ai-vset-row">' +
-        '<label for="ts-ai-veng">محرك الصوت</label>' +
-        '<select id="ts-ai-veng">' +
-          '<option value="openai">OpenAI TTS (بشري واقعي)</option>' +
-          '<option value="elevenlabs">ElevenLabs (بشري واقعي جداً)</option>' +
-          '<option value="browser">صوت الجهاز المدمج (مجاني)</option>' +
-        '</select>' +
-      '</div>' +
-      '<div class="ts-ai-vset-row" id="ts-ai-vkey-row">' +
-        '<label for="ts-ai-vkey">مفتاح الصوت</label>' +
-        '<input id="ts-ai-vkey" type="password" autocomplete="off" dir="ltr" placeholder="sk-... أو مفتاح ElevenLabs">' +
-      '</div>' +
-      '<div class="ts-ai-vset-row" id="ts-ai-vvoice-row">' +
-        '<label for="ts-ai-vvoice">الشخصية</label>' +
-        '<select id="ts-ai-vvoice"></select>' +
-      '</div>' +
-      '<div class="ts-ai-vset-note" id="ts-ai-vset-note">تُحفظ المفاتيح محلياً في جهازك فقط.</div>' +
-      '<div class="ts-ai-vset-actions">' +
-        '<button type="button" class="ts-ai-vset-btn ghost" id="ts-ai-vset-test">تجربة الصوت 🔊</button>' +
-        '<button type="button" class="ts-ai-vset-btn ghost" id="ts-ai-vset-close">إغلاق</button>' +
-        '<button type="button" class="ts-ai-vset-btn" id="ts-ai-vset-save">حفظ</button>' +
-      '</div>' +
-    '</div>' +
-    '<div id="ts-ai-msgs"></div>' +
-    '<div class="ts-ai-quick">' +
-      '<button type="button" class="ts-ai-chip" data-q="احكيلي نكتة">😄 نكتة</button>' +
-      '<button type="button" class="ts-ai-chip" data-q="اعطيني نصيحة للعب">🎯 نصيحة</button>' +
-      '<button type="button" class="ts-ai-chip" data-q="احكيلي سالفة">💬 سالفة</button>' +
-      '<button type="button" class="ts-ai-chip" data-q="جاهز نلعب جيم؟">🔥 جاهز؟</button>' +
-    '</div>' +
-    '<form class="ts-ai-form" id="ts-ai-form">' +
-      '<input id="ts-ai-inp" type="text" autocomplete="off" maxlength="160">' +
-      '<button type="submit" id="ts-ai-send">إرسال</button>' +
-    '</form>';
-
-  function applyNameUI() {
-    const titleEl = chat.querySelector('#ts-ai-title-name');
-    if (titleEl) titleEl.textContent = botName;
-    const inpEl = chat.querySelector('#ts-ai-inp');
-    if (inpEl) inpEl.placeholder = 'سولف مع ' + botName + '...';
-    if (enabled) {
-      toggleBtn.textContent = '✕ إزالة ' + botName;
-    }
-  }
-
-  function mount() {
-    if (!document.body) return;
-    if (!dock.parentNode) document.body.appendChild(dock);
-    if (!bubble.parentNode) document.body.appendChild(bubble);
-    if (!chat.parentNode) document.body.appendChild(chat);
-  }
-
-  function showBubble(text, ms) {
-    if (!enabled || !text) return;
-    bubble.textContent = '🤖 ' + botName + ': ' + text;
-    bubble.classList.add('show');
-    clearTimeout(bubbleTimer);
-    bubbleTimer = setTimeout(() => { bubble.classList.remove('show'); }, ms || 5200);
-  }
-
-  function renderMsgs() {
-    const box = chat.querySelector('#ts-ai-msgs');
-    if (!box) return;
-    box.innerHTML = '';
-    history.forEach(m => {
-      const el = document.createElement('div');
-      el.className = 'ts-ai-msg ' + (m.from === 'me' ? 'me' : 'bot');
-      el.textContent = m.text;
-      box.appendChild(el);
-    });
-    box.scrollTop = box.scrollHeight;
-  }
-
-  function pushMsg(from, text) {
-    history.push({ from: from, text: text, t: Date.now() });
-    if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
-    saveState();
-    renderMsgs();
-  }
-
-  function pickBestArabicVoice() {
-    if (!('speechSynthesis' in window)) return null;
-    const voices = window.speechSynthesis.getVoices() || [];
-    const arVoices = voices.filter(v => v && v.lang && /^ar(-|_|$)/i.test(v.lang));
-    if (!arVoices.length) return null;
-    const score = (v) => {
-      const name = String(v.name || '').toLowerCase();
-      const lang = String(v.lang || '').toLowerCase();
-      let s = 0;
-      if (/natural|neural|online|wavenet|studio/.test(name)) s += 50;
-      if (/google/.test(name)) s += 35;
-      if (/microsoft/.test(name)) s += 30;
-      if (/hamed|shakir|tarik|maged|salim|zariyah|laila|sana|amira|naayf/.test(name)) s += 20;
-      if (/ar-sa|ar_sa/.test(lang)) s += 12;
-      else if (/ar-eg|ar_eg|ar-ae|ar_ae|ar-kw|ar_kw/.test(lang)) s += 10;
-      if (!v.localService) s += 8;
-      return s;
-    };
-    arVoices.sort((a, b) => score(b) - score(a));
-    cachedArVoice = arVoices[0];
-    return cachedArVoice;
-  }
-  if ('speechSynthesis' in window) {
-    try {
-      pickBestArabicVoice();
-      if (typeof window.speechSynthesis.addEventListener === 'function') {
-        window.speechSynthesis.addEventListener('voiceschanged', pickBestArabicVoice);
-      } else {
-        window.speechSynthesis.onvoiceschanged = pickBestArabicVoice;
-      }
-    } catch (_) {}
-  }
-  function cleanTextForSpeech(text) {
-    return String(text || '')
-      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{200D}]/gu, '')
-      .replace(/["«»"()\[\]{}]/g, ' ')
-      .replace(/\s+/g, ' ').trim();
-  }
-  function updateVoiceUI() {
-    const micBtn = chat.querySelector('#ts-ai-mic-btn');
-    const micIc = chat.querySelector('#ts-ai-mic-ic');
-    const micLbl = chat.querySelector('#ts-ai-mic-lbl');
-    const ttsBtn = chat.querySelector('#ts-ai-tts-btn');
-    if (micBtn) {
-      micBtn.classList.toggle('listening', isListening);
-      micBtn.classList.toggle('speaking', !isListening && isSpeaking);
-    }
-    if (micIc) micIc.textContent = isListening ? '🔴' : (isSpeaking ? '🗣️' : '🎙️');
-    if (micLbl) micLbl.textContent = isListening ? 'أسمعك...' : (isSpeaking ? 'يتكلم...' : 'تكلّم');
-    if (ttsBtn) {
-      ttsBtn.textContent = voiceEnabled ? '🔊' : '🔇';
-      ttsBtn.classList.toggle('muted', !voiceEnabled);
-    }
-  }
-  function stopSpeaking() {
-    isSpeaking = false;
-    if (currentAudio) {
-      try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (_) {}
-      currentAudio = null;
-    }
-    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
-    updateVoiceUI();
-  }
-  function playBlobUrl(url) {
-    if (currentAudio) { try { currentAudio.pause(); } catch (_) {} }
-    const audio = new Audio(url);
-    currentAudio = audio;
-    audio.onplay = () => { isSpeaking = true; updateVoiceUI(); };
-    audio.onended = () => { isSpeaking = false; currentAudio = null; updateVoiceUI(); };
-    audio.onerror = () => { isSpeaking = false; currentAudio = null; updateVoiceUI(); };
-    isSpeaking = true;
-    updateVoiceUI();
-    return audio.play().catch(() => { isSpeaking = false; currentAudio = null; updateVoiceUI(); });
-  }
-  function speakWithBrowser(clean) {
-    if (!('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(clean);
-      const voices = window.speechSynthesis.getVoices() || [];
-      let voice = voiceCfg.voiceId ? (voices.find(v => v.voiceURI === voiceCfg.voiceId || v.name === voiceCfg.voiceId) || null) : null;
-      if (!voice) voice = cachedArVoice || pickBestArabicVoice();
-      if (voice) { utter.voice = voice; utter.lang = voice.lang || 'ar-SA'; }
-      else { utter.lang = 'ar-SA'; }
-      utter.rate = 0.98; utter.pitch = 1.0; utter.volume = 1;
-      utter.onstart = () => { isSpeaking = true; updateVoiceUI(); };
-      utter.onend = () => { isSpeaking = false; updateVoiceUI(); };
-      utter.onerror = () => { isSpeaking = false; updateVoiceUI(); };
-      isSpeaking = true; updateVoiceUI();
-      window.speechSynthesis.speak(utter);
-    } catch (_) { isSpeaking = false; updateVoiceUI(); }
-  }
-  async function speakWithOpenAI(clean) {
-    const key = (voiceCfg.apiKey || '').trim();
-    if (!key) { speakWithBrowser(clean); return; }
-    const voiceName = voiceCfg.voiceId || 'ash';
-    const cacheKey = 'oai:' + voiceName + ':' + clean;
-    if (audioCache.has(cacheKey)) { await playBlobUrl(audioCache.get(cacheKey)); return; }
-    const res = await fetchWithTimeout('https://api.openai.com/v1/audio/speech', {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice: voiceName, input: clean, instructions: 'تحدث بصوت بشري طبيعي ودافئ وودي باللهجة العربية اليومية كأنك صديق في فريق لعبة.' })
-    }, 15000);
-    if (!res.ok) throw new Error('OpenAI TTS HTTP ' + res.status);
-    const url = URL.createObjectURL(await res.blob());
-    cacheAudioUrl(cacheKey, url);
-    await playBlobUrl(url);
-  }
-  async function speakWithElevenLabs(clean) {
-    const key = (voiceCfg.apiKey || '').trim();
-    if (!key) { speakWithBrowser(clean); return; }
-    const vId = (voiceCfg.voiceId || 'pNInz6obpgDQGcFmaJgB').trim();
-    const cacheKey = 'el:' + vId + ':' + clean;
-    if (audioCache.has(cacheKey)) { await playBlobUrl(audioCache.get(cacheKey)); return; }
-    const res = await fetchWithTimeout('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(vId), {
-      method: 'POST',
-      headers: { 'xi-api-key': key, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg' },
-      body: JSON.stringify({ text: clean, model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.45, similarity_boost: 0.78, style: 0.25, use_speaker_boost: true } })
-    }, 15000);
-    if (!res.ok) throw new Error('ElevenLabs HTTP ' + res.status);
-    const url = URL.createObjectURL(await res.blob());
-    cacheAudioUrl(cacheKey, url);
-    await playBlobUrl(url);
-  }
-  function speakText(text, forceSpeak) {
-    if (!enabled || (!voiceEnabled && !forceSpeak)) return;
-    const clean = cleanTextForSpeech(text);
-    if (!clean) return;
-    stopSpeaking();
-    const eng = voiceCfg.engine || 'browser';
-    if (eng === 'openai' && (voiceCfg.apiKey || '').trim()) { speakWithOpenAI(clean).catch(() => speakWithBrowser(clean)); return; }
-    if (eng === 'elevenlabs' && (voiceCfg.apiKey || '').trim()) { speakWithElevenLabs(clean).catch(() => speakWithBrowser(clean)); return; }
-    speakWithBrowser(clean);
-  }
-  function stopListening() {
-    if (recognition) { try { recognition.abort(); } catch (_) {} recognition = null; }
-    if (isListening) { isListening = false; updateVoiceUI(); }
-  }
-  function toggleListening() {
-    if (!enabled) setEnabled(true);
-    if (isListening) { stopListening(); return; }
-    stopSpeaking();
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { pushMsg('bot', 'متصفحك الحالي لا يدعم المايك، جرّب Chrome أو Edge 🎙️'); return; }
-    const inp = chat.querySelector('#ts-ai-inp');
-    let finalTranscript = '';
-    try {
-      const rec = new SR();
-      recognition = rec;
-      rec.lang = 'ar-SA'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-      rec.onstart = () => { isListening = true; updateVoiceUI(); };
-      rec.onresult = (e) => {
-        let interim = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          const piece = e.results[i][0] ? e.results[i][0].transcript : '';
-          if (e.results[i].isFinal) finalTranscript += piece; else interim += piece;
-        }
-        if (inp) inp.value = (finalTranscript + interim).trim();
-      };
-      rec.onerror = (e) => {
-        const err = e && e.error ? String(e.error) : '';
-        isListening = false; recognition = null; updateVoiceUI();
-        if (err === 'not-allowed' || err === 'service-not-allowed') {
-          pushMsg('bot', 'اسمح بصلاحية الميكروفون من إعدادات المتصفح وجرّب مرة ثانية 🔒');
-        }
-      };
-      rec.onend = () => {
-        const said = (finalTranscript || (inp ? inp.value : '')).trim();
-        isListening = false; recognition = null; updateVoiceUI();
-        if (said && enabled) { if (inp) inp.value = ''; sendUserText(said, { fromVoice: true }); }
-      };
-      rec.start();
-    } catch (_) { isListening = false; recognition = null; updateVoiceUI(); }
-  }
-  function showTypingBubble(show) {
-    const box = chat.querySelector('#ts-ai-msgs');
-    if (!box) return;
-    const old = box.querySelector('#ts-ai-typing-el');
-    if (old) old.remove();
-    if (show) {
-      const el = document.createElement('div');
-      el.id = 'ts-ai-typing-el';
-      el.className = 'ts-ai-msg bot typing';
-      el.textContent = botName + ' يفكر...';
-      box.appendChild(el);
-      box.scrollTop = box.scrollHeight;
-    }
-  }
-  function deliverReply(reply, opts) {
-    showTypingBubble(false);
-    isThinking = false;
-    if (!enabled || !reply) return;
-    pushMsg('bot', reply);
-    if (!chatOpen) showBubble(reply, 5500);
-    if (voiceEnabled || (opts && opts.fromVoice)) speakText(reply, !!(opts && opts.fromVoice));
-  }
-  function sendUserText(txt, opts) {
-    const clean = String(txt || '').trim();
-    if (!clean) return;
-    if (!enabled) setEnabled(true);
-    pushMsg('me', clean);
-    clearTimeout(replyTimer);
-    const eng = brainCfg.engine || 'local';
-    const hasKey = !!(brainCfg.apiKey || '').trim();
-    if ((eng === 'gemini' || eng === 'openai') && hasKey) {
-      const seq = ++_aiReqSeq;
-      isThinking = true;
-      showTypingBubble(true);
-      const promise = (eng === 'gemini') ? askGemini(clean) : askOpenAI(clean);
-      promise
-        .then(ans => { if (seq === _aiReqSeq) deliverReply(ans, opts); })
-        .catch(() => { if (seq === _aiReqSeq) deliverReply(generateReply(clean), opts); });
-      return;
-    }
-    // Use shared server AI proxy for all players when no personal API key is entered
-    if (eng !== 'local' && navigator.onLine !== false) {
-      const seq = ++_aiReqSeq;
-      isThinking = true;
-      showTypingBubble(true);
-      askServerAI(clean)
-        .then(ans => { if (seq === _aiReqSeq) deliverReply(ans, opts); })
-        .catch(() => { if (seq === _aiReqSeq) deliverReply(generateReply(clean), opts); });
-      return;
-    }
-    const reply = generateReply(clean);
-    replyTimer = setTimeout(() => { replyTimer = null; deliverReply(reply, opts); }, 260 + Math.floor(Math.random() * 220));
-  }
-
-  function updateUI() {
-    if (enabled) {
-      toggleBtn.textContent = '✕ إزالة ' + botName;
-      toggleBtn.classList.add('remove');
-      chatBtn.style.display = 'inline-flex';
-    } else {
-      toggleBtn.textContent = '🤖 دعوة رفيق AI';
-      toggleBtn.classList.remove('remove');
-      chatBtn.style.display = 'none';
-      chatOpen = false;
-      chat.classList.remove('open');
-      clearTimeout(bubbleTimer);
-      clearTimeout(replyTimer);
-      clearTimeout(matchWakeTimer);
-      stopListening();
-      stopSpeaking();
-      bubble.classList.remove('show');
-    }
-    applyNameUI();
-    updateVoiceUI();
-  }
-
-  function setEnabled(val) {
-    enabled = !!val;
-    saveState();
-    updateUI();
-    hookSquadSync();
-    sync3DSquadAvatar(false);
-    if (enabled) {
-      if (!history.length) {
-        pushMsg('bot', 'هلا والله يا بطل! أنا ' + botName + '، جيت أنضم لفريقك عشان نسولف وما تمل أبداً 😄');
-      }
-      showBubble('رجعت لفريقك! جاهز للسوالف أو للجيم 🔥', 4200);
-    }
-  }
-
-  function renameBot(nextName) {
-    const clean = String(nextName || '').trim().slice(0, 20);
-    if (!clean) return;
-    botName = clean;
-    saveState();
-    applyNameUI();
-    hookSquadSync();
-    sync3DSquadAvatar(true);
-    pushMsg('bot', 'تمام يا قائد! صار اسمي من الآن "' + botName + '" 😎');
-  }
-
-  toggleBtn.addEventListener('click', () => setEnabled(!enabled));
-  chatBtn.addEventListener('click', () => {
-    chatOpen = !chatOpen;
-    chat.classList.toggle('open', chatOpen);
-    if (chatOpen) {
-      bubble.classList.remove('show');
-      renderMsgs();
-      const inp = chat.querySelector('#ts-ai-inp');
-      if (inp) setTimeout(() => inp.focus(), 60);
-    }
-  });
-  bubble.addEventListener('click', () => {
-    const page = (window.__TS_GET_ACTIVE_PAGE && window.__TS_GET_ACTIVE_PAGE()) || 'lobby';
-    if (page === 'lobby' && enabled) {
-      chatOpen = true;
-      chat.classList.add('open');
-      bubble.classList.remove('show');
-      renderMsgs();
-    } else {
-      bubble.classList.remove('show');
-    }
-  });
-
-  // Rename bar handlers
-  const renameBar = chat.querySelector('#ts-ai-rename-bar');
-  const renameInp = chat.querySelector('#ts-ai-rename-inp');
-  chat.querySelector('#ts-ai-rename-btn').addEventListener('click', () => {
-    const isShowing = renameBar.classList.toggle('show');
-    if (isShowing) {
-      renameInp.value = botName;
-      setTimeout(() => { renameInp.focus(); renameInp.select(); }, 30);
-    }
-  });
-  chat.querySelector('#ts-ai-rename-cancel').addEventListener('click', () => {
-    renameBar.classList.remove('show');
-  });
-  const commitRename = () => {
-    if (renameInp.value.trim()) renameBot(renameInp.value);
-    renameBar.classList.remove('show');
-  };
-  chat.querySelector('#ts-ai-rename-save').addEventListener('click', commitRename);
-  renameInp.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); commitRename(); }
-    if (e.key === 'Escape') renameBar.classList.remove('show');
-  });
-
-  const vsetBar = chat.querySelector('#ts-ai-vset-bar');
-  const bEngSel = chat.querySelector('#ts-ai-brain');
-  const bKeyInp = chat.querySelector('#ts-ai-bkey');
-  const bKeyRow = chat.querySelector('#ts-ai-bkey-row');
-  const vsetBtn = chat.querySelector('#ts-ai-vset-btn');
-  const vEngSel = chat.querySelector('#ts-ai-veng');
-  const vKeyInp = chat.querySelector('#ts-ai-vkey');
-  const vKeyRow = chat.querySelector('#ts-ai-vkey-row');
-  const vVoiceSel = chat.querySelector('#ts-ai-vvoice');
-  const vNoteEl = chat.querySelector('#ts-ai-vset-note');
-
-  function syncBrainKeyRow() {
-    if (bKeyRow && bEngSel) bKeyRow.style.display = (bEngSel.value === 'local') ? 'none' : 'flex';
-  }
-  function populateVoiceChoices(eng) {
-    if (!vVoiceSel) return;
-    vVoiceSel.innerHTML = '';
-    if (eng === 'openai') {
-      if (vKeyRow) vKeyRow.style.display = 'flex';
-      [['ash','Ash (رجالي دافئ)'],['onyx','Onyx (رجالي عميق)'],['echo','Echo (رجالي هادئ)'],['ballad','Ballad (معبّر)'],['nova','Nova (نسائي حيوي)'],['alloy','Alloy (متوازن)']].forEach(([v,l]) => {
-        const o = document.createElement('option'); o.value = v; o.textContent = l; vVoiceSel.appendChild(o);
-      });
-    } else if (eng === 'elevenlabs') {
-      if (vKeyRow) vKeyRow.style.display = 'flex';
-      [['pNInz6obpgDQGcFmaJgB','Adam (رجالي واقعي)'],['onwK4e9ZLuTAKqWW03F9','Daniel (رجالي واضح)'],['TxGEqnHWrfWFTfGW9XjX','Josh (شبابي طبيعي)'],['EXAVITQu4vr4xnSDxMaL','Sarah (نسائي ناعم)']].forEach(([v,l]) => {
-        const o = document.createElement('option'); o.value = v; o.textContent = l; vVoiceSel.appendChild(o);
-      });
-    } else {
-      if (vKeyRow) vKeyRow.style.display = 'none';
-      const voices = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices() || []) : [];
-      const arVoices = voices.filter(v => v && v.lang && /^ar(-|_|$)/i.test(v.lang));
-      if (!arVoices.length) { const o = document.createElement('option'); o.value = ''; o.textContent = 'الصوت العربي الافتراضي'; vVoiceSel.appendChild(o); }
-      else arVoices.forEach(v => { const o = document.createElement('option'); o.value = v.voiceURI || v.name; o.textContent = v.name + ' (' + v.lang + ')'; vVoiceSel.appendChild(o); });
-    }
-    if (voiceCfg.voiceId) vVoiceSel.value = voiceCfg.voiceId;
-  }
-  function syncVsetUI() {
-    if (bEngSel) bEngSel.value = brainCfg.engine || 'gemini';
-    if (bKeyInp) bKeyInp.value = brainCfg.apiKey || '';
-    syncBrainKeyRow();
-    if (vEngSel) vEngSel.value = voiceCfg.engine || 'browser';
-    if (vKeyInp) vKeyInp.value = voiceCfg.apiKey || '';
-    populateVoiceChoices(vEngSel ? vEngSel.value : 'browser');
-  }
-  if (bEngSel) bEngSel.addEventListener('change', syncBrainKeyRow);
-  if (vEngSel) vEngSel.addEventListener('change', () => { voiceCfg.voiceId = ''; populateVoiceChoices(vEngSel.value); });
-  if (vsetBtn && vsetBar) vsetBtn.addEventListener('click', () => { const s = vsetBar.classList.toggle('show'); if (s) { renameBar.classList.remove('show'); syncVsetUI(); } });
-  const vCloseBtn = chat.querySelector('#ts-ai-vset-close');
-  if (vCloseBtn && vsetBar) vCloseBtn.addEventListener('click', () => vsetBar.classList.remove('show'));
-  const vSaveBtn = chat.querySelector('#ts-ai-vset-save');
-  if (vSaveBtn && vsetBar) vSaveBtn.addEventListener('click', () => {
-    brainCfg.engine = bEngSel ? bEngSel.value : 'gemini';
-    brainCfg.apiKey = bKeyInp ? bKeyInp.value.trim() : '';
-    saveBrainCfg();
-    voiceCfg.engine = vEngSel ? vEngSel.value : 'browser';
-    voiceCfg.apiKey = vKeyInp ? vKeyInp.value.trim() : '';
-    voiceCfg.voiceId = vVoiceSel ? vVoiceSel.value : '';
-    saveVoiceCfg();
-    voiceEnabled = true; saveState(); updateVoiceUI();
-    vsetBar.classList.remove('show');
-    speakText('تمام! حفظت إعدادات الذكاء والصوت، قولي اللي في بالك الحين.', true);
-  });
-  const vTestBtn = chat.querySelector('#ts-ai-vset-test');
-  if (vTestBtn) vTestBtn.addEventListener('click', () => {
-    voiceCfg.engine = vEngSel ? vEngSel.value : 'browser';
-    voiceCfg.apiKey = vKeyInp ? vKeyInp.value.trim() : '';
-    voiceCfg.voiceId = vVoiceSel ? vVoiceSel.value : '';
-    speakText('هلا والله! أنا ' + botName + '، جاهز نلعب ونسولف سوا!', true);
-  });
-  const micBtnEl = chat.querySelector('#ts-ai-mic-btn');
-  if (micBtnEl) micBtnEl.addEventListener('click', toggleListening);
-  const ttsBtnEl = chat.querySelector('#ts-ai-tts-btn');
-  if (ttsBtnEl) ttsBtnEl.addEventListener('click', () => {
-    voiceEnabled = !voiceEnabled; saveState();
-    if (!voiceEnabled) stopSpeaking();
-    else speakText('تمام! شغّلت صوتي، الحين تقدر تسمعني.');
-    updateVoiceUI();
-  });
-
-  chat.querySelector('#ts-ai-close').addEventListener('click', () => {
-    chatOpen = false;
-    chat.classList.remove('open');
-    renameBar.classList.remove('show');
-    if (vsetBar) vsetBar.classList.remove('show');
-    stopListening();
-    stopSpeaking();
-  });
-  chat.querySelector('#ts-ai-remove-in').addEventListener('click', () => {
-    setEnabled(false);
-  });
-  chat.querySelector('#ts-ai-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const inp = chat.querySelector('#ts-ai-inp');
-    if (!inp) return;
-    sendUserText(inp.value);
-    inp.value = '';
-  });
-  chat.querySelectorAll('.ts-ai-chip').forEach(btn => {
-    btn.addEventListener('click', () => sendUserText(btn.getAttribute('data-q')));
-  });
-
-  function init() {
-    mount();
-    if (!history.length && enabled) {
-      history.push({ from: 'bot', text: 'هلا والله يا بطل! أنا ' + botName + '، جيت أنضم لفريقك عشان نسولف وما تمل أبداً 😄', t: Date.now() });
-      saveState();
-    }
-    updateUI();
-    renderMsgs();
-
-    let tries = 0;
-    const bootPoll = setInterval(() => {
-      tries++;
-      if (typeof window.__TS_SYNC_LOBBY_SQUAD === 'function') {
-        hookSquadSync();
-        sync3DSquadAvatar(false);
-        clearInterval(bootPoll);
-      } else if (tries > 40) {
-        clearInterval(bootPoll);
-      }
-    }, 250);
-
-    const SI = window.__TS_SMART_ISOLATION;
-    if (SI && typeof SI.registerInterval === 'function') {
-      SI.registerInterval('ai-buddy-lobby-chat', ['lobby'], () => {
-        if (!enabled || chatOpen) return;
-        const line = pick(LOBBY_IDLE_LINES);
-        showBubble(line, 5200);
-      }, 32000, { runImmediate: false });
-
-      SI.registerInterval('ai-buddy-match-callout', ['match'], () => {
-        if (!enabled) return;
-        const line = pick(MATCH_CALLOUT_LINES);
-        showBubble(line, 3800);
-      }, 42000, { runImmediate: false });
-
-      SI.onWake('match', () => {
-        clearTimeout(matchWakeTimer);
-        if (!enabled) return;
-        matchWakeTimer = setTimeout(() => {
-          matchWakeTimer = null;
-          const activePage = (window.__TS_GET_ACTIVE_PAGE && window.__TS_GET_ACTIVE_PAGE()) || '';
-          if (enabled && activePage === 'match') {
-            showBubble('يلا يا بطل! أنا معك في الفريق، بالتوفيق! 🔥', 3800);
-          }
-        }, 1200);
-      });
-      SI.onWake('lobby', () => {
-        if (enabled) { hookSquadSync(); sync3DSquadAvatar(false); }
-      });
-    }
-
-    if (document.body && typeof MutationObserver === 'function') {
-      let _lastSub = isInSubscreen();
-      const obs = new MutationObserver(() => {
-        const nowSub = isInSubscreen();
-        if (nowSub !== _lastSub) {
-          _lastSub = nowSub;
-          if (nowSub) {
-            if (chatOpen) { chatOpen = false; chat.classList.remove('open'); }
-            stopListening();
-            stopSpeaking();
-          }
-          hookSquadSync();
-          sync3DSquadAvatar(false);
-        }
-      });
-      obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    }
-  }
-
-  window.__TS_AI_BUDDY = {
-    isEnabled: () => enabled,
-    getName: () => botName,
-    rename: renameBot,
-    enable: () => setEnabled(true),
-    disable: () => setEnabled(false),
-    toggle: () => setEnabled(!enabled),
-    say: (text) => sendUserText(text),
-    getBrain: () => ({ engine: brainCfg.engine, hasKey: !!(brainCfg.apiKey || '').trim() }),
-    setBrain: (eng, key) => { brainCfg.engine = eng || 'gemini'; if (key != null) brainCfg.apiKey = String(key).trim(); saveBrainCfg(); },
-    isVoiceEnabled: () => voiceEnabled,
-    setVoiceEnabled: (v) => { voiceEnabled = !!v; saveState(); if (!voiceEnabled) stopSpeaking(); updateVoiceUI(); },
-    speak: (text) => speakText(text, true),
-    stopSpeaking: stopSpeaking,
-    toggleMic: toggleListening,
-    getHistory: () => history.slice()
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, { once: true });
-  } else {
-    init();
-  }
-})();
-</script>
 
 <style id="ts-online-only-css">
   #ts-online-only-ov {

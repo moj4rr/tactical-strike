@@ -7,19 +7,16 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = Number(process.env.PORT || 3000);
-const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
-const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-2.0-flash').trim();
-const AI_MAX_PER_MIN = Math.max(1, Number(process.env.AI_MAX_PER_MIN || 20));
-const AI_MAX_PER_DAY = Math.max(1, Number(process.env.AI_MAX_PER_DAY || 150));
 
-// ===== Persistent Social Store (friends & pending friend requests) =====
+// ===== Persistent Social Store (friends, pending friend requests, names, outfits) =====
 const DATA_DIR = path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'social.json');
 
 let store = {
   friends: {},   // { [playerId]: { [friendId]: { name } } }
   requests: {},  // { [targetId]: [ { fromId, fromName, ts } ] }
-  names: {}      // { [playerId]: "lastKnownName" }
+  names: {},     // { [playerId]: "lastKnownName" }
+  outfits: {}    // { [playerId]: { top, bottom, shoes, back, head, mask, charSpec } }
 };
 
 function loadStore() {
@@ -30,6 +27,7 @@ function loadStore() {
         store.friends = parsed.friends && typeof parsed.friends === 'object' ? parsed.friends : {};
         store.requests = parsed.requests && typeof parsed.requests === 'object' ? parsed.requests : {};
         store.names = parsed.names && typeof parsed.names === 'object' ? parsed.names : {};
+        store.outfits = parsed.outfits && typeof parsed.outfits === 'object' ? parsed.outfits : {};
       }
     }
   } catch (err) {
@@ -55,7 +53,7 @@ loadStore();
 
 // ===== Runtime State =====
 const clientsById = new Map(); // playerId -> Set<ws>
-const rooms = new Map();       // roomCode -> { code, hostId, mode, map, fillBots, players: Map<playerId, playerObj> }
+const rooms = new Map();       // roomCode -> { code, hostId, mode, map, fillBots, inMatch, players: Map<playerId, playerObj> }
 
 function cleanId(v) {
   return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
@@ -63,6 +61,27 @@ function cleanId(v) {
 function cleanName(v, fallbackId) {
   const s = String(v || '').trim().slice(0, 18);
   return s || ('لاعب_' + String(fallbackId || '0000').slice(-4));
+}
+function cleanOutfit(o) {
+  if (!o || typeof o !== 'object') return null;
+  const cs = (o.charSpec && typeof o.charSpec === 'object') ? o.charSpec : {};
+  return {
+    top: String(o.top || 'none').slice(0, 64),
+    bottom: String(o.bottom || 'none').slice(0, 64),
+    shoes: String(o.shoes || 'none').slice(0, 64),
+    back: String(o.back || 'none').slice(0, 64),
+    head: String(o.head || 'none').slice(0, 64),
+    mask: String(o.mask || 'none').slice(0, 64),
+    charSpec: {
+      gender: cs.gender === 'female' ? 'female' : 'male',
+      skin: String(cs.skin || '').slice(0, 32),
+      legoHair: String(cs.legoHair || '').slice(0, 64),
+      legoFace: String(cs.legoFace || '').slice(0, 64),
+      hairCol: String(cs.hairCol || '').slice(0, 32),
+      propScale: Number.isFinite(Number(cs.propScale)) ? Number(cs.propScale) : 1.04,
+      preset: String(cs.preset || 'custom_62868').slice(0, 48)
+    }
+  };
 }
 function genCode(prefix = 'TS-') {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -113,7 +132,8 @@ function getFriendsSnapshot(pid) {
       playerId: fid,
       name: store.names[fid] || fmap[fid].name || ('لاعب #' + fid.slice(-4)),
       online,
-      status: getPlayerStatus(fid)
+      status: getPlayerStatus(fid),
+      outfit: store.outfits[fid] || null
     };
   });
 }
@@ -141,7 +161,8 @@ function broadcastRoomState(room) {
     name: p.name,
     team: p.team,
     isHost: p.id === room.hostId,
-    ready: true
+    ready: p.id === room.hostId ? true : !!p.ready,
+    outfit: p.outfit || store.outfits[p.id] || null
   }));
   const msg = {
     type: 'room_state',
@@ -149,11 +170,19 @@ function broadcastRoomState(room) {
     partyId: room.code,
     hostId: room.hostId,
     mode: room.mode,
+    roomMode: room.mode,
     map: room.map,
     fillBots: !!room.fillBots,
     players: playersArr
   };
   for (const p of room.players.values()) {
+    sendToPlayer(p.id, msg);
+  }
+}
+function broadcastToRoom(room, msg, excludeId) {
+  if (!room) return;
+  for (const p of room.players.values()) {
+    if (excludeId && p.id === excludeId) continue;
     sendToPlayer(p.id, msg);
   }
 }
@@ -178,152 +207,10 @@ function leaveCurrentRoom(pid) {
   notifyFriendsPresence(pid);
 }
 
-// ===== Rate Limiting for /api/ai-chat =====
-const aiRateMap = new Map(); // key -> { minTs, minCnt, dayKey, dayCnt }
-function checkAiRateLimit(key) {
-  const now = Date.now();
-  const dayKey = new Date(now).toISOString().slice(0, 10);
-  let rec = aiRateMap.get(key);
-  if (!rec) {
-    rec = { minTs: now, minCnt: 0, dayKey, dayCnt: 0 };
-    aiRateMap.set(key, rec);
-  }
-  if (now - rec.minTs > 60000) { rec.minTs = now; rec.minCnt = 0; }
-  if (rec.dayKey !== dayKey) { rec.dayKey = dayKey; rec.dayCnt = 0; }
-  if (rec.minCnt >= AI_MAX_PER_MIN) return { ok: false, reason: 'rate_limit_minute' };
-  if (rec.dayCnt >= AI_MAX_PER_DAY) return { ok: false, reason: 'rate_limit_day' };
-  rec.minCnt++;
-  rec.dayCnt++;
-  return { ok: true };
-}
-
 function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-}
-
-function readJsonBody(req, maxBytes = 64 * 1024) {
-  return new Promise((resolve, reject) => {
-    let raw = '';
-    req.on('data', (chunk) => {
-      raw += chunk;
-      if (raw.length > maxBytes) {
-        reject(new Error('Payload too large'));
-        try { req.destroy(); } catch (_) {}
-      }
-    });
-    req.on('end', () => {
-      try { resolve(raw ? JSON.parse(raw) : {}); } catch (e) { reject(e); }
-    });
-    req.on('error', reject);
-  });
-}
-
-function normalizeGeminiContents(rawHistory, userText) {
-  const turns = [];
-  if (Array.isArray(rawHistory)) {
-    for (const m of rawHistory.slice(-14)) {
-      if (!m || !m.text) continue;
-      const role = m.from === 'me' || m.role === 'user' ? 'user' : 'model';
-      const txt = String(m.text).trim().slice(0, 600);
-      if (!txt) continue;
-      if (!turns.length && role !== 'user') continue;
-      if (turns.length && turns[turns.length - 1].role === role) {
-        turns[turns.length - 1].parts[0].text += '\n' + txt;
-      } else {
-        turns.push({ role, parts: [{ text: txt }] });
-      }
-    }
-  }
-  const cleanUser = String(userText || '').trim().slice(0, 600);
-  if (cleanUser) {
-    if (!turns.length || turns[turns.length - 1].role !== 'user') {
-      turns.push({ role: 'user', parts: [{ text: cleanUser }] });
-    }
-  }
-  return turns;
-}
-
-async function handleAiChat(req, res) {
-  setCorsHeaders(res);
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-
-  if (!GEMINI_API_KEY) {
-    res.writeHead(503);
-    res.end(JSON.stringify({ ok: false, error: 'GEMINI_API_KEY not configured on server' }));
-    return;
-  }
-
-  let body;
-  try {
-    body = await readJsonBody(req);
-  } catch (_) {
-    res.writeHead(400);
-    res.end(JSON.stringify({ ok: false, error: 'Invalid JSON body' }));
-    return;
-  }
-
-  const userText = String(body.userText || body.message || '').trim().slice(0, 600);
-  if (!userText) {
-    res.writeHead(400);
-    res.end(JSON.stringify({ ok: false, error: 'Empty message' }));
-    return;
-  }
-
-  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
-  const pid = cleanId(body.playerId || '');
-  const limitRes = checkAiRateLimit(pid || ip);
-  if (!limitRes.ok) {
-    res.writeHead(429);
-    res.end(JSON.stringify({ ok: false, error: limitRes.reason }));
-    return;
-  }
-
-  const systemPrompt = String(
-    body.systemPrompt ||
-    'أنت رفيق ذكاء اصطناعي داخل لعبة إطلاق النار Tactical Strike. رد بعفوية وذكاء وخفة دم وبلهجة عربية طبيعية قصيرة (جملة إلى جملتين غالباً) كصديق في الفريق.'
-  ).slice(0, 1200);
-
-  const contents = normalizeGeminiContents(body.history, userText);
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-    encodeURIComponent(GEMINI_MODEL) + ':generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
-
-  const ctrl = new AbortController();
-  const tid = setTimeout(() => ctrl.abort(), 15000);
-  try {
-    const gRes = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: ctrl.signal,
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents,
-        generationConfig: { temperature: 0.85, maxOutputTokens: 220 }
-      })
-    });
-    if (!gRes.ok) {
-      res.writeHead(502);
-      res.end(JSON.stringify({ ok: false, error: 'Gemini HTTP ' + gRes.status }));
-      return;
-    }
-    const data = await gRes.json();
-    const reply = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
-      ? data.candidates[0].content.parts.map(p => p.text || '').join(' ').trim()
-      : '';
-    if (!reply) {
-      res.writeHead(502);
-      res.end(JSON.stringify({ ok: false, error: 'Empty AI reply' }));
-      return;
-    }
-    res.writeHead(200);
-    res.end(JSON.stringify({ ok: true, reply }));
-  } catch (err) {
-    res.writeHead(502);
-    res.end(JSON.stringify({ ok: false, error: err && err.name === 'AbortError' ? 'AI timeout' : 'AI upstream error' }));
-  } finally {
-    clearTimeout(tid);
-  }
 }
 
 // ===== HTTP Server =====
@@ -336,19 +223,15 @@ const server = http.createServer((req, res) => {
   }
 
   const reqUrl = String(req.url || '/').split('?')[0];
-  if (reqUrl === '/api/ai-chat' && req.method === 'POST') {
-    handleAiChat(req, res);
-    return;
-  }
   if (reqUrl === '/health' || reqUrl === '/') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({
       ok: true,
       service: 'Tactical Strike Server',
+      version: '3.0.0',
       playersOnline: clientsById.size,
       rooms: rooms.size,
-      aiConfigured: !!GEMINI_API_KEY,
-      aiModel: GEMINI_MODEL
+      features: ['friends', 'mail', 'party_leader_ready', 'same_team', 'voice_signal', 'outfit_sync', 'emote_sync']
     }));
     return;
   }
@@ -372,7 +255,7 @@ wss.on('connection', (ws) => {
     try { msg = JSON.parse(String(raw)); } catch (_) { return; }
     if (!msg || !msg.type) return;
 
-    // 1. Register player presence & sync friends + pending friend requests
+    // 1. Register player presence, outfit & sync friends + pending requests
     if (msg.type === 'register') {
       const pid = cleanId(msg.playerId || msg.id || crypto.randomBytes(4).toString('hex'));
       if (!pid) return;
@@ -380,10 +263,12 @@ wss.on('connection', (ws) => {
       ws.playerName = cleanName(msg.name, pid);
       store.names[pid] = ws.playerName;
 
+      const outfit = cleanOutfit(msg.outfit);
+      if (outfit) store.outfits[pid] = outfit;
+
       if (!clientsById.has(pid)) clientsById.set(pid, new Set());
       clientsById.get(pid).add(ws);
 
-      // Merge any friend IDs sent by client
       const fmap = ensureFriendMap(pid);
       if (Array.isArray(msg.friends)) {
         for (const fidRaw of msg.friends) {
@@ -413,7 +298,6 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // Ping/Pong
     if (msg.type === 'ping') {
       sendJSON(ws, { type: 'pong', t: msg.t });
       return;
@@ -474,7 +358,8 @@ wss.on('connection', (ws) => {
             playerId: fromId,
             name: store.names[fromId] || ('لاعب #' + fromId.slice(-4)),
             online: isOnline(fromId),
-            status: getPlayerStatus(fromId)
+            status: getPlayerStatus(fromId),
+            outfit: store.outfits[fromId] || null
           }
         });
         sendToPlayer(fromId, {
@@ -483,7 +368,8 @@ wss.on('connection', (ws) => {
             playerId: pid,
             name: store.names[pid] || ws.playerName || ('لاعب #' + pid.slice(-4)),
             online: isOnline(pid),
-            status: getPlayerStatus(pid)
+            status: getPlayerStatus(pid),
+            outfit: store.outfits[pid] || null
           }
         });
       } else {
@@ -508,7 +394,7 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 5. Invite Friend to Party
+    // 5. Invite Friend to Party (always same team: ally)
     if (msg.type === 'invite_friend') {
       const targetId = cleanId(msg.targetId);
       if (!targetId || !isOnline(targetId)) {
@@ -521,7 +407,7 @@ wss.on('connection', (ws) => {
         room = {
           code,
           hostId: pid,
-          mode: msg.roomMode || '4v4',
+          mode: msg.roomMode || 'team',
           map: msg.map || 'port',
           fillBots: true,
           inMatch: false,
@@ -530,18 +416,19 @@ wss.on('connection', (ws) => {
         room.players.set(pid, {
           id: pid,
           name: store.names[pid] || ws.playerName || ('لاعب #' + pid.slice(-4)),
-          team: 'b'
+          team: 'b',
+          ready: true,
+          outfit: store.outfits[pid] || null
         });
         rooms.set(code, room);
         broadcastRoomState(room);
       }
-      const relation = msg.relation === 'enemy' ? 'enemy' : 'ally';
       sendToPlayer(targetId, {
         type: 'friend_invite',
         fromId: pid,
         fromName: store.names[pid] || ws.playerName || ('لاعب #' + pid.slice(-4)),
         partyId: room.code,
-        relation,
+        relation: 'ally',
         roomMode: room.mode,
         map: room.map
       });
@@ -553,7 +440,7 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 6. Respond to Party Invite
+    // 6. Respond to Party Invite (always join leader's team, start as not ready)
     if (msg.type === 'invite_respond') {
       const fromId = cleanId(msg.fromId);
       const accept = !!msg.accept;
@@ -575,18 +462,94 @@ wss.on('connection', (ws) => {
       leaveCurrentRoom(pid);
       const hostObj = room.players.get(room.hostId);
       const hostTeam = hostObj ? hostObj.team : 'b';
-      const targetTeam = msg.relation === 'enemy' ? (hostTeam === 'b' ? 'r' : 'b') : hostTeam;
       room.players.set(pid, {
         id: pid,
         name: store.names[pid] || ws.playerName || ('لاعب #' + pid.slice(-4)),
-        team: targetTeam
+        team: hostTeam,
+        ready: false,
+        outfit: store.outfits[pid] || null
       });
       broadcastRoomState(room);
       notifyFriendsPresence(pid);
       return;
     }
 
-    // 7. Create / Join / Leave Room (4v4 WebSocket mode)
+    // 7. Party Leader Settings (map & mode sync — leader only)
+    if (msg.type === 'party_settings') {
+      const room = findRoomOfPlayer(pid);
+      if (!room || room.hostId !== pid) return;
+      if (msg.map) room.map = String(msg.map).slice(0, 32);
+      if (msg.mode) room.mode = String(msg.mode).slice(0, 32);
+      broadcastToRoom(room, {
+        type: 'party_settings',
+        map: room.map,
+        mode: room.mode
+      }, pid);
+      broadcastRoomState(room);
+      return;
+    }
+
+    // 8. Party Member Ready Toggle
+    if (msg.type === 'party_ready') {
+      const room = findRoomOfPlayer(pid);
+      if (!room) return;
+      const p = room.players.get(pid);
+      if (!p) return;
+      p.ready = !!msg.ready;
+      broadcastToRoom(room, {
+        type: 'party_ready',
+        playerId: pid,
+        ready: p.ready
+      });
+      broadcastRoomState(room);
+      return;
+    }
+
+    // 9. Lobby Voice Chat WebRTC Signaling Relay
+    if (msg.type === 'voice_signal') {
+      const targetId = cleanId(msg.targetId);
+      if (!targetId || !msg.signal) return;
+      sendToPlayer(targetId, {
+        type: 'voice_signal',
+        fromId: pid,
+        signal: msg.signal
+      });
+      return;
+    }
+
+    // 10. Real-time Outfit Sync in Lobby Party
+    if (msg.type === 'outfit_update') {
+      const outfit = cleanOutfit(msg.outfit);
+      if (!outfit) return;
+      store.outfits[pid] = outfit;
+      saveStore();
+      const room = findRoomOfPlayer(pid);
+      if (room) {
+        const p = room.players.get(pid);
+        if (p) p.outfit = outfit;
+        broadcastToRoom(room, {
+          type: 'outfit_update',
+          playerId: pid,
+          outfit
+        }, pid);
+      }
+      return;
+    }
+
+    // 11. Real-time Emote/Dance Sync in Lobby Party
+    if (msg.type === 'party_emote') {
+      const room = findRoomOfPlayer(pid);
+      if (!room) return;
+      broadcastToRoom(room, {
+        type: 'party_emote',
+        fromId: pid,
+        fromName: store.names[pid] || ws.playerName || ('لاعب #' + pid.slice(-4)),
+        emote: String(msg.emote || '').slice(0, 32)
+      }, pid);
+      return;
+    }
+
+    // 12. Create / Join / Leave Room
     if (msg.type === 'create_room') {
       leaveCurrentRoom(pid);
       const code = cleanId(msg.roomCode) || genCode('TS-');
@@ -599,7 +562,13 @@ wss.on('connection', (ws) => {
         inMatch: false,
         players: new Map()
       };
-      room.players.set(pid, { id: pid, name: cleanName(msg.name || ws.playerName, pid), team: 'b' });
+      room.players.set(pid, {
+        id: pid,
+        name: cleanName(msg.name || ws.playerName, pid),
+        team: 'b',
+        ready: true,
+        outfit: store.outfits[pid] || null
+      });
       rooms.set(code, room);
       broadcastRoomState(room);
       notifyFriendsPresence(pid);
@@ -614,12 +583,14 @@ wss.on('connection', (ws) => {
         return;
       }
       leaveCurrentRoom(pid);
-      const bCount = Array.from(room.players.values()).filter(p => p.team === 'b').length;
-      const rCount = Array.from(room.players.values()).filter(p => p.team === 'r').length;
+      const hostObj = room.players.get(room.hostId);
+      const hostTeam = hostObj ? hostObj.team : 'b';
       room.players.set(pid, {
         id: pid,
         name: cleanName(msg.name || ws.playerName, pid),
-        team: bCount <= rCount ? 'b' : 'r'
+        team: hostTeam,
+        ready: false,
+        outfit: store.outfits[pid] || null
       });
       broadcastRoomState(room);
       notifyFriendsPresence(pid);
@@ -651,13 +622,40 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    // 13. Start Match (leader only — pull everyone in on the leader's exact team/map/mode)
     if (msg.type === 'start_match') {
       const room = findRoomOfPlayer(pid);
       if (!room || room.hostId !== pid) return;
+      if (msg.map) room.map = String(msg.map).slice(0, 32);
+      if (msg.mode) room.mode = String(msg.mode).slice(0, 32);
       room.inMatch = true;
-      const payload = Object.assign({}, msg, { type: 'start_match', roomCode: room.code });
+
+      const hostObj = room.players.get(room.hostId);
+      const hostTeam = hostObj ? hostObj.team : 'b';
       for (const p of room.players.values()) {
-        sendToPlayer(p.id, payload);
+        p.team = hostTeam;
+        p.ready = p.id === room.hostId;
+      }
+
+      const payload = {
+        type: 'start_match',
+        roomCode: room.code,
+        map: room.map,
+        mode: room.mode,
+        roomMode: room.mode,
+        team: hostTeam,
+        players: Array.from(room.players.values()).map((p) => ({
+          id: p.id,
+          playerId: p.id,
+          name: p.name,
+          team: hostTeam,
+          isHost: p.id === room.hostId,
+          outfit: p.outfit || store.outfits[p.id] || null
+        }))
+      };
+      // Send start_match to teammates (leader already started locally)
+      for (const p of room.players.values()) {
+        if (p.id !== pid) sendToPlayer(p.id, payload);
         notifyFriendsPresence(p.id);
       }
       return;
@@ -668,9 +666,7 @@ wss.on('connection', (ws) => {
       const room = findRoomOfPlayer(pid);
       if (!room) return;
       const out = Object.assign({}, msg, { id: pid, fromId: pid });
-      for (const p of room.players.values()) {
-        if (p.id !== pid) sendToPlayer(p.id, out);
-      }
+      broadcastToRoom(room, out, pid);
     }
   });
 
@@ -704,5 +700,5 @@ const heartbeat = setInterval(() => {
 wss.on('close', () => clearInterval(heartbeat));
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`[TS Server] Listening on port ${PORT} | AI configured: ${!!GEMINI_API_KEY} (${GEMINI_MODEL})`);
+  console.log(`[TS Server v3.0.0] Listening on port ${PORT} (friends + party ready + voice + outfits + emotes)`);
 });
