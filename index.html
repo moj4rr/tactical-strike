@@ -10047,8 +10047,8 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       const GEAR_ITEMS = {
         smg:     { slot:'fire',  n:'الرشاش التكتيكي', ic:'🔫', r:'نادر',       price:0,    st:[.45, .9, .6],   src:'' },
         pistol:  { slot:'fire',  n:'المسدس التكتيكي', ic:'🔫', r:'نادر',       price:1200, st:[.5, .6, .8],    src:'باتل باس مجاني • مستوى 18' },
-        shotgun: { slot:'fire',  n:'بندقية الصيد',    ic:'💥', r:'شديد الندرة', price:3200, st:[.9, .25, .3],  src:'باتل باس مطور • مستوى 3' },
-        sniper:  { slot:'fire',  n:'القناصة الملكية', ic:'🎯', r:'أسطوري',     price:null, fxColor:0xf59e0b, fxColor2:0xfde047, st:[1, .1, .95], src:'باتل باس مطور • مستوى 15' },
+        shotgun: { slot:'fire',  n:'بندقية الصيد',    ic:'💥', r:'شديد الندرة', price:0,    st:[.9, .25, .3],  src:'' },
+        sniper:  { slot:'fire',  n:'القناصة الملكية', ic:'🎯', r:'أسطوري',     price:0,    fxColor:0xf59e0b, fxColor2:0xfde047, st:[1, .1, .95], src:'' },
         fists:   { slot:'melee', n:'القبضتان',        ic:'👊', r:'نادر',       price:0,    st:[.4, .6, .3],    src:'' },
         knife:   { slot:'melee', n:'السكين التكتيكي', ic:'🔪', r:'نادر',       price:1000, st:[.55, .85, .3],  src:'باتل باس مجاني • مستوى 8' },
         axe:     { slot:'melee', n:'فأس المعركة',     ic:'🪓', r:'ممتاز',      price:4500, st:[.85, .35, .45], src:'باتل باس مجاني • مستوى 38' },
@@ -10085,11 +10085,11 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         myth_inferno_core_smg:  { slot:'fire',  n:'السيادة البركانية',         ic:'🔥', r:'خرافي', price:null, mythic:true, fxColor:0xff2a2a, fxColor2:0xff9f1c, killMsg:'احترق بنواة السيادة البركانية 🔥', st:[.95, 1, .96], src:'لفة حظ الخرافي (بالجواهر) 💎' }
       };
       const MELEE = { fists:{ dmg:100, cd:.7, rng:2.45 }, knife:{ dmg:100, cd:.42, rng:2.2 }, axe:{ dmg:100, cd:.95, rng:2.5 }, katana:{ dmg:100, cd:.55, rng:3.1 }, leg_blade:{ dmg:100, cd:.4, rng:3.3 }, leg_scythe:{ dmg:100, cd:.62, rng:3.7 }, myth_sovereign_blade:{ dmg:100, cd:.32, rng:4.0 } };
-      let GEAR = { owned:['smg', 'fists'], fire:'smg', melee:'fists' };
+      let GEAR = { owned:['smg', 'shotgun', 'sniper', 'fists'], fire:'smg', melee:'fists' };
       try { const raw = JSON.parse(localStorage.getItem('ts_gear_v1') || 'null'); if (raw && typeof raw === 'object') GEAR = Object.assign(GEAR, raw); } catch (e) {}
       if (!Array.isArray(GEAR.owned)) GEAR.owned = [];
       GEAR.owned = GEAR.owned.filter(id => GEAR_ITEMS[id]);
-      ['smg', 'fists'].forEach(id => { if (!GEAR.owned.includes(id)) GEAR.owned.push(id); });
+      ['smg', 'shotgun', 'sniper', 'fists'].forEach(id => { if (!GEAR.owned.includes(id)) GEAR.owned.push(id); });
       if (!GEAR_ITEMS[GEAR.fire] || GEAR_ITEMS[GEAR.fire].slot !== 'fire' || !GEAR.owned.includes(GEAR.fire)) GEAR.fire = 'smg';
       if (!GEAR_ITEMS[GEAR.melee] || GEAR_ITEMS[GEAR.melee].slot !== 'melee' || !GEAR.owned.includes(GEAR.melee)) GEAR.melee = 'fists';
       if (!GEAR.mods || typeof GEAR.mods !== 'object') GEAR.mods = {};
@@ -36008,36 +36008,94 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       window.__TS_RENDER_REMOTE_GRENADE = function(msg) {
         try {
           if (!msg || !hasThree || !THREE || !S) return;
-          const ox = Number(msg.x) || 0, oy = Number(msg.y) || 1.45, oz = Number(msg.z) || 0;
-          const yaw = Number(msg.yaw) || 0, pit = Number(msg.pit) || 0;
-          const cp = Math.cos(pit);
-          const vx = -Math.sin(yaw) * cp * 15, vy = Math.max(3.5, Math.sin(pit) * 14 + 4.5), vz = -Math.cos(yaw) * cp * 15;
-          const orb = new THREE.Mesh(
-            new THREE.SphereGeometry(0.14, 8, 8),
-            new THREE.MeshBasicMaterial({ color: 0xf97316 })
-          );
-          orb.position.set(ox, oy, oz);
+          const kind = (msg.kind === 'smoke' || msg.kind === 'flash' || msg.kind === 'frag') ? msg.kind : 'frag';
+          const ox = Number(msg.x) || 0, oy = Number(msg.y) || 1.48, oz = Number(msg.z) || 0;
+          const yaw = Number(msg.yaw) || 0;
+          const pitch = Math.max(-0.55, Math.min(0.85, Number(msg.pit) || 0));
+          const fx = -Math.sin(yaw) * Math.cos(pitch);
+          const fy = Math.max(0.24, Math.sin(pitch) + 0.40);
+          const fz = -Math.cos(yaw) * Math.cos(pitch);
+          const spdH = kind === 'smoke' ? 17.5 : 18.5;
+          const spdV = kind === 'smoke' ? 10.5 : 11.5;
+          let vx = fx * spdH, vy = fy * spdV, vz = fz * spdH;
+          let px = ox + fx * 0.72, py = oy, pz = oz + fz * 0.72;
+          const fuseMax = kind === 'frag' ? 1.55 : 1.15;
+          let fuse = fuseMax;
+          const orb = (typeof window.__tsMakeNadeMesh === 'function')
+            ? window.__tsMakeNadeMesh(THREE, kind)
+            : new THREE.Mesh(
+                new THREE.SphereGeometry(0.15, 10, 8),
+                new THREE.MeshBasicMaterial({ color: kind === 'smoke' ? 0x94a3b8 : (kind === 'flash' ? 0xfef08a : 0xf97316) })
+              );
+          orb.position.set(px, py, pz);
           orb.userData.noHit = true;
           S.add(orb);
-          let t0 = performance.now();
+          let lastT = performance.now();
           const step = () => {
-            const dt = (performance.now() - t0) / 1000;
-            if (dt > 1.35) {
+            const now = performance.now();
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+            lastT = now;
+            vy -= 22 * dt;
+            const nx = px + vx * dt, ny = py + vy * dt, nz = pz + vz * dt;
+            if (typeof blocked === 'function' && blocked(nx, pz, 0.2, ny)) vx *= -0.45; else px = nx;
+            if (typeof blocked === 'function' && blocked(px, nz, 0.2, ny)) vz *= -0.45; else pz = nz;
+            if (ny < 0.14) { py = 0.14; vy = Math.abs(vy) * 0.32; vx *= 0.68; vz *= 0.68; }
+            else { py = ny; orb.rotation.x += dt * 7.0; orb.rotation.z += dt * 4.2; }
+            orb.position.set(px, py, pz);
+            fuse -= dt;
+            if (fuse <= 0) {
               try {
-                // Quick visual burst ring at landing spot
-                const ring = new THREE.Mesh(
-                  new THREE.SphereGeometry(1.1, 10, 8),
-                  new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.65 })
-                );
-                ring.position.copy(orb.position);
-                ring.userData.noHit = true;
-                S.add(ring);
-                setTimeout(() => { try { S.remove(ring); ring.geometry.dispose(); ring.material.dispose(); } catch (_) {} }, 180);
-                S.remove(orb); orb.geometry.dispose(); orb.material.dispose();
+                const pos = orb.position.clone();
+                if (orb.traverse) orb.traverse(ch => {
+                  if (ch.geometry && ch.geometry.dispose) ch.geometry.dispose();
+                  if (ch.material) (Array.isArray(ch.material) ? ch.material : [ch.material]).forEach(m => { if (m && m.dispose) m.dispose(); });
+                });
+                S.remove(orb);
+                if (kind === 'smoke') {
+                  if (typeof window.__tsSpawnSmokeCloud === 'function') window.__tsSpawnSmokeCloud(pos.x, pos.z);
+                } else {
+                  const col = kind === 'frag' ? 0xf97316 : 0xfef08a;
+                  const ring = new THREE.Mesh(
+                    new THREE.SphereGeometry(kind === 'frag' ? 3.2 : 4.2, 14, 10),
+                    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.62, depthWrite: false })
+                  );
+                  ring.position.copy(pos);
+                  ring.userData.noHit = true;
+                  S.add(ring);
+                  setTimeout(() => { try { S.remove(ring); ring.geometry.dispose(); ring.material.dispose(); } catch (_) {} }, 260);
+                  if (typeof window.__tsSpawnRichGrenadeFx === 'function') {
+                    try { window.__tsSpawnRichGrenadeFx(S, THREE, pos, kind); } catch (_) {}
+                  }
+                  if (typeof P !== 'undefined' && P && P.alive) {
+                    const dist = Math.hypot(P.x - pos.x, P.z - pos.z);
+                    if (kind === 'flash') {
+                      if (dist <= 9.2 && typeof window.__tsTriggerFlashBang === 'function') {
+                        window.__tsTriggerFlashBang(Math.max(0.55, 1 - dist / 11));
+                      }
+                    } else if (kind === 'frag') {
+                      if (dist < 12) {
+                        document.body.classList.remove('ts-boom-shake');
+                        void document.body.offsetWidth;
+                        document.body.classList.add('ts-boom-shake');
+                        if (window.__tsShakeTimer) clearTimeout(window.__tsShakeTimer);
+                        window.__tsShakeTimer = setTimeout(() => { document.body.classList.remove('ts-boom-shake'); }, 280);
+                      }
+                      const _sameTeam = (typeof G !== 'undefined' && G && G.mode !== 'ffa' && msg.fromTeam && msg.fromTeam === P.team);
+                      if (dist <= 6.8 && !_sameTeam) {
+                        const dmgVal = Math.round(92 * (1 - dist / (6.8 + 0.8)));
+                        if (dmgVal > 4 && typeof dmg === 'function') {
+                          const _att = (typeof pl !== 'undefined' && Array.isArray(pl) ? pl.find(x => x && x.remoteId === (msg.fromId || msg.id)) : null)
+                            || { remoteId: msg.fromId || msg.id || '', name: msg.fromName || 'لاعب', team: msg.fromTeam || (P.team === 'b' ? 'r' : 'b'), human: false, isRemote: true };
+                          window.__tsNadeDmgActive = true;
+                          try { dmg(P, dmgVal, _att, false, true); } finally { window.__tsNadeDmgActive = false; }
+                        }
+                      }
+                    }
+                  }
+                }
               } catch (_) {}
               return;
             }
-            orb.position.set(ox + vx * dt, Math.max(0.15, oy + vy * dt - 4.9 * dt * dt), oz + vz * dt);
             requestAnimationFrame(step);
           };
           requestAnimationFrame(step);
@@ -36698,7 +36756,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               if (window.__TS_WS) _onlNow.ws = window.__TS_WS;
               if (_myNowId) _onlNow.myId = _myNowId;
               _onlNow.fillBots = !_isRoomMode;
-              _onlNow.players = _psNow.map(p => ({ id: p.playerId || p.id, name: p.name || 'لاعب', team: p.team || 'b', isHost: !!p.isHost, outfit: p.outfit || null }));
+              _onlNow.players = _psNow.map(p => ({ id: p.playerId || p.id, name: p.name || 'لاعب', team: p.team || 'b', isHost: !!p.isHost, outfit: p.outfit || null, loadout: p.loadout || null, preset: p.preset || null }));
               _onlNow.active = _onlNow.players.length > 1;
               _onlNow.isHost = true;
             }
@@ -38177,7 +38235,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           try {
             if (!pr) return;
             if (typeof GEAR !== 'undefined' && GEAR) {
-              const owned = Array.isArray(GEAR.owned) ? GEAR.owned : ['smg', 'fists'];
+              const owned = Array.isArray(GEAR.owned) ? GEAR.owned : ['smg', 'shotgun', 'sniper', 'fists'];
               if (pr.fire && typeof WP !== 'undefined' && WP[pr.fire]) {
                 GEAR.fire = owned.includes(pr.fire) ? pr.fire : (WP[pr.fire].base && owned.includes(WP[pr.fire].base) ? WP[pr.fire].base : (owned.find(x => WP[x]) || 'smg'));
               }
@@ -38197,6 +38255,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             if (typeof resetW === 'function') resetW();
             if (typeof updGun === 'function') updGun();
             if (typeof gunHud === 'function') gunHud();
+            if (typeof window.__TS_WS !== 'undefined' && window.__TS_WS && window.__TS_WS.readyState === 1) {
+              try { window.__TS_WS.send(JSON.stringify({ type: 'loadout_update', loadout: (typeof window.__TS_GET_MY_LOADOUT === 'function' ? window.__TS_GET_MY_LOADOUT() : { fire: GEAR.fire, melee: GEAR.melee }) })); } catch (_) {}
+            }
             if (typeof toast === 'function') toast('🎒 تم تجهيز: ' + (pr.name || 'طقم'));
           } catch (_) {}
         },
@@ -39909,10 +39970,13 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
 
         G.spawnInit = false;
         try { _rebuildSpawnSafeRings(); } catch (_) {}
+        const _isOnlActive = !!(window.__TS_ONLINE && window.__TS_ONLINE.active);
         if (window.__tsMode === 'room') {
           if (window.__TS_ONLINE) window.__TS_ONLINE.fillBots = false;
+        } else if (!_isOnlActive && window.__TS_ONLINE) {
+          window.__TS_ONLINE.fillBots = true;
         }
-        if (window.__tsMode === 'room' || (window.__TS_ONLINE && window.__TS_ONLINE.fillBots === false)) {
+        if (window.__tsMode === 'room' || (_isOnlActive && window.__TS_ONLINE.fillBots === false)) {
           pl.forEach((p, idx) => {
             if (idx === 0 || p.human || p.isRemote) return;
             p.alive = false; p.isDisabledSlot = true; p.rt = 999999; p.resp = 999999;
@@ -42509,10 +42573,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if (!ONL.active || !ONL.inMatch) return;
         sendNet({ type: 'reload', id: ONL.myId, fromId: ONL.myId, wp: wp || 'smg', x: Math.round((Number(x) || 0) * 10) / 10, z: Math.round((Number(z) || 0) * 10) / 10 });
       };
-      window.__TS_ONLINE_NOTIFY_GRENADE = function(x, y, z, yaw, pit) {
+      window.__TS_ONLINE_NOTIFY_GRENADE = function(x, y, z, yaw, pit, kind, team, name) {
         if (!ONL.active || !ONL.inMatch) return;
+        const _k = (kind === 'smoke' || kind === 'flash' || kind === 'frag') ? kind : 'frag';
         sendNet({
           type: 'grenade', id: ONL.myId, fromId: ONL.myId,
+          kind: _k,
+          fromTeam: team || '',
+          fromName: name || 'لاعب',
           x: Math.round((Number(x) || 0) * 100) / 100,
           y: Math.round((Number(y) || 1.45) * 100) / 100,
           z: Math.round((Number(z) || 0) * 100) / 100,
@@ -42748,7 +42816,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const _pit = Math.round((P.pit || 0) * 1000) / 1000;
           const _hp = Math.round(P.hp || 0);
           const _alive = !!P.alive;
-          const _wp = P.wp || 'smg';
+          const _wp = P.unarmed ? 'melee' : (P.wp || 'smg');
           const _pose = (typeof window.__TS_GET_LOCAL_POSE === 'function') ? window.__TS_GET_LOCAL_POSE() : { st: 'stand', sl: 0, em: '' };
           const _sig = _x + '|' + _y + '|' + _z + '|' + _yaw + '|' + _cy + '|' + _pit + '|' + _hp + '|' + _alive + '|' + _wp + '|' + _pose.st + '|' + _pose.sl + '|' + _pose.em;
           const _now = performance.now();
@@ -42847,7 +42915,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           p._netBodyYaw += _dby * _rotAlpha;
           p.hp = (typeof st.hp === 'number') ? st.hp : p.hp;
           p.alive = st.alive;
-          if (st.wp && p._netWp !== st.wp && typeof botApplyWeapon === 'function') {
+          if (st.wp && (p._netWp !== st.wp || p.botWp !== st.wp) && typeof botApplyWeapon === 'function') {
             p._netWp = st.wp;
             p.botWp = st.wp;
             try { botApplyWeapon(p); } catch (_) {}
@@ -47370,7 +47438,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             name: p.name || 'لاعب',
             team: p.team || 'b',
             isHost: !!p.isHost,
-            outfit: p.outfit || null
+            outfit: p.outfit || null,
+            loadout: p.loadout || null,
+            preset: p.preset || null
           }));
           ONL.mode = 'ws';
           ONL.ws = ws;
@@ -47658,6 +47728,16 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               if (data.loadout) op.loadout = data.loadout;
             }
           }
+          try {
+            const _c = window.__TS_CORE;
+            const _pl = (_c && typeof _c.getPlayers === 'function') ? _c.getPlayers() : [];
+            const _rp = Array.isArray(_pl) ? _pl.find(x => x && x.isRemote && x.remoteId === data.playerId) : null;
+            if (_rp && data.loadout && data.loadout.fire && _c && typeof _c.botApplyWeapon === 'function') {
+              _rp._netWp = data.loadout.fire;
+              _rp.botWp = data.loadout.fire;
+              _c.botApplyWeapon(_rp);
+            }
+          } catch (_) {}
           return;
         }
         if (data.type === 'match_member_joined' && data.playerId && data.playerId !== MY_ID) {
@@ -52440,6 +52520,26 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   const flashBtn = document.getElementById('ts-flash-btn');
   const pingBtn = document.getElementById('ts-ping-btn');
   const flashOv = document.getElementById('ts-flash-ov');
+  window.__tsTriggerFlashBang = (strength = 1) => {
+    const ov = flashOv || document.getElementById('ts-flash-ov');
+    if (!ov) return;
+    const peak = Math.max(0.6, Math.min(1, Number(strength) || 1));
+    ov.style.transition = 'opacity 60ms linear';
+    ov.style.opacity = String(peak);
+    if (window.__tsFlashFadeTimer) clearTimeout(window.__tsFlashFadeTimer);
+    if (window.__tsFlashTimer) clearTimeout(window.__tsFlashTimer);
+    // Stay blindingly white for ~1.4s then fade smoothly to 0 by exactly 2.0s total
+    window.__tsFlashFadeTimer = setTimeout(() => {
+      ov.style.transition = 'opacity 600ms ease-out';
+      ov.style.opacity = '0';
+      window.__tsFlashFadeTimer = null;
+    }, 1400);
+    window.__tsFlashTimer = setTimeout(() => {
+      ov.style.opacity = '0';
+      window.__tsFlashTimer = null;
+    }, 2000);
+    try { playSfx('flash'); } catch (_) {}
+  };
   let fragCd = 0, flashCd = 0, pingCd = 0;
   const activeNades = [];
   const activeFx = [];
@@ -52490,6 +52590,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     mesh.position.set(P.x + fx * 0.72, (P.y || 0) + 1.48, P.z + fz * 0.72);
     S.add(mesh);
     activeNades.push({ kind, mesh, vx: fx * 18.5, vy: fy * 11.5, vz: fz * 18.5, fuse: kind === 'frag' ? 1.55 : 1.15 });
+    if (typeof window.__TS_ONLINE_NOTIFY_GRENADE === 'function') {
+      window.__TS_ONLINE_NOTIFY_GRENADE(P.x, (P.y || 0) + 1.48, P.z, yaw, pitch, kind, P.team, P.name);
+    }
     if (kind === 'frag') fragCd = 10.0; else flashCd = 12.0;
     playSfx('throw');
   };
@@ -52545,16 +52648,14 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           const dmgVal = Math.round(92 * (1 - dist / (radius + 0.8)));
           if (dmgVal > 4) { window.__tsNadeDmgActive = true; try { c.applyDamage(en, dmgVal, P, false); } finally { window.__tsNadeDmgActive = false; } }
         } else {
-          en._blindT = 3.2;
+          en._blindT = 2.0;
         }
       }
     });
     if (n.kind === 'flash' && P) {
       const pd = Math.hypot(P.x - pos.x, P.z - pos.z);
-      if (pd < 6.0 && flashOv) {
-        flashOv.style.opacity = String(Math.max(0.25, 0.92 * (1 - pd / 6.5)));
-        if (window.__tsFlashTimer) clearTimeout(window.__tsFlashTimer);
-        window.__tsFlashTimer = setTimeout(() => { flashOv.style.opacity = '0'; window.__tsFlashTimer = null; }, 420);
+      if (pd <= 9.2) {
+        window.__tsTriggerFlashBang(Math.max(0.55, 1 - pd / 11));
       }
     }
   };
@@ -53470,7 +53571,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
   const getOwnedWeapons = () => {
     const c = core();
     const g = (c && typeof c.getGear === 'function') ? c.getGear() : (typeof GEAR !== 'undefined' ? GEAR : null);
-    const owned = (g && Array.isArray(g.owned)) ? g.owned : ['smg', 'fists'];
+    const owned = (g && Array.isArray(g.owned)) ? g.owned : ['smg', 'shotgun', 'sniper', 'fists'];
     const fires = [], melees = [];
     owned.forEach(id => {
       const info = (c && typeof c.getWpInfo === 'function') ? c.getWpInfo(id) : null;
@@ -53766,6 +53867,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     mesh.position.set(P.x + fx * 0.72, (P.y || 0) + 1.48, P.z + fz * 0.72);
     S.add(mesh);
     smokeNades.push({ mesh, vx: fx * 17.5, vy: fy * 10.5, vz: fz * 17.5, fuse: 1.15 });
+    if (typeof window.__TS_ONLINE_NOTIFY_GRENADE === 'function') {
+      window.__TS_ONLINE_NOTIFY_GRENADE(P.x, (P.y || 0) + 1.48, P.z, yaw, pitch, 'smoke', P.team, P.name);
+    }
     sfx('smoke');
   };
   window.__tsLaunchSmoke = _launchSmokeNow;
@@ -53801,6 +53905,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     activeSmokes.push({ mesh: grp, x, z, r: 4.8, t: 10.0, age: 0 });
     sfx('smoke');
   };
+  window.__tsSpawnSmokeCloud = spawnSmokeCloud;
 
   // Used by ai() to block bot vision when line segment crosses a smoke cloud
   window.__tsInSmoke = (x1, z1, x2, z2) => {
@@ -54334,9 +54439,6 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       const c = core(); const G = c && c.getGame ? c.getGame() : null;
       if (G && G.on && G.phase === 'play') {
         startThrowAnim();
-        if (typeof window.__TS_ONLINE_NOTIFY_GRENADE === 'function' && typeof P !== 'undefined' && P) {
-          window.__TS_ONLINE_NOTIFY_GRENADE(P.x, (P.y || 0) + 1.45, P.z, P.yaw || 0, P.pit || 0);
-        }
       }
     }
   });
