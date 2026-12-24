@@ -276,6 +276,33 @@ function findRoomOfPlayer(pid) {
   }
   return null;
 }
+function checkForfeitOnLeave(room, leftName) {
+  if (!room || !room.inMatch || !room.activeMatch) return false;
+  if (room.activeMatch.fillBots) return false; // only auto-forfeit in no-bot Room / PvP matches
+  const remaining = Array.from(room.players.values()).filter((m) => m.inMatch);
+  if (remaining.length === 0) return false;
+  const teams = new Set(remaining.map((m) => m.team || 'b'));
+  if (teams.size === 1) {
+    const winTeam = Array.from(teams)[0];
+    const matchId = room.activeMatch.matchId;
+    broadcastToRoom(room, {
+      type: 'match_over',
+      matchId,
+      winTeam,
+      reason: 'forfeit',
+      leftName: leftName || ''
+    });
+    room.inMatch = false;
+    room.activeMatch = null;
+    for (const m of room.players.values()) {
+      m.inMatch = false;
+      m.joinedMatchId = null;
+      m.ready = m.id === room.hostId;
+    }
+    return true;
+  }
+  return false;
+}
 function leaveCurrentRoom(pid) {
   cancelDisconnectTimer(pid);
   const room = findRoomOfPlayer(pid);
@@ -296,6 +323,7 @@ function leaveCurrentRoom(pid) {
       name: leftName,
       roomCode: room.code
     });
+    checkForfeitOnLeave(room, leftName);
     broadcastRoomState(room);
   }
   notifyFriendsPresence(pid);
@@ -992,8 +1020,10 @@ wss.on('connection', (ws, req) => {
         p.joinedMatchId = null;
         p.ready = p.id === room.hostId;
       }
+      const leftName = (p && p.name) || store.names[pid] || '';
+      const forfeited = checkForfeitOnLeave(room, leftName);
       const anyStillIn = Array.from(room.players.values()).some((m) => m.inMatch);
-      if (room.hostId === pid || !anyStillIn) {
+      if (!forfeited && (room.hostId === pid || !anyStillIn)) {
         room.inMatch = false;
         room.activeMatch = null;
         for (const m of room.players.values()) {
@@ -1008,7 +1038,7 @@ wss.on('connection', (ws, req) => {
     }
 
     // Relay match packets to everyone else in the same room (tagged with active matchId)
-    if (['state', 'hit', 'kill', 'shoot', 'chat', 'bots_state', 'match_sync', 'match_over', 'zombie_hit', 'zombie_kill', 'zombie_wave', 'reload', 'grenade', 'ability', 'bot_shot'].includes(msg.type)) {
+    if (['state', 'hit', 'kill', 'shoot', 'chat', 'bots_state', 'match_sync', 'match_over', 'zombie_hit', 'zombie_kill', 'zombie_wave', 'flash_blind', 'reload', 'grenade', 'ability', 'bot_shot'].includes(msg.type)) {
       const room = findRoomOfPlayer(pid);
       if (!room) return;
       const activeMid = room.activeMatch ? room.activeMatch.matchId : null;
