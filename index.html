@@ -36555,7 +36555,19 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               _onlNow.isHost = true;
             }
           } catch (_) {}
+          if (window.__TS_ONL_STARTING) {
+            try { toast('⏳ جارٍ بدء المباراة...'); } catch (_) {}
+            return;
+          }
           if (window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
+            window.__TS_ONL_STARTING = true;
+            try {
+              window.__TS_FRIENDS_API.sendWS({
+                type: 'loadout_update',
+                preset: (typeof window.__TS_GET_MY_PRESET === 'function' ? window.__TS_GET_MY_PRESET() : 'custom_62868'),
+                loadout: (typeof window.__TS_GET_MY_LOADOUT === 'function' ? window.__TS_GET_MY_LOADOUT() : null)
+              });
+            } catch (_) {}
             window.__TS_FRIENDS_API.sendWS({
               type: 'start_match',
               map: (typeof selectedMap !== 'undefined' ? selectedMap : 'port'),
@@ -36564,6 +36576,21 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               keepTeams: _isRoomMode,
               fillBots: !_isRoomMode
             });
+            // Wait for server start_match_ack so leader & teammates share exact matchId!
+            clearTimeout(window.__TS_ONL_START_FALLBACK);
+            window.__TS_ONL_START_FALLBACK = setTimeout(() => {
+              if (!window.__TS_ONL_STARTING) return;
+              window.__TS_ONL_STARTING = false;
+              const _o2 = window.__TS_ONLINE;
+              if (_o2 && _o2.inMatch) return;
+              try { toast('⚠️ تأخر رد السيرفر — جارٍ إعادة المحاولة...'); } catch (_) {}
+              try {
+                if (window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
+                  window.__TS_FRIENDS_API.sendWS({ type: 'rejoin_match' });
+                }
+              } catch (_) {}
+            }, 3200);
+            return;
           }
         }
         try { _tsCancelMatchQueue(); } catch (_) {}
@@ -36605,7 +36632,17 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             throw e;
           }
         };
-        window.__TS_LAUNCH_PARTY_MATCH = (mapName, modeName) => {
+        window.__TS_LAUNCH_PARTY_MATCH = (mapName, modeName, meta) => {
+          const _matchId = (meta && meta.matchId) ? String(meta.matchId) : null;
+          const _oPre = window.__TS_ONLINE;
+          if (_matchId && _oPre && (_oPre.joinedMatchId === _matchId || _oPre.joiningMatchId === _matchId) && !document.body.classList.contains('lb')) {
+            return; // already inside or entering this exact matchId
+          }
+          if (_oPre && _matchId) {
+            _oPre.matchId = _matchId;
+            _oPre.joiningMatchId = _matchId;
+            if (meta && typeof meta.seed === 'number') _oPre.seed = meta.seed;
+          }
           try {
             if (modeName) window.__tsMode = modeName;
             if (mapName && typeof window.__tsSetSelectedMap === 'function') window.__tsSetSelectedMap(mapName);
@@ -36623,14 +36660,27 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               startMatch();
               document.body.classList.remove('lb', 'ts-friends-open');
               document.body.classList.add('ts-match-focus');
+              if (typeof LS !== 'undefined' && LS) LS.visible = false;
+              if (typeof S !== 'undefined' && S) S.visible = true;
               const _o = window.__TS_ONLINE;
-              if (_o && _o.active && Array.isArray(_o.players) && _o.players.length > 1) {
-                _o.inMatch = true;
-                if (typeof window.__TS_ONLINE_APPLY_PARTY_SLOTS === 'function') window.__TS_ONLINE_APPLY_PARTY_SLOTS();
-                if (typeof window.__TS_ONLINE_START_LOOPS === 'function') window.__TS_ONLINE_START_LOOPS();
+              if (_o) {
+                if (_matchId) {
+                  _o.matchId = _matchId;
+                  _o.joinedMatchId = _matchId;
+                  _o.joiningMatchId = null;
+                }
+                if (_o.active && Array.isArray(_o.players) && _o.players.length > 1) {
+                  _o.inMatch = true;
+                  if (typeof window.__TS_ONLINE_APPLY_PARTY_SLOTS === 'function') window.__TS_ONLINE_APPLY_PARTY_SLOTS();
+                  if (typeof window.__TS_ONLINE_START_LOOPS === 'function') window.__TS_ONLINE_START_LOOPS();
+                }
+                if (window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
+                  window.__TS_FRIENDS_API.sendWS({ type: 'match_joined', matchId: _o.matchId || null });
+                }
               }
             } catch (e) {
-              console.error('[TS] party startMatch error:', e);
+              if (window.__TS_ONLINE) window.__TS_ONLINE.joiningMatchId = null;
+              if (window.__TS_REPORT_ERR) window.__TS_REPORT_ERR('partyStartMatch', e);
               try {
                 document.body.classList.remove('ts-match-focus');
                 if (typeof showLobby === 'function') showLobby();
@@ -36641,7 +36691,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (typeof window.__TS_ENTER_MATCH_REAL === 'function') {
             window.__TS_ENTER_MATCH_REAL(_m, _runPartyStart2, { force: true });
           } else {
-            try { startMatch(); } catch (_) {}
+            _runPartyStart2();
           }
         };
         if (typeof window.__TS_ENTER_MATCH_REAL === 'function') {
@@ -38213,6 +38263,17 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         if ($('lobby')) $('lobby').style.display = 'block';
         if ($('ov')) $('ov').style.display = 'none';
         if ($('tags')) $('tags').innerHTML = '';
+        try {
+          const _o = window.__TS_ONLINE;
+          if (_o && _o.active && _o.inMatch && window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
+            window.__TS_FRIENDS_API.sendWS({ type: 'match_end', matchId: _o.matchId || null });
+          }
+          if (_o) {
+            _o.inMatch = false;
+            _o.joiningMatchId = null;
+          }
+          window.__tsAutoStartAttempted = false;
+        } catch (_) {}
         syncMatchmaking();
       }
       window.__TS_SHOW_LOBBY = showLobby;
@@ -38923,6 +38984,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
       }
 
       function startMatch() {
+        window.__tsAutoStartAttempted = false;
         grid = null; mmStatic = null;
         try {
           document.body.classList.remove('lb', 'ts-friends-open', 'settings-open', 'vault-open', 'shop-open', 'shop-tryon', 'bp-open', 'gear-open', 'career-open', 'char-open', 'char-room', 'rewards-open', 'pirate-crate-open', 'battle-open', 'online-open');
@@ -40275,10 +40337,15 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
         document.body.classList.toggle('in-match', !!(G.on && !G.lobby && G.phase !== 'over'));
         if (G.lobby || !G.on || G.phase === 'over') { if (window.__kothClean) { try { window.__kothClean(); } catch (_) {} } const _kh = document.getElementById('ts-koth-hud'); if (_kh) _kh.remove(); }
         if (G.lobby && document.body.classList.contains('ts-match-focus') && !document.body.classList.contains('lb')) {
-          G.lobby = false;
-          if (!G.on) G.on = true;
-          if (typeof LS !== 'undefined' && LS) LS.visible = false;
-          if (typeof S !== 'undefined' && S) S.visible = true;
+          if (Array.isArray(pl) && pl.length > 0) {
+            G.lobby = false;
+            if (!G.on) G.on = true;
+            if (typeof LS !== 'undefined' && LS) LS.visible = false;
+            if (typeof S !== 'undefined' && S) S.visible = true;
+          } else if (!window.__tsAutoStartAttempted) {
+            window.__tsAutoStartAttempted = true;
+            try { startMatch(); } catch (e) { if (window.__TS_REPORT_ERR) window.__TS_REPORT_ERR('loopAutoStart', e); }
+          }
         }
         if (G.lobby) { lobbyTick(dt, t); return; }
 
@@ -41281,7 +41348,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
             }
           }
         }
-        if (R && S && cam) R.render(S, cam);
+        try { if (R && S && cam) { if (LS && LS.visible) LS.visible = false; if (!S.visible) S.visible = true; R.render(S, cam); } } catch (e) { if (window.__TS_REPORT_ERR) window.__TS_REPORT_ERR('renderS', e); }
 
         const vw = window.innerWidth || 800;
         const vh = window.innerHeight || 600;
@@ -42254,7 +42321,7 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           if (_sig === _lastStSig && (_now - _lastStAt) < 450) return;
           _lastStSig = _sig;
           _lastStAt = _now;
-          sendNet({ type: 'state', id: ONL.myId, x: _x, y: _y, z: _z, yaw: _yaw, pit: _pit, hp: _hp, alive: _alive, wp: _wp, st: _pose.st, sl: _pose.sl, em: _pose.em });
+          sendNet({ type: 'state', matchId: ONL.matchId || null, id: ONL.myId, x: _x, y: _y, z: _z, yaw: _yaw, pit: _pit, hp: _hp, alive: _alive, wp: _wp, st: _pose.st, sl: _pose.sl, em: _pose.em });
           if (ONL.isHost && (++_botTickCnt % 2 === 0)) {
             const _plNow = _getPl();
             if (Array.isArray(_plNow) && _plNow.length > 1) {
@@ -46888,7 +46955,9 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           type: 'register',
           playerId: MY_ID,
           name: getPlayerName(),
+          preset: (typeof window.__TS_GET_MY_PRESET === 'function' ? window.__TS_GET_MY_PRESET() : 'custom_62868'),
           outfit: (typeof window.__TS_GET_MY_OUTFIT === 'function' ? window.__TS_GET_MY_OUTFIT() : null),
+          loadout: (typeof window.__TS_GET_MY_LOADOUT === 'function' ? window.__TS_GET_MY_LOADOUT() : null),
           avatar: getMyAvatarSafe(),
           banner: getMyBannerSafe(),
           friends: friends.map(f => f.playerId)
@@ -47018,7 +47087,28 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           return;
         }
         if (data.type === 'error') {
+          window.__TS_ONL_STARTING = false;
+          clearTimeout(window.__TS_ONL_START_FALLBACK);
           showToast(data.message || 'تعذّر تنفيذ الطلب');
+          return;
+        }
+        if (data.type === 'loadout_update' && data.playerId) {
+          const idx = partyPlayers.findIndex(x => (x.playerId || x.id) === data.playerId);
+          if (idx >= 0) {
+            if (data.preset) partyPlayers[idx].preset = data.preset;
+            if (data.loadout) partyPlayers[idx].loadout = data.loadout;
+          }
+          if (window.__TS_ONLINE && Array.isArray(window.__TS_ONLINE.players)) {
+            const op = window.__TS_ONLINE.players.find(x => (x.id || x.playerId) === data.playerId);
+            if (op) {
+              if (data.preset) op.preset = data.preset;
+              if (data.loadout) op.loadout = data.loadout;
+            }
+          }
+          return;
+        }
+        if (data.type === 'match_member_joined' && data.playerId && data.playerId !== MY_ID) {
+          showToast('✅ انضم ' + (data.name || 'صديقك') + ' إلى نفس المباراة');
           return;
         }
         if (data.type === 'room_state') {
@@ -47045,21 +47135,46 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
           syncVoicePeers();
           renderPeerMicBadges();
           syncGlobalONL(data);
+          // Auto catch-up if party room already has an active match and we are still stuck in lobby!
+          if (data.inMatch && data.activeMatch && data.activeMatch.matchId && document.body.classList.contains('lb') && !window.__TS_LOADER_RUNNING) {
+            const _onlCatch = window.__TS_ONLINE;
+            if (!_onlCatch || (_onlCatch.joinedMatchId !== data.activeMatch.matchId && _onlCatch.joiningMatchId !== data.activeMatch.matchId)) {
+              try { sendWS({ type: 'rejoin_match' }); } catch (_) {}
+            }
+          }
           return;
         }
-        if (data.type === 'start_match') {
+        if (data.type === 'start_match' || data.type === 'start_match_ack') {
+          const _isLeaderAck = data.type === 'start_match_ack';
+          window.__TS_ONL_STARTING = false;
+          clearTimeout(window.__TS_ONL_START_FALLBACK);
           myPartyReady = false;
           partyReadyMap.clear();
           if (Array.isArray(data.players)) partyPlayers = data.players;
+          const _srvMatchId = data.matchId ? String(data.matchId) : null;
           try {
             const ONL = window.__TS_ONLINE;
             if (ONL) {
+              if (_srvMatchId && (ONL.joinedMatchId === _srvMatchId || ONL.joiningMatchId === _srvMatchId) && !document.body.classList.contains('lb')) {
+                return;
+              }
               ONL.mode = 'ws';
               ONL.ws = ws;
               ONL.myId = MY_ID;
+              ONL.isHost = !!_isLeaderAck || computeIsLeader();
+              ONL.matchId = _srvMatchId || ONL.matchId || null;
+              if (typeof data.seed === 'number') ONL.seed = data.seed;
               ONL.fillBots = (data.mode === 'room' || data.roomMode === 'room' || data.fillBots === false) ? false : true;
               if (Array.isArray(data.players)) {
-                ONL.players = data.players.map(p => ({ id: p.playerId || p.id, name: p.name || 'لاعب', team: p.team || 'b', isHost: !!p.isHost, outfit: p.outfit || null }));
+                ONL.players = data.players.map(p => ({
+                  id: p.playerId || p.id,
+                  name: p.name || 'لاعب',
+                  team: p.team || 'b',
+                  isHost: !!p.isHost,
+                  preset: p.preset || 'custom_62868',
+                  outfit: p.outfit || null,
+                  loadout: p.loadout || null
+                }));
                 ONL.active = ONL.players.length > 1;
               }
             }
@@ -47071,10 +47186,10 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
               window.__TS_ONLINE.inMatch = true;
             }
           } catch (_) {}
-          showToast('🎮 القائد بدأ المباراة — جارٍ دخولك مع فريقك...');
+          showToast(_isLeaderAck ? '🎮 جارٍ بدء المباراة مع فريقك...' : '🎮 القائد بدأ المباراة — جارٍ دخولك مع فريقك...');
           const _mMode = data.mode || data.roomMode || 'team';
           if (typeof window.__TS_LAUNCH_PARTY_MATCH === 'function') {
-            window.__TS_LAUNCH_PARTY_MATCH(data.map, _mMode);
+            window.__TS_LAUNCH_PARTY_MATCH(data.map, _mMode, { matchId: _srvMatchId, seed: data.seed });
           } else if (window.__TS_CORE && typeof window.__TS_CORE.startMatch === 'function') {
             try {
               if (_mMode) window.__tsMode = _mMode;
@@ -62466,5 +62581,50 @@ body[data-ts-page]:not([data-ts-page="friends"]):not([data-ts-page="lobby"]) #ts
     margin: 0 1px;
   }
 </style>
+
+<script>
+(function(){
+  window.__TS_BUILD_VER = 'v4.0-party-fix';
+  console.log('[TS] Build ' + window.__TS_BUILD_VER);
+  let _lastErrMsg = '';
+  window.__TS_REPORT_ERR = function(where, err) {
+    try {
+      const msg = (err && (err.message || err.stack)) ? String(err.message || err) : String(err);
+      const txt = '[' + where + '] ' + msg.slice(0, 180);
+      if (txt === _lastErrMsg) return;
+      _lastErrMsg = txt;
+      console.error('[TS_ERR]', where, err);
+      let el = document.getElementById('ts-debug-err');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'ts-debug-err';
+        el.style.cssText = 'position:fixed;bottom:8px;left:8px;right:8px;max-width:520px;margin:0 auto;background:rgba(153,27,27,0.94);color:#fff;font:600 11px/1.35 system-ui,sans-serif;padding:7px 10px;border-radius:10px;z-index:2147483647;box-shadow:0 4px 16px rgba(0,0,0,0.45);direction:ltr;text-align:left;word-break:break-word;cursor:pointer;';
+        el.title = 'اضغط للإغلاق';
+        el.onclick = () => { el.remove(); };
+        document.body.appendChild(el);
+      }
+      el.textContent = window.__TS_BUILD_VER + ' • ' + txt;
+    } catch (_) {}
+  };
+  window.__TS_GET_MY_PRESET = function() {
+    try {
+      const cs = (window.__TS_CORE && typeof window.__TS_CORE.getCharState === 'function') ? window.__TS_CORE.getCharState() : null;
+      return (cs && cs.preset) ? String(cs.preset) : 'custom_62868';
+    } catch (_) { return 'custom_62868'; }
+  };
+  window.__TS_GET_MY_LOADOUT = function() {
+    try {
+      const g = (window.__TS_CORE && typeof window.__TS_CORE.getGear === 'function') ? window.__TS_CORE.getGear() : null;
+      const lo = (typeof window.__tsGetLoadout === 'function') ? window.__tsGetLoadout() : {};
+      return {
+        fire: (g && g.fire) ? String(g.fire) : 'smg',
+        melee: (g && g.melee) ? String(g.melee) : 'fists',
+        ability: (lo && lo.ability) ? String(lo.ability) : 'dash',
+        grenades: (lo && Array.isArray(lo.grenades)) ? lo.grenades.slice(0, 2) : ['frag', 'flash']
+      };
+    } catch (_) { return { fire: 'smg', melee: 'fists', ability: 'dash', grenades: ['frag', 'flash'] }; }
+  };
+})();
+</script>
 </body>
 </html>

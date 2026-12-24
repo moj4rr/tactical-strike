@@ -16,7 +16,7 @@ let store = {
   friends: {},   // { [playerId]: { [friendId]: { name } } }
   requests: {},  // { [targetId]: [ { fromId, fromName, ts } ] }
   names: {},     // { [playerId]: "lastKnownName" }
-  outfits: {},   // { [playerId]: { top, bottom, shoes, back, head, mask, charSpec } }
+  outfits: {}, presets: {}, loadouts: {},   // { [playerId]: { top, bottom, shoes, back, head, mask, charSpec } }
   avatars: {},   // { [playerId]: "https://... or compressed data:image/..." }
   banners: {},   // { [playerId]: "https://... or compressed data:image/..." }
   profiles: {}   // { [playerId]: { bio, level, kills, wins, matches, rate, title } }
@@ -169,9 +169,30 @@ function notifyFriendsPresence(pid) {
   }
 }
 
-function broadcastRoomState(room) {
-  if (!room) return;
-  const playersArr = Array.from(room.players.values()).map((p) => ({
+
+const disconnectTimers = new Map();
+function cancelDisconnectTimer(pid) {
+  const t = disconnectTimers.get(pid);
+  if (t) {
+    clearTimeout(t);
+    disconnectTimers.delete(pid);
+  }
+}
+function cleanPreset(pr) {
+  if (!pr || typeof pr !== 'string') return 'custom_62868';
+  return String(pr).replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 48) || 'custom_62868';
+}
+function cleanLoadout(lo) {
+  if (!lo || typeof lo !== 'object') return null;
+  const out = {};
+  if (typeof lo.fire === 'string') out.fire = String(lo.fire).slice(0, 32);
+  if (typeof lo.melee === 'string') out.melee = String(lo.melee).slice(0, 32);
+  if (typeof lo.ability === 'string') out.ability = String(lo.ability).slice(0, 24);
+  if (Array.isArray(lo.grenades)) out.grenades = lo.grenades.slice(0, 2).map(g => String(g).slice(0, 24));
+  return Object.keys(out).length ? out : null;
+}
+function serializeRoomPlayer(room, p) {
+  return {
     id: p.id,
     playerId: p.id,
     name: p.name,
@@ -179,8 +200,37 @@ function broadcastRoomState(room) {
     isHost: p.id === room.hostId,
     ready: p.id === room.hostId ? true : !!p.ready,
     micOn: !!p.micOn,
-    outfit: p.outfit || store.outfits[p.id] || null
-  }));
+    inMatch: !!p.inMatch,
+    joinedMatchId: p.joinedMatchId || null,
+    preset: p.preset || (store.presets && store.presets[p.id]) || 'custom_62868',
+    outfit: p.outfit || store.outfits[p.id] || null,
+    loadout: p.loadout || (store.loadouts && store.loadouts[p.id]) || null
+  };
+}
+function buildStartMatchPayload(room, overrides) {
+  const am = room.activeMatch;
+  if (!am) return null;
+  return Object.assign({
+    type: 'start_match',
+    matchId: am.matchId,
+    seed: am.seed,
+    roomCode: room.code,
+    partyId: room.code,
+    hostId: room.hostId,
+    map: am.map,
+    mode: am.mode,
+    roomMode: am.mode,
+    fillBots: !!am.fillBots,
+    keepTeams: !!am.keepTeams,
+    team: am.team,
+    startedAt: am.startedAt,
+    players: am.players
+  }, overrides || {});
+}
+
+function broadcastRoomState(room) {
+  if (!room) return;
+  const playersArr = Array.from(room.players.values()).map((p) => serializeRoomPlayer(room, p));
   const msg = {
     type: 'room_state',
     roomCode: room.code,
@@ -190,6 +240,17 @@ function broadcastRoomState(room) {
     roomMode: room.mode,
     map: room.map,
     fillBots: !!room.fillBots,
+    inMatch: !!room.inMatch,
+    matchId: room.activeMatch ? room.activeMatch.matchId : null,
+    activeMatch: room.activeMatch ? {
+      matchId: room.activeMatch.matchId,
+      map: room.activeMatch.map,
+      mode: room.activeMatch.mode,
+      fillBots: !!room.activeMatch.fillBots,
+      keepTeams: !!room.activeMatch.keepTeams,
+      seed: room.activeMatch.seed,
+      startedAt: room.activeMatch.startedAt
+    } : null,
     players: playersArr
   };
   for (const p of room.players.values()) {
@@ -245,7 +306,7 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({
       ok: true,
       service: 'Tactical Strike Server',
-      version: '3.0.0',
+      version: '4.0.0',
       playersOnline: clientsById.size,
       rooms: rooms.size,
       features: ['friends', 'mail', 'party_leader_ready', 'same_team', 'voice_signal', 'outfit_sync', 'emote_sync']
@@ -311,10 +372,30 @@ wss.on('connection', (ws, req) => {
         playerId: pid,
         name: ws.playerName
       });
+      cancelDisconnectTimer(pid);
+      store.presets = store.presets || {};
+      store.loadouts = store.loadouts || {};
+      if (msg.preset) store.presets[pid] = cleanPreset(msg.preset);
+      const _regLo = cleanLoadout(msg.loadout);
+      if (_regLo) store.loadouts[pid] = _regLo;
       sendJSON(ws, {
         type: 'friends_snapshot',
         friends: getFriendsSnapshot(pid)
       });
+      const _existingRoom = findRoomOfPlayer(pid);
+      if (_existingRoom) {
+        const _ep = _existingRoom.players.get(pid);
+        if (_ep) {
+          if (msg.preset) _ep.preset = store.presets[pid];
+          if (_regLo) _ep.loadout = _regLo;
+          if (store.outfits[pid]) _ep.outfit = store.outfits[pid];
+        }
+        broadcastRoomState(_existingRoom);
+        if (_existingRoom.inMatch && _existingRoom.activeMatch) {
+          const _catchup = buildStartMatchPayload(_existingRoom, { isCatchup: true });
+          if (_catchup) sendToPlayer(pid, _catchup);
+        }
+      }
       sendJSON(ws, {
         type: 'pending_requests_snapshot',
         requests: Array.isArray(store.requests[pid]) ? store.requests[pid] : []
@@ -593,6 +674,31 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    // 10a. Real-time Player Loadout & Character Preset Sync in Party
+    if (msg.type === 'loadout_update') {
+      store.presets = store.presets || {};
+      store.loadouts = store.loadouts || {};
+      const _lo = cleanLoadout(msg.loadout);
+      const _pr = msg.preset ? cleanPreset(msg.preset) : null;
+      if (_lo) store.loadouts[pid] = _lo;
+      if (_pr) store.presets[pid] = _pr;
+      const room = findRoomOfPlayer(pid);
+      if (room) {
+        const p = room.players.get(pid);
+        if (p) {
+          if (_lo) p.loadout = _lo;
+          if (_pr) p.preset = _pr;
+        }
+        broadcastToRoom(room, {
+          type: 'loadout_update',
+          playerId: pid,
+          preset: _pr || (p && p.preset) || null,
+          loadout: _lo || (p && p.loadout) || null
+        }, pid);
+      }
+      return;
+    }
+
     // 10b. Real-time Profile Avatar & Rectangular Banner Sync
     if (msg.type === 'profile_media_update') {
       const _av = cleanMediaUrl(msg.avatar);
@@ -736,60 +842,156 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    // 13. Start Match (leader only — pull everyone in on the leader's exact team/map/mode)
+    // 13. Start Match (leader only — single authoritative matchId, pull everyone in together)
     if (msg.type === 'start_match') {
       const room = findRoomOfPlayer(pid);
-      if (!room || room.hostId !== pid) return;
+      if (!room || room.hostId !== pid) {
+        sendJSON(ws, { type: 'error', message: 'فقط قائد الفريق يمكنه بدء المباراة' });
+        return;
+      }
+      // Prevent creating two separate matches if leader double-taps Start within 5 seconds
+      if (room.inMatch && room.activeMatch && (Date.now() - room.activeMatch.startedAt) < 5000) {
+        const dupPayload = buildStartMatchPayload(room, { isRetry: true });
+        if (dupPayload) {
+          broadcastRoomState(room);
+          for (const p of room.players.values()) {
+            sendToPlayer(p.id, p.id === pid ? Object.assign({}, dupPayload, { type: 'start_match_ack' }) : dupPayload);
+          }
+        }
+        return;
+      }
+      // Verify all non-host members are ready (unless explicitly bypassed)
+      if (!msg.forceStart && room.players.size > 1) {
+        const unready = Array.from(room.players.values()).filter((p) => p.id !== room.hostId && !p.ready);
+        if (unready.length > 0) {
+          sendJSON(ws, { type: 'error', message: 'انتظر حتى يضغط جميع أعضاء الفريق «مستعد» قبل بدء المباراة' });
+          broadcastRoomState(room);
+          return;
+        }
+      }
+
       if (msg.map) room.map = String(msg.map).slice(0, 32);
       if (msg.mode) room.mode = String(msg.mode).slice(0, 32);
-      room.inMatch = true;
-
       const keepTeams = !!(msg.keepTeams || room.mode === 'room');
       const noBots = !!(msg.fillBots === false || room.mode === 'room');
       room.fillBots = !noBots;
       const hostObj = room.players.get(room.hostId);
       const hostTeam = hostObj ? hostObj.team : 'b';
+
+      const matchId = 'M-' + room.code + '-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(2).toString('hex').toUpperCase();
+      const seed = Math.floor(Math.random() * 2147483647);
+
+      // Snapshot every player's complete metadata (ID, name, preset, outfit, team, loadout, ready)
       for (const p of room.players.values()) {
         if (!keepTeams) p.team = hostTeam;
         p.ready = p.id === room.hostId;
+        p.inMatch = true;
+        p.joinedMatchId = null;
       }
-
-      const payload = {
-        type: 'start_match',
-        roomCode: room.code,
+      const matchPlayers = Array.from(room.players.values()).map((p) => serializeRoomPlayer(room, p));
+      room.inMatch = true;
+      room.activeMatch = {
+        matchId,
+        seed,
         map: room.map,
         mode: room.mode,
-        roomMode: room.mode,
         fillBots: !noBots,
         keepTeams,
         team: hostTeam,
-        players: Array.from(room.players.values()).map((p) => ({
-          id: p.id,
-          playerId: p.id,
-          name: p.name,
-          team: keepTeams ? p.team : hostTeam,
-          isHost: p.id === room.hostId,
-          outfit: p.outfit || store.outfits[p.id] || null
-        }))
+        startedAt: Date.now(),
+        players: matchPlayers
       };
-      // Send authoritative room state & start_match to teammates (and sync leader room state)
+
+      const payload = buildStartMatchPayload(room);
+      const ackPayload = buildStartMatchPayload(room, { type: 'start_match_ack' });
+
       broadcastRoomState(room);
       for (const p of room.players.values()) {
         if (p.id !== pid) {
           sendToPlayer(p.id, payload);
         } else {
-          sendToPlayer(p.id, Object.assign({}, payload, { type: 'start_match_ack' }));
+          sendToPlayer(p.id, ackPayload);
         }
         notifyFriendsPresence(p.id);
       }
+
+      // Server-side auto-retry if a teammate didn't confirm match_joined within 2.5s or 6s
+      [2500, 6000].forEach((delayMs) => {
+        setTimeout(() => {
+          const curRoom = rooms.get(room.code);
+          if (!curRoom || !curRoom.inMatch || !curRoom.activeMatch || curRoom.activeMatch.matchId !== matchId) return;
+          const retryPayload = buildStartMatchPayload(curRoom, { isRetry: true });
+          for (const p of curRoom.players.values()) {
+            if (p.joinedMatchId !== matchId && isOnline(p.id)) {
+              sendToPlayer(p.id, retryPayload);
+            }
+          }
+        }, delayMs);
+      });
       return;
     }
 
-    // Relay match packets to everyone else in the same room
+    // 13b. Client confirms it entered the match room
+    if (msg.type === 'match_joined') {
+      const room = findRoomOfPlayer(pid);
+      if (!room || !room.activeMatch) return;
+      const mid = String(msg.matchId || '');
+      if (mid && mid !== room.activeMatch.matchId) return;
+      const p = room.players.get(pid);
+      if (p) {
+        p.inMatch = true;
+        p.joinedMatchId = room.activeMatch.matchId;
+      }
+      broadcastToRoom(room, {
+        type: 'match_member_joined',
+        matchId: room.activeMatch.matchId,
+        playerId: pid,
+        name: (p && p.name) || store.names[pid] || pid
+      });
+      return;
+    }
+
+    // 13c. Client requests auto-rejoin into active party match
+    if (msg.type === 'rejoin_match') {
+      const room = findRoomOfPlayer(pid);
+      if (!room || !room.inMatch || !room.activeMatch) return;
+      const catchup = buildStartMatchPayload(room, { isCatchup: true });
+      if (catchup) sendToPlayer(pid, catchup);
+      return;
+    }
+
+    // 13d. Client finished match and returned to lobby (keep party intact!)
+    if (msg.type === 'match_end') {
+      const room = findRoomOfPlayer(pid);
+      if (!room) return;
+      const p = room.players.get(pid);
+      if (p) {
+        p.inMatch = false;
+        p.joinedMatchId = null;
+        p.ready = p.id === room.hostId;
+      }
+      const anyStillIn = Array.from(room.players.values()).some((m) => m.inMatch);
+      if (room.hostId === pid || !anyStillIn) {
+        room.inMatch = false;
+        room.activeMatch = null;
+        for (const m of room.players.values()) {
+          m.inMatch = false;
+          m.joinedMatchId = null;
+          m.ready = m.id === room.hostId;
+        }
+      }
+      broadcastRoomState(room);
+      notifyFriendsPresence(pid);
+      return;
+    }
+
+    // Relay match packets to everyone else in the same room (tagged with active matchId)
     if (['state', 'hit', 'kill', 'shoot', 'chat', 'bots_state', 'match_sync', 'reload', 'grenade', 'ability', 'bot_shot'].includes(msg.type)) {
       const room = findRoomOfPlayer(pid);
       if (!room) return;
-      const out = Object.assign({}, msg, { id: pid, fromId: pid });
+      const activeMid = room.activeMatch ? room.activeMatch.matchId : null;
+      if (activeMid && msg.matchId && msg.matchId !== activeMid) return;
+      const out = Object.assign({}, msg, { id: pid, fromId: pid, matchId: activeMid || msg.matchId || null });
       broadcastToRoom(room, out, pid);
     }
   });
@@ -802,8 +1004,17 @@ wss.on('connection', (ws, req) => {
       set.delete(ws);
       if (set.size === 0) {
         clientsById.delete(pid);
-        leaveCurrentRoom(pid);
         notifyFriendsPresence(pid);
+        // 20-second grace window so mobile Wi-Fi/4G blips don't kick players from the party/match
+        cancelDisconnectTimer(pid);
+        const timer = setTimeout(() => {
+          disconnectTimers.delete(pid);
+          if (!isOnline(pid)) {
+            leaveCurrentRoom(pid);
+            notifyFriendsPresence(pid);
+          }
+        }, 20000);
+        disconnectTimers.set(pid, timer);
       }
     }
   });
@@ -824,5 +1035,5 @@ const heartbeat = setInterval(() => {
 wss.on('close', () => clearInterval(heartbeat));
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`[TS Server v3.0.0] Listening on port ${PORT} (friends + party ready + voice + outfits + emotes)`);
+  console.log(`[TS Server v4.0.0] Listening on port ${PORT} (friends + party ready + voice + outfits + emotes)`);
 });
