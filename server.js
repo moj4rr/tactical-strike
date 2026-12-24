@@ -16,7 +16,9 @@ let store = {
   friends: {},   // { [playerId]: { [friendId]: { name } } }
   requests: {},  // { [targetId]: [ { fromId, fromName, ts } ] }
   names: {},     // { [playerId]: "lastKnownName" }
-  outfits: {}    // { [playerId]: { top, bottom, shoes, back, head, mask, charSpec } }
+  outfits: {},   // { [playerId]: { top, bottom, shoes, back, head, mask, charSpec } }
+  avatars: {},   // { [playerId]: "https://... or compressed data:image/..." }
+  banners: {}    // { [playerId]: "https://... or compressed data:image/..." }
 };
 
 function loadStore() {
@@ -28,6 +30,8 @@ function loadStore() {
         store.requests = parsed.requests && typeof parsed.requests === 'object' ? parsed.requests : {};
         store.names = parsed.names && typeof parsed.names === 'object' ? parsed.names : {};
         store.outfits = parsed.outfits && typeof parsed.outfits === 'object' ? parsed.outfits : {};
+        store.avatars = parsed.avatars && typeof parsed.avatars === 'object' ? parsed.avatars : {};
+        store.banners = parsed.banners && typeof parsed.banners === 'object' ? parsed.banners : {};
       }
     }
   } catch (err) {
@@ -61,6 +65,13 @@ function cleanId(v) {
 function cleanName(v, fallbackId) {
   const s = String(v || '').trim().slice(0, 18);
   return s || ('لاعب_' + String(fallbackId || '0000').slice(-4));
+}
+function cleanMediaUrl(v) {
+  if (typeof v !== 'string') return '';
+  const s = v.trim();
+  if (!s || s.length > 140000) return '';
+  if (/^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(s)) return s;
+  return '';
 }
 function cleanOutfit(o) {
   if (!o || typeof o !== 'object') return null;
@@ -133,7 +144,9 @@ function getFriendsSnapshot(pid) {
       name: store.names[fid] || fmap[fid].name || ('لاعب #' + fid.slice(-4)),
       online,
       status: getPlayerStatus(fid),
-      outfit: store.outfits[fid] || null
+      outfit: store.outfits[fid] || null,
+      avatar: store.avatars[fid] || '',
+      banner: store.banners[fid] || ''
     };
   });
 }
@@ -145,6 +158,8 @@ function notifyFriendsPresence(pid) {
   for (const fid of Object.keys(fmap)) {
     sendToPlayer(fid, {
       type: 'friend_presence',
+      avatar: store.avatars[pid] || '',
+      banner: store.banners[pid] || '',
       playerId: pid,
       name,
       online,
@@ -265,6 +280,10 @@ wss.on('connection', (ws) => {
 
       const outfit = cleanOutfit(msg.outfit);
       if (outfit) store.outfits[pid] = outfit;
+      const _av = cleanMediaUrl(msg.avatar);
+      const _bn = cleanMediaUrl(msg.banner);
+      if (_av) store.avatars[pid] = _av;
+      if (_bn) store.banners[pid] = _bn;
 
       if (!clientsById.has(pid)) clientsById.set(pid, new Set());
       clientsById.get(pid).add(ws);
@@ -479,7 +498,10 @@ wss.on('connection', (ws) => {
       const room = findRoomOfPlayer(pid);
       if (!room || room.hostId !== pid) return;
       if (msg.map) room.map = String(msg.map).slice(0, 32);
-      if (msg.mode) room.mode = String(msg.mode).slice(0, 32);
+      if (msg.mode) {
+        room.mode = String(msg.mode).slice(0, 32);
+        room.fillBots = room.mode !== 'room';
+      }
       broadcastToRoom(room, {
         type: 'party_settings',
         map: room.map,
@@ -532,6 +554,20 @@ wss.on('connection', (ws) => {
           playerId: pid,
           outfit
         }, pid);
+      }
+      return;
+    }
+
+    // 10b. Real-time Profile Avatar & Rectangular Banner Sync
+    if (msg.type === 'profile_media_update') {
+      const _av = cleanMediaUrl(msg.avatar);
+      const _bn = cleanMediaUrl(msg.banner);
+      let changed = false;
+      if (_av && store.avatars[pid] !== _av) { store.avatars[pid] = _av; changed = true; }
+      if (_bn && store.banners[pid] !== _bn) { store.banners[pid] = _bn; changed = true; }
+      if (changed) {
+        saveStore();
+        notifyFriendsPresence(pid);
       }
       return;
     }
@@ -606,9 +642,10 @@ wss.on('connection', (ws) => {
     if (msg.type === 'switch_team') {
       const room = findRoomOfPlayer(pid);
       if (!room) return;
-      const p = room.players.get(pid);
+      const targetId = (msg.targetId && room.hostId === pid) ? cleanId(msg.targetId) : pid;
+      const p = room.players.get(targetId);
       if (p) {
-        p.team = p.team === 'b' ? 'r' : 'b';
+        p.team = (msg.team === 'b' || msg.team === 'r') ? msg.team : (p.team === 'b' ? 'r' : 'b');
         broadcastRoomState(room);
       }
       return;
@@ -630,10 +667,13 @@ wss.on('connection', (ws) => {
       if (msg.mode) room.mode = String(msg.mode).slice(0, 32);
       room.inMatch = true;
 
+      const keepTeams = !!(msg.keepTeams || room.mode === 'room');
+      const noBots = !!(msg.fillBots === false || room.mode === 'room');
+      room.fillBots = !noBots;
       const hostObj = room.players.get(room.hostId);
       const hostTeam = hostObj ? hostObj.team : 'b';
       for (const p of room.players.values()) {
-        p.team = hostTeam;
+        if (!keepTeams) p.team = hostTeam;
         p.ready = p.id === room.hostId;
       }
 
@@ -643,12 +683,14 @@ wss.on('connection', (ws) => {
         map: room.map,
         mode: room.mode,
         roomMode: room.mode,
+        fillBots: !noBots,
+        keepTeams,
         team: hostTeam,
         players: Array.from(room.players.values()).map((p) => ({
           id: p.id,
           playerId: p.id,
           name: p.name,
-          team: hostTeam,
+          team: keepTeams ? p.team : hostTeam,
           isHost: p.id === room.hostId,
           outfit: p.outfit || store.outfits[p.id] || null
         }))
