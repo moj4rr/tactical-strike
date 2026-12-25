@@ -46475,10 +46475,7 @@ try {
         }
         const play = G.phase === 'play';
         if (b.g && !b.g.visible) b.g.visible = true;
-        // Smoke cloud concealment check (blocks bot lock when near/behind smoke)
-        if (window.__tsInSmoke && play && P && P.alive && window.__tsInSmoke(b.x, b.z, P.x, P.z)) {
-          b.vis = false;
-        }
+        // Per-target smoke concealment is checked inside the target loop below (all players, not only P)
         // Flashbang blind state (stops shooting & gently staggers)
         if (b._blindT && b._blindT > 0) {
           b._blindT = Math.max(0, b._blindT - dt);
@@ -46655,16 +46652,21 @@ try {
         }
         b.think = (b.think || 0) - dt;
         if (b.think <= 0) {
-          b.think = .15 + Math.random() * .1;
+          b.think = .10 + Math.random() * .06;
           let best = 1e9;
           b.tg = null; b.vis = false;
           for (const o of pl) {
-            if (!foe(o, b) || !o.alive || _inOwnSpawnSafe(o)) continue;
-            const v = play && los(b.x, b.z, o.x, o.z, 1.3 + (o.y || 0));
-            // وزّع اختيار الأهداف: لا تجعل جميع البوتات تطارد الخصم نفسه.
+            if (!o || o === b || !foe(o, b) || !o.alive || _inOwnSpawnSafe(o)) continue;
+            const _oy = (typeof o._netY === 'number' && !o.human) ? o._netY : (o.y || 0);
+            const _inSmk = !!(window.__tsInSmoke && play && window.__tsInSmoke(b.x, b.z, o.x, o.z));
+            const v = play && !_inSmk && los(b.x, b.z, o.x, o.z, 1.3 + _oy);
+            // وزّع الأهداف بذكاء بين جميع اللاعبين الحقيقيين والبوتات دون تجاهل الأقرب أو الأضعف
             let assigned = 0;
-            for (const ally of pl) if (ally !== b && !ally.human && ally.alive && !foe(ally, b) && ally.tg === o) assigned++;
-            const sc = Math.hypot(o.x - b.x, o.z - b.z) + (v ? 0 : 40) + o.hp * .1 + assigned * 18 + Math.random() * 2.5;
+            for (const ally of pl) if (ally !== b && !ally.human && !ally.isRemote && ally.alive && !foe(ally, b) && ally.tg === o) assigned++;
+            const _dist = Math.hypot(o.x - b.x, o.z - b.z);
+            const _hpBonus = (o.hp || 100) * 0.08;
+            const _realBonus = (o.human || o.isRemote) ? -3.0 : 0;
+            const sc = _dist + (v ? 0 : 24) + _hpBonus + assigned * 8 + _realBonus + Math.random() * 1.6;
             if (sc < best) { best = sc; b.tg = o; b.vis = v; }
           }
         }
@@ -46837,7 +46839,7 @@ try {
         b.cd -= dt;
         const bw = botProfile(b);
         const _snReact = G.sniper ? 0.62 : 0.14;
-        if (play && vis && d < bw.range && b.seen > _snReact * dfx().react && b.cd <= 0 && los(b.x, b.z, tg.x, tg.z, 1.3 + (tg.y || 0))) {
+        if (play && vis && d < bw.range && b.seen > _snReact * dfx().react && b.cd <= 0 && los(b.x, b.z, tg.x, tg.z, 1.3 + ((typeof tg._netY === 'number' && !tg.human) ? tg._netY : (tg.y || 0)))) {
             // توقيت إطلاق متباين (أبطأ وأعدل في مود القنص فقط!)
             b.cd = G.sniper
               ? (1.65 + Math.random() * 1.15 + ((b.slot || 0) % 3) * 0.18) * dfx().cd
@@ -54259,11 +54261,9 @@ try {
           const _pose = (typeof window.__TS_GET_LOCAL_POSE === 'function') ? window.__TS_GET_LOCAL_POSE() : { st: 'stand', sl: 0, em: '' };
           const _sig = _x + '|' + _y + '|' + _z + '|' + _yaw + '|' + _cy + '|' + _pit + '|' + _hp + '|' + _alive + '|' + _wp + '|' + _pose.st + '|' + _pose.sl + '|' + _pose.em;
           const _now = performance.now();
-          if (_sig === _lastStSig && (_now - _lastStAt) < 450) return;
-          _lastStSig = _sig;
-          _lastStAt = _now;
-          sendNet({ type: 'state', matchId: ONL.matchId || null, id: ONL.myId, x: _x, y: _y, z: _z, yaw: _yaw, cy: _cy, pit: _pit, hp: _hp, alive: _alive, wp: _wp, st: _pose.st, sl: _pose.sl, em: _pose.em });
-          if (ONL.isSim && (++_botTickCnt % 2 === 0)) {
+          if (ONL.isSim && (_now - (ONL._lastBotsSentAt || 0)) >= 62) {
+            ONL._lastBotsSentAt = _now;
+            _botTickCnt++;
             const _plNow = _getPl();
             if (Array.isArray(_plNow) && _plNow.length > 1) {
               const _bots = [];
@@ -54273,6 +54273,7 @@ try {
                 _bots.push({
                   i: _bi,
                   x: Math.round((_b.x || 0) * 100) / 100,
+                  y: Math.round((_b.y || 0) * 100) / 100,
                   z: Math.round((_b.z || 0) * 100) / 100,
                   yaw: Math.round((_b.yaw || 0) * 100) / 100,
                   hp: Math.round(_b.hp || 0),
@@ -54283,6 +54284,10 @@ try {
               if (_bots.length) sendNet({ type: 'bots_state', bots: _bots });
             }
           }
+          if (_sig === _lastStSig && (_now - _lastStAt) < 450) return;
+          _lastStSig = _sig;
+          _lastStAt = _now;
+          sendNet({ type: 'state', matchId: ONL.matchId || null, id: ONL.myId, x: _x, y: _y, z: _z, yaw: _yaw, cy: _cy, pit: _pit, hp: _hp, alive: _alive, wp: _wp, st: _pose.st, sl: _pose.sl, em: _pose.em });
           if (ONL.isSim && (_botTickCnt % 20 === 0)) {
             const _c = window.__TS_CORE;
             const _G = (_c && typeof _c.getGame === 'function') ? _c.getGame() : null;
@@ -54452,22 +54457,27 @@ try {
           }
         }
         if (!ONL.isSim && ONL.remoteBots && ONL.remoteBots.size) {
+          const _botPosAlpha = 1 - Math.exp(-14 * _dt);
+          const _botRotAlpha = 1 - Math.exp(-16 * _dt);
           for (let _bi = 1; _bi < pl.length; _bi++) {
             const bp = pl[_bi];
             if (!bp || bp.human || bp.isRemote || bp.isDisabledSlot) continue;
             const bst = ONL.remoteBots.get(_bi);
             if (!bst) continue;
             const _ox = bp.x, _oz = bp.z;
-            if (Math.hypot(bst.x - bp.x, bst.z - bp.z) > 10) {
-              bp.x = bst.x; bp.z = bst.z;
+            const _ty = (typeof bst.y === 'number' && isFinite(bst.y)) ? bst.y : 0;
+            if (Math.hypot(bst.x - bp.x, bst.z - bp.z) > 12) {
+              bp.x = bst.x; bp.z = bst.z; bp._netY = _ty;
             } else {
-              bp.x += (bst.x - bp.x) * _posAlpha;
-              bp.z += (bst.z - bp.z) * _posAlpha;
+              bp.x += (bst.x - bp.x) * _botPosAlpha;
+              bp.z += (bst.z - bp.z) * _botPosAlpha;
+              if (typeof bp._netY !== 'number') bp._netY = _ty;
+              bp._netY += (_ty - bp._netY) * _botPosAlpha;
             }
             let _dy = (bst.yaw || 0) - (bp.yaw || 0);
             while (_dy > Math.PI) _dy -= Math.PI * 2;
             while (_dy < -Math.PI) _dy += Math.PI * 2;
-            bp.yaw = (bp.yaw || 0) + _dy * _rotAlpha;
+            bp.yaw = (bp.yaw || 0) + _dy * _botRotAlpha;
             if (bp._localKillAt && (performance.now() - bp._localKillAt) < 1500 && bst.alive) {
               bp.hp = 0;
               bp.alive = false;
@@ -54481,9 +54491,10 @@ try {
               try { botApplyWeapon(bp); } catch (_) {}
             }
             if (bp.g) {
-              bp.g.position.set(bp.x, 0, bp.z);
+              bp.g.position.set(bp.x, bp._netY || 0, bp.z);
               bp.g.rotation.y = bp.yaw;
-              bp.g.visible = !!bp.alive;
+              const _wantVis = !!bp.alive;
+              if (bp.g.visible !== _wantVis) bp.g.visible = _wantVis;
               const _bspd = Math.hypot(bp.x - _ox, bp.z - _oz);
               if (_bspd > 0.005 && bp.g.userData && bp.g.userData.lg && bp.g.userData.lg.length >= 2) {
                 bp._netAnimPh = (bp._netAnimPh || 0) + Math.min(0.4, _bspd * 2.2);
