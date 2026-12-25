@@ -17658,6 +17658,9 @@ body.low-fx #ts-lobby-mic-btn,
 body.low-fx .ts-peer-mic-badge {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
 }
+
+/* === Killcam Permanently Removed === */
+#killcam { display: none !important; visibility: hidden !important; pointer-events: none !important; }
 </style>
 </head>
 <body class="lb">
@@ -45334,21 +45337,9 @@ try {
         }
         return { t: KCH.time, a };
       }
-      function kcShot(b, hit) { KCH.shots.push({ t: KCH.time, i: pl.indexOf(b), hit }); }
-      function kcHit(by, amount, hd) {
-        if (!by || by.human || !amount || amount <= 0) return;
-        KCH.hits.push({ t: KCH.time, i: pl.indexOf(by), dmg: Math.round(amount), hd: !!hd });
-      }
-      function kcRecord(dt) {
-        if (G.phase !== 'play' || !P.alive) return;
-        KCH.time += dt; KCH.acc += dt;
-        if (KCH.acc < 1 / 30) return;
-        KCH.acc = 0;
-        KCH.frames.push(kcSnap());
-        while (KCH.frames.length && KCH.time - KCH.frames[0].t > 2.8) KCH.frames.shift();
-        while (KCH.shots.length && KCH.time - KCH.shots[0].t > 2.8) KCH.shots.shift();
-        while (KCH.hits.length && KCH.time - KCH.hits[0].t > 3.5) KCH.hits.shift();
-      }
+      function kcShot() {}
+      function kcHit() {}
+      function kcRecord() {}
       function kcGhost() {
         if (!KG) {
           const m = new THREE.MeshBasicMaterial({ color: 0x54b7ff, transparent: true, opacity: .8 });
@@ -45359,8 +45350,10 @@ try {
         }
         return KG;
       }
-      function startKillcam(by, hd) {
-        if (!hasThree || !S || !by || by.human || G.phase !== 'play') return;
+      function startKillcam() {
+        try { endKillcam(); } catch (_) {}
+        return;
+        if (!hasThree || !S) return;
         const frames = KCH.frames.slice(); frames.push(kcSnap());
         if (frames.length < 4) return;
         const f0 = frames[0].t, span = frames[frames.length - 1].t - f0, ki = pl.indexOf(by);
@@ -45405,7 +45398,8 @@ try {
         KC = null;
         pl.forEach(o => { if (!o.human && o.g && o.alive) o.g.visible = true; });
       }
-      function applyKillcam(dt) {
+      function applyKillcam() {
+        return;
         if (!KC || P.alive) return;
         KC.age += dt;
         if (KC.t >= KC.span) {
@@ -45753,7 +45747,8 @@ try {
             victim.cy = 0;
             setScope(false);
             snd('death');
-            if (by) startKillcam(by, hd);
+            try { endKillcam(); } catch (_) {}
+            victim.rt = 0.05;
           }
           if (by) {
             if (by.human && window.__tsOnPlayerKill) window.__tsOnPlayerKill(!!hd);
