@@ -9,7 +9,10 @@ const { WebSocketServer } = require('ws');
 const PORT = Number(process.env.PORT || 3000);
 
 // ===== Persistent Social Store (friends, pending friend requests, names, outfits) =====
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+// Railway sets RAILWAY_VOLUME_MOUNT_PATH by itself when a volume is attached
+const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
+const PERSISTENT = !process.env.RAILWAY_ENVIRONMENT || !!process.env.RAILWAY_VOLUME_MOUNT_PATH;
+if (!PERSISTENT) console.warn('[TS Server] WARNING: no Railway volume attached, data is lost on every redeploy');
 const DATA_FILE = path.join(DATA_DIR, 'social.json');
 
 let store = {
@@ -21,7 +24,9 @@ let store = {
   banners: {},   // { [playerId]: "https://... or compressed data:image/..." }
   profiles: {},  // { [playerId]: { bio, level, kills, wins, matches, rate, title } }
   wallets: {},   // { [playerId]: { coins, gems, crystals, updatedAt } }
-  queuedInvites: {} // { [targetId]: Array<inviteObj> }
+  queuedInvites: {}, // { [targetId]: Array<inviteObj> }
+  removed: {}, // { [playerId]: { [friendId]: true } }
+  auth: {} // { [playerId]: sha256(device secret) }
 };
 
 function loadStore() {
@@ -39,26 +44,38 @@ function loadStore() {
         store.loadouts = parsed.loadouts && typeof parsed.loadouts === 'object' ? parsed.loadouts : {};
         store.profiles = parsed.profiles && typeof parsed.profiles === 'object' ? parsed.profiles : {};
         store.wallets = parsed.wallets && typeof parsed.wallets === 'object' ? parsed.wallets : {};
+        store.removed = parsed.removed && typeof parsed.removed === 'object' ? parsed.removed : {};
+        store.auth = parsed.auth && typeof parsed.auth === 'object' ? parsed.auth : {};
         store.queuedInvites = parsed.queuedInvites && typeof parsed.queuedInvites === 'object' ? parsed.queuedInvites : {};
       }
     }
   } catch (err) {
     console.warn('[TS Server] Failed to load social.json:', err.message);
+    // keep a copy so the next save does not destroy the data
+    try { fs.copyFileSync(DATA_FILE, DATA_FILE + '.corrupt-' + Date.now()); } catch (_) {}
   }
 }
 
 let saveTimer = null;
+function writeStoreNow() {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    // write then rename, so a crash mid-write cannot leave a half file
+    fs.writeFileSync(DATA_FILE + '.tmp', JSON.stringify(store), 'utf8');
+    fs.renameSync(DATA_FILE + '.tmp', DATA_FILE);
+  } catch (err) {
+    console.warn('[TS Server] Failed to save social.json:', err.message);
+  }
+}
 function saveStore() {
   if (saveTimer) return;
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    try {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-      fs.writeFileSync(DATA_FILE, JSON.stringify(store), 'utf8');
-    } catch (err) {
-      console.warn('[TS Server] Failed to save social.json:', err.message);
-    }
+    writeStoreNow();
   }, 500);
+}
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.once(sig, () => { writeStoreNow(); process.exit(0); });
 }
 
 loadStore();
@@ -162,6 +179,63 @@ function genCode(prefix = 'TS-') {
   let out = '';
   for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
   return prefix + out;
+}
+
+const MAX_ROOM_PLAYERS = 8;
+// '2v1' => { b: 2, r: 1 }; every other mode allows 4 a side
+function sideSizes(mode) {
+  const m = /^([1-4])v([1-4])$/.exec(String(mode || ''));
+  return m ? { b: Number(m[1]), r: Number(m[2]) } : { b: 4, r: 4 };
+}
+function roomCapacity(mode) { const s = sideSizes(mode); return Math.min(MAX_ROOM_PLAYERS, s.b + s.r); }
+function sideCount(room, team) { return Array.from(room.players.values()).filter((p) => p.team === team).length; }
+function pickTeam(room) {
+  const size = sideSizes(room.mode);
+  const host = room.players.get(room.hostId);
+  const hostTeam = host ? host.team : 'b';
+  const other = hostTeam === 'b' ? 'r' : 'b';
+  // versus modes (1v1, 2v2...) fill both sides evenly; other modes stay with friends
+  if (/^[1-4]v[1-4]$/.test(room.mode) && sideCount(room, other) / size[other] < sideCount(room, hostTeam) / size[hostTeam]) return other;
+  return sideCount(room, hostTeam) < size[hostTeam] ? hostTeam : other;
+}
+function fitTeams(room) {
+  const size = sideSizes(room.mode);
+  for (const p of room.players.values()) {
+    const other = p.team === 'b' ? 'r' : 'b';
+    if (sideCount(room, p.team) > size[p.team] && sideCount(room, other) < size[other]) p.team = other;
+  }
+}
+// The server keeps score only when there are no bots; with bots one device (simId) does
+function serverScores(room) {
+  const am = room.activeMatch;
+  return !!am && !am.fillBots && !['koth', 'ffa', 'gun', 'zombies'].includes(am.mode);
+}
+// simId = the device that runs the bots. It is a technical job, not a rank.
+function ensureSim(room) {
+  if (!room || !room.activeMatch) return;
+  const ok = (p) => !!p && p.inMatch !== false && isOnline(p.id);
+  if (ok(room.players.get(room.simId))) return;
+  const next = Array.from(room.players.values()).find(ok);
+  if (next && next.id !== room.simId) { room.simId = next.id; broadcastRoomState(room); }
+}
+// Most a wallet may GAIN per day, and the most accepted the first time the server sees it
+const DAILY_GAIN_CAP = { coins: 60000, gems: 300, crystals: 100 };
+const FIRST_SYNC_CAP = { coins: 200000, gems: 5000, crystals: 1000 };
+// The first device to use an id claims it; later connections need the same secret
+function checkAuth(pid, secret) {
+  const given = typeof secret === 'string' && secret.length >= 32 ? crypto.createHash('sha256').update(secret).digest('hex') : '';
+  if (store.auth[pid]) return store.auth[pid] === given;
+  if (given) store.auth[pid] = given;
+  return true;
+}
+function genRoomCode(prefix) {
+  let code = genCode(prefix);
+  while (rooms.has(code)) code = genCode(prefix);
+  return code;
+}
+function clearRemoved(a, b) {
+  if (store.removed[a]) delete store.removed[a][b];
+  if (store.removed[b]) delete store.removed[b][a];
 }
 
 function sendJSON(ws, obj) {
@@ -284,6 +358,7 @@ function buildStartMatchPayload(room, overrides) {
     roomCode: room.code,
     partyId: room.code,
     hostId: room.hostId,
+    simId: room.simId,
     map: am.map,
     mode: am.mode,
     roomMode: am.mode,
@@ -303,6 +378,7 @@ function broadcastRoomState(room) {
     roomCode: room.code,
     partyId: room.code,
     hostId: room.hostId,
+    simId: room.activeMatch ? room.simId : null,
     mode: room.mode,
     roomMode: room.mode,
     map: room.map,
@@ -389,6 +465,7 @@ function leaveCurrentRoom(pid) {
     });
     broadcastRoomState(room);
     checkRoomForfeit(room);
+    ensureSim(room);
   }
   notifyFriendsPresence(pid);
 }
@@ -398,6 +475,10 @@ function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 }
+
+// ===== Embedded PWA Assets (sw.js & manifest.json) =====
+const EMBEDDED_SW_JS = "const CACHE_NAME = 'tactical-strike-v4';\nconst STATIC_ASSETS = ['./', './index.html', './manifest.json'];\n\nself.addEventListener('install', (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME)\n      .then((cache) => cache.addAll(STATIC_ASSETS).catch(() => {}))\n      .then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener('activate', (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener('message', (event) => {\n  if (event.data && event.data.type === 'SKIP_WAITING') {\n    self.skipWaiting();\n  }\n});\n\n// Network-first for HTML/navigation so players ALWAYS get fresh updates immediately\nself.addEventListener('fetch', (event) => {\n  const req = event.request;\n  if (req.method !== 'GET') return;\n  const url = new URL(req.url);\n  if (url.origin !== self.location.origin) return;\n\n  const isHtml = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');\n  if (isHtml) {\n    event.respondWith(\n      fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))\n    );\n    return;\n  }\n\n  event.respondWith(\n    caches.match(req).then((cached) => {\n      const networkFetch = fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => cached);\n      return cached || networkFetch;\n    })\n  );\n});\n";
+const EMBEDDED_MANIFEST_JSON = "{\n  \"name\": \"Tactical Strike\",\n  \"short_name\": \"TacticalStrike\",\n  \"description\": \"\u0644\u0639\u0628\u0629 \u062a\u0635\u0648\u064a\u0628 \u0648\u0623\u0643\u0634\u0646 \u0623\u0648\u0646\u0644\u0627\u064a\u0646 \u0645\u062a\u0639\u062f\u062f\u0629 \u0627\u0644\u0644\u0627\u0639\u0628\u064a\u0646 \u0645\u0639 \u0623\u0635\u062f\u0642\u0627\u0621 \u0648\u063a\u0631\u0641 \u0648\u0645\u0647\u0645\u0627\u062a \u064a\u0648\u0645\u064a\u0629.\",\n  \"start_url\": \"./index.html\",\n  \"scope\": \"./\",\n  \"display\": \"standalone\",\n  \"orientation\": \"landscape\",\n  \"background_color\": \"#0b0e14\",\n  \"theme_color\": \"#0b0e14\",\n  \"lang\": \"ar\",\n  \"dir\": \"rtl\",\n  \"icons\": [\n    {\n      \"src\": \"./icon-192.png\",\n      \"sizes\": \"192x192\",\n      \"type\": \"image/png\",\n      \"purpose\": \"any maskable\"\n    },\n    {\n      \"src\": \"./icon-512.png\",\n      \"sizes\": \"512x512\",\n      \"type\": \"image/png\",\n      \"purpose\": \"any maskable\"\n    }\n  ]\n}";
 
 // ===== HTTP Server =====
 const server = http.createServer((req, res) => {
@@ -409,12 +490,23 @@ const server = http.createServer((req, res) => {
   }
 
   const reqUrl = String(req.url || '/').split('?')[0];
+  if (reqUrl === '/sw.js') {
+    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(EMBEDDED_SW_JS);
+    return;
+  }
+  if (reqUrl === '/manifest.json') {
+    res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(EMBEDDED_MANIFEST_JSON);
+    return;
+  }
   if (reqUrl === '/health' || reqUrl === '/') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({
       ok: true,
       service: 'Tactical Strike Server',
-      version: '4.0.0',
+      version: '4.1.0',
+      persistentStorage: PERSISTENT,
       playersOnline: clientsById.size,
       rooms: rooms.size,
       features: ['friends', 'mail', 'party_leader_ready', 'same_team', 'voice_signal', 'outfit_sync', 'emote_sync']
@@ -427,7 +519,7 @@ const server = http.createServer((req, res) => {
 });
 
 // ===== WebSocket Server =====
-const wss = new WebSocketServer({ server, perMessageDeflate: false });
+const wss = new WebSocketServer({ server, perMessageDeflate: false, maxPayload: 1024 * 1024 });
 
 wss.on('connection', (ws, req) => {
   try {
@@ -440,7 +532,9 @@ wss.on('connection', (ws, req) => {
 
   ws.on('pong', () => { ws.isAlive = true; });
 
-  ws.on('message', (raw) => {
+  ws.on('error', (err) => console.warn('[TS Server] socket error:', err.message));
+
+  const handleMessage = (raw) => {
     ws.isAlive = true;
     let msg;
     try { msg = JSON.parse(String(raw)); } catch (_) { return; }
@@ -450,6 +544,14 @@ wss.on('connection', (ws, req) => {
     if (msg.type === 'register') {
       const pid = cleanId(msg.playerId || msg.id || crypto.randomBytes(4).toString('hex'));
       if (!pid) return;
+      if (!checkAuth(pid, msg.secret)) {
+        sendJSON(ws, { type: 'error', code: 'auth', message: 'هذا الحساب مربوط بجهاز آخر، تعذّر الدخول' });
+        return;
+      }
+      if (ws.playerId && ws.playerId !== pid) {
+        const oldSet = clientsById.get(ws.playerId);
+        if (oldSet) { oldSet.delete(ws); if (!oldSet.size) clientsById.delete(ws.playerId); }
+      }
       ws.playerId = pid;
       ws.playerName = cleanName(msg.name, pid);
       store.names[pid] = ws.playerName;
@@ -466,9 +568,9 @@ wss.on('connection', (ws, req) => {
 
       const fmap = ensureFriendMap(pid);
       if (Array.isArray(msg.friends)) {
-        for (const fidRaw of msg.friends) {
+        for (const fidRaw of msg.friends.slice(0, 200)) {
           const fid = cleanId(fidRaw);
-          if (fid && fid !== pid && !fmap[fid]) {
+          if (fid && fid !== pid && !fmap[fid] && !(store.removed[pid] && store.removed[pid][fid])) {
             fmap[fid] = { name: store.names[fid] || ('لاعب #' + fid.slice(-4)) };
           }
         }
@@ -500,7 +602,7 @@ wss.on('connection', (ws, req) => {
           if (store.outfits[pid]) _ep.outfit = store.outfits[pid];
         }
         broadcastRoomState(_existingRoom);
-        if (_existingRoom.inMatch && _existingRoom.activeMatch) {
+        if (_existingRoom.inMatch && _existingRoom.activeMatch && _ep && _ep.inMatch !== false) {
           const _catchup = buildStartMatchPayload(_existingRoom, { isCatchup: true });
           if (_catchup) sendToPlayer(pid, _catchup);
         }
@@ -518,7 +620,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    const pid = ws.playerId || cleanId(msg.playerId || msg.id || '');
+    const pid = ws.playerId; // only registered sockets; never trust an id inside the message
     if (!pid) return;
 
     // 2. Friend Request (persisted so offline players receive it in Mail!)
@@ -557,12 +659,13 @@ wss.on('connection', (ws, req) => {
       const fromId = cleanId(msg.fromId);
       const accept = !!msg.accept;
       if (!fromId) return;
-      if (Array.isArray(store.requests[pid])) {
-        store.requests[pid] = store.requests[pid].filter(r => r.fromId !== fromId);
-      }
+      const pending = Array.isArray(store.requests[pid]) && store.requests[pid].some(r => r.fromId === fromId);
+      if (!pending) return; // no friendship without a real request
+      store.requests[pid] = store.requests[pid].filter(r => r.fromId !== fromId);
       if (accept) {
         const myFriends = ensureFriendMap(pid);
         const theirFriends = ensureFriendMap(fromId);
+        clearRemoved(pid, fromId);
         myFriends[fromId] = { name: store.names[fromId] || ('لاعب #' + fromId.slice(-4)) };
         theirFriends[pid] = { name: store.names[pid] || ws.playerName || ('لاعب #' + pid.slice(-4)) };
         saveStore();
@@ -604,6 +707,9 @@ wss.on('connection', (ws, req) => {
       if (targetId) {
         if (store.friends[pid]) delete store.friends[pid][targetId];
         if (store.friends[targetId]) delete store.friends[targetId][pid];
+        (store.removed[pid] = store.removed[pid] || {})[targetId] = true;
+        (store.removed[targetId] = store.removed[targetId] || {})[pid] = true;
+        sendToPlayer(targetId, { type: 'friend_removed', playerId: pid });
         saveStore();
       }
       return;
@@ -618,7 +724,7 @@ wss.on('connection', (ws, req) => {
       }
       let room = findRoomOfPlayer(pid);
       if (!room) {
-        const code = genCode('P-');
+        const code = genRoomCode('P-');
         room = {
           code,
           hostId: pid,
@@ -691,13 +797,17 @@ wss.on('connection', (ws, req) => {
         sendJSON(ws, { type: 'error', message: 'انتهت صلاحية الدعوة أو أُغلقت الغرفة' });
         return;
       }
+      if (room.players.has(pid)) { broadcastRoomState(room); return; } // already inside: leaving first would delete a solo room
+      if (room.players.size >= roomCapacity(room.mode)) {
+        sendJSON(ws, { type: 'error', message: 'الغرفة ممتلئة' });
+        return;
+      }
       leaveCurrentRoom(pid);
-      const hostObj = room.players.get(room.hostId);
-      const hostTeam = hostObj ? hostObj.team : 'b';
+      const joinTeam = pickTeam(room);
       room.players.set(pid, {
         id: pid,
         name: store.names[pid] || ws.playerName || ('لاعب #' + pid.slice(-4)),
-        team: hostTeam,
+        team: joinTeam,
         ready: false,
         outfit: store.outfits[pid] || null
       });
@@ -712,8 +822,15 @@ wss.on('connection', (ws, req) => {
       if (!room || room.hostId !== pid || room.inMatch) return;
       if (msg.map) room.map = String(msg.map).slice(0, 32);
       if (msg.mode) {
-        room.mode = String(msg.mode).slice(0, 32);
+        const mode = String(msg.mode).slice(0, 32);
+        if (room.players.size > roomCapacity(mode)) {
+          sendJSON(ws, { type: 'error', message: 'عدد اللاعبين أكبر من هذا النمط' });
+          broadcastRoomState(room);
+          return;
+        }
+        room.mode = mode;
         room.fillBots = room.mode !== 'room';
+        fitTeams(room);
       }
       broadcastToRoom(room, {
         type: 'party_settings',
@@ -852,22 +969,28 @@ wss.on('connection', (ws, req) => {
       const incoming = (msg.wallet && typeof msg.wallet === 'object') ? msg.wallet : {};
       const prev = store.wallets[pid] || { coins: 0, gems: 0, crystals: 0, updatedAt: 0 };
       const cleanNum = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
-      const nextCoins = cleanNum(incoming.coins, 50000000);
-      const nextGems = cleanNum(incoming.gems, 500000);
-      const nextCrystals = cleanNum(incoming.crystals, 100000);
-      // Soft anti-cheat jump cap per sync (+250k coins / +5k gems / +100 crystals) unless initial migration
+      const limits = { coins: 50000000, gems: 500000, crystals: 100000 };
       const isInitial = !prev.updatedAt;
-      const safeCoins = isInitial ? nextCoins : Math.min(nextCoins, prev.coins + 250000);
-      const safeGems = isInitial ? nextGems : Math.min(nextGems, prev.gems + 5000);
-      const safeCrystals = isInitial ? nextCrystals : Math.min(nextCrystals, prev.crystals + 100);
-      store.wallets[pid] = {
-        coins: safeCoins,
-        gems: safeGems,
-        crystals: safeCrystals,
-        updatedAt: Date.now()
-      };
+      const today = new Date().toISOString().slice(0, 10);
+      const gained = Object.assign({ coins: 0, gems: 0, crystals: 0 }, prev.day === today ? prev.gained : null);
+      const next = { day: today, gained, updatedAt: Date.now() };
+      let clamped = false;
+      for (const k of ['coins', 'gems', 'crystals']) {
+        const want = cleanNum(incoming[k], limits[k]);
+        const have = Number(prev[k]) || 0;
+        let value = want;
+        if (isInitial) {
+          value = Math.min(want, FIRST_SYNC_CAP[k]);
+        } else if (want > have) {
+          value = Math.min(want, have + Math.max(0, DAILY_GAIN_CAP[k] - gained[k]));
+          gained[k] += value - have;
+        }
+        if (value < want) clamped = true;
+        next[k] = value;
+      }
+      store.wallets[pid] = next;
       saveStore();
-      sendJSON(ws, { type: 'wallet_state', wallet: store.wallets[pid] });
+      sendJSON(ws, { type: 'wallet_state', wallet: store.wallets[pid], clamped });
       return;
     }
 
@@ -929,11 +1052,11 @@ wss.on('connection', (ws, req) => {
     // 12. Create / Join / Leave Room
     if (msg.type === 'create_room') {
       leaveCurrentRoom(pid);
-      const code = cleanId(msg.roomCode) || genCode('TS-');
+      const code = genRoomCode('TS-');
       const room = {
         code,
         hostId: pid,
-        mode: msg.mode || '4v4',
+        mode: String(msg.mode || msg.roomMode || '4v4').slice(0, 32),
         map: msg.map || 'port',
         fillBots: msg.fillBots !== false,
         inMatch: false,
@@ -959,13 +1082,17 @@ wss.on('connection', (ws, req) => {
         sendJSON(ws, { type: 'error', message: 'لم يتم العثور على الغرفة: ' + code });
         return;
       }
+      if (room.players.has(pid)) { broadcastRoomState(room); return; } // already inside: leaving first would delete a solo room
+      if (room.players.size >= roomCapacity(room.mode)) {
+        sendJSON(ws, { type: 'error', message: 'الغرفة ممتلئة' });
+        return;
+      }
       leaveCurrentRoom(pid);
-      const hostObj = room.players.get(room.hostId);
-      const hostTeam = hostObj ? hostObj.team : 'b';
+      const joinTeam = pickTeam(room);
       room.players.set(pid, {
         id: pid,
         name: cleanName(msg.name || ws.playerName, pid),
-        team: hostTeam,
+        team: joinTeam,
         ready: false,
         outfit: store.outfits[pid] || null
       });
@@ -983,10 +1110,14 @@ wss.on('connection', (ws, req) => {
     if (msg.type === 'switch_team') {
       const room = findRoomOfPlayer(pid);
       if (!room || room.inMatch) return;
-      const targetId = (msg.targetId && room.hostId === pid) ? cleanId(msg.targetId) : pid;
-      const p = room.players.get(targetId);
+      const p = room.players.get(pid);
       if (p) {
-        p.team = (msg.team === 'b' || msg.team === 'r') ? msg.team : (p.team === 'b' ? 'r' : 'b');
+        const team = (msg.team === 'b' || msg.team === 'r') ? msg.team : (p.team === 'b' ? 'r' : 'b');
+        if (team !== p.team && sideCount(room, team) >= sideSizes(room.mode)[team]) {
+          sendJSON(ws, { type: 'error', message: 'الفريق الآخر ممتلئ' });
+          return;
+        }
+        p.team = team;
         broadcastRoomState(room);
       }
       return;
@@ -1004,7 +1135,7 @@ wss.on('connection', (ws, req) => {
     if (msg.type === 'start_match') {
       const room = findRoomOfPlayer(pid);
       if (!room || room.hostId !== pid) {
-        sendJSON(ws, { type: 'error', message: 'فقط قائد الفريق يمكنه بدء المباراة' });
+        sendJSON(ws, { type: 'error', message: 'اضغط «مستعد» وانتظر بدء المباراة' });
         return;
       }
       // Prevent creating two separate matches if leader double-taps Start within 5 seconds
@@ -1018,6 +1149,10 @@ wss.on('connection', (ws, req) => {
         }
         return;
       }
+      if (room.inMatch && Array.from(room.players.values()).some((m) => m.id !== pid && m.inMatch && isOnline(m.id))) {
+        sendJSON(ws, { type: 'error', message: 'المباراة ما زالت شغالة، انتظر انتهاءها' });
+        return;
+      }
       // Verify all non-host members are ready (unless explicitly bypassed)
       if (!msg.forceStart && room.players.size > 1) {
         const unready = Array.from(room.players.values()).filter((p) => p.id !== room.hostId && !p.ready);
@@ -1029,8 +1164,9 @@ wss.on('connection', (ws, req) => {
       }
 
       if (msg.map) room.map = String(msg.map).slice(0, 32);
-      if (msg.mode) room.mode = String(msg.mode).slice(0, 32);
-      const keepTeams = !!(msg.keepTeams || room.mode === 'room' || room.mode === 'team' || room.mode === 'koth' || room.mode === 'sniper');
+      if (msg.mode && room.players.size <= roomCapacity(String(msg.mode))) room.mode = String(msg.mode).slice(0, 32);
+      const versus = /^[1-4]v[1-4]$/.test(room.mode);
+      const keepTeams = !!(versus || msg.keepTeams || room.mode === 'room' || room.mode === 'team' || room.mode === 'koth' || room.mode === 'sniper');
       const noBots = !!(msg.fillBots === false || room.mode === 'room');
       room.fillBots = !noBots;
       const hostObj = room.players.get(room.hostId);
@@ -1038,6 +1174,14 @@ wss.on('connection', (ws, req) => {
 
       const matchId = 'M-' + room.code + '-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(2).toString('hex').toUpperCase();
       const seed = Math.floor(Math.random() * 2147483647);
+
+      if (keepTeams) fitTeams(room);
+      if (noBots && keepTeams && (!sideCount(room, 'b') || !sideCount(room, 'r'))) {
+        sendJSON(ws, { type: 'error', message: 'لازم لاعب واحد على الأقل في كل فريق' });
+        broadcastRoomState(room);
+        return;
+      }
+      room.simId = room.hostId;
 
       // Snapshot every player's complete metadata (ID, name, preset, outfit, team, loadout, ready)
       for (const p of room.players.values()) {
@@ -1058,6 +1202,7 @@ wss.on('connection', (ws, req) => {
         keepTeams,
         team: hostTeam,
         startedAt: Date.now(),
+        sc: { b: 0, r: 0 },
         players: matchPlayers
       };
 
@@ -1130,7 +1275,7 @@ wss.on('connection', (ws, req) => {
         p.ready = p.id === room.hostId;
       }
       const anyStillIn = Array.from(room.players.values()).some((m) => m.inMatch);
-      if (room.hostId === pid || !anyStillIn) {
+      if (!anyStillIn) {
         room.inMatch = false;
         room.activeMatch = null;
         room._seenHitIds = new Map();
@@ -1142,6 +1287,7 @@ wss.on('connection', (ws, req) => {
         }
       }
       broadcastRoomState(room);
+      ensureSim(room);
       notifyFriendsPresence(pid);
       flushQueuedInvites(pid);
       for (const m of room.players.values()) {
@@ -1154,8 +1300,7 @@ wss.on('connection', (ws, req) => {
     if (['state', 'hit', 'kill', 'shoot', 'chat', 'bots_state', 'match_sync', 'reload', 'grenade', 'ability', 'bot_shot', 'bot_hit', 'bot_kill'].includes(msg.type)) {
       const room = findRoomOfPlayer(pid);
       if (!room) return;
-      if (msg.type === 'bots_state' && room.hostId !== pid) return;
-      if (msg.type === 'match_sync' && msg.phase !== 'over' && room.hostId !== pid) return;
+      if ((msg.type === 'bots_state' || msg.type === 'bot_shot' || msg.type === 'match_sync') && room.simId !== pid) return;
       const activeMid = room.activeMatch ? room.activeMatch.matchId : null;
       if (activeMid && msg.matchId && msg.matchId !== activeMid) return;
       if (msg.type === 'hit') {
@@ -1185,7 +1330,16 @@ wss.on('connection', (ws, req) => {
         msg.amount = amt;
       }
       if (msg.type === 'kill') {
-        if (room.activeMatch) {
+        // a device may only report its OWN death, and the server decides the teams
+        if (String(msg.victimId || '') !== pid) return;
+        const victim = room.players.get(pid);
+        const killer = room.players.get(String(msg.killerId || ''));
+        if (victim) msg.victimTeam = victim.team;
+        if (killer) msg.killerTeam = killer.team;
+        else if (room.activeMatch && !room.activeMatch.fillBots) return;
+        delete msg.scB;
+        delete msg.scR;
+        if (serverScores(room)) {
           if (!room.activeMatch.sc) room.activeMatch.sc = { b: 0, r: 0 };
           if (!room._seenKillSigs) room._seenKillSigs = new Map();
           const kNow = Date.now();
@@ -1208,8 +1362,15 @@ wss.on('connection', (ws, req) => {
         }
       }
       const out = Object.assign({}, msg, { id: pid, fromId: pid, matchId: activeMid || msg.matchId || null });
-      broadcastToRoom(room, out, pid);
-      if (msg.type === 'kill' && room.activeMatch && room.activeMatch.sc) {
+      if (out.type === 'match_sync' && serverScores(room)) {
+        out.scB = room.activeMatch.sc.b;
+        out.scR = room.activeMatch.sc.r;
+        if (out.phase === 'over') out.winner = out.scB >= out.scR ? 'b' : 'r';
+      }
+      // players who went back to the lobby do not get match packets
+      const playing = (p) => p.inMatch !== false;
+      for (const p of room.players.values()) if (p.id !== pid && playing(p)) sendToPlayer(p.id, out);
+      if (msg.type === 'kill' && serverScores(room)) {
         broadcastToRoom(room, {
           type: 'score_sync',
           matchId: activeMid || msg.matchId || null,
@@ -1218,6 +1379,11 @@ wss.on('connection', (ws, req) => {
         });
       }
     }
+  };
+
+  // one bad message must never crash the whole server
+  ws.on('message', (raw) => {
+    try { handleMessage(raw); } catch (err) { console.warn('[TS Server] message error:', err.message); }
   });
 
   ws.on('close', () => {
@@ -1229,6 +1395,7 @@ wss.on('connection', (ws, req) => {
       if (set.size === 0) {
         clientsById.delete(pid);
         notifyFriendsPresence(pid);
+        ensureSim(findRoomOfPlayer(pid)); // hand the bots over right away
         // 20-second grace window so mobile Wi-Fi/4G blips don't falsely forfeit or kick players
         cancelDisconnectTimer(pid);
         const timer = setTimeout(() => {
