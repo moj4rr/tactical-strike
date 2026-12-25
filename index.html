@@ -48066,6 +48066,14 @@ try {
             try { toast('🎲 تم اختيار الخريطة عشوائياً!'); } catch (_) {}
           }
         }
+        if (window.__tsMode === 'room') {
+          const _psChk = window.__TS_PARTY_STATE;
+          const _psArr = (_psChk && Array.isArray(_psChk.players)) ? _psChk.players : [];
+          if (!_psChk || !_psChk.inParty || _psArr.length < 2) {
+            try { toast('🚫 لا يمكنك دخول خريطة الروم وأنت في الوضع الفردي! انضم إلى فريق أو ادعُ صديقاً أولاً.'); } catch (_) {}
+            return;
+          }
+        }
         if (window.__TS_PARTY_STATE && window.__TS_PARTY_STATE.inParty) {
           if (!window.__TS_PARTY_STATE.isLeader) {
             if (typeof window.__TS_PARTY_TOGGLE_READY === 'function') window.__TS_PARTY_TOGGLE_READY();
@@ -50574,6 +50582,18 @@ try {
       }
 
       function startMatch() {
+        if (window.__tsMode === 'room') {
+          const _psSm = window.__TS_PARTY_STATE;
+          const _onlSm = window.__TS_ONLINE;
+          const _partyCount = (_psSm && _psSm.inParty && Array.isArray(_psSm.players)) ? _psSm.players.length : 0;
+          const _onlCount = (_onlSm && _onlSm.active && Array.isArray(_onlSm.players)) ? _onlSm.players.length : 0;
+          if (_partyCount < 2 && _onlCount < 2) {
+            try { toast('🚫 لا يمكنك دخول خريطة الروم وأنت في الوضع الفردي! انضم إلى فريق أو ادعُ صديقاً أولاً.'); } catch (_) {}
+            try { MS = null; if (typeof syncMatchmaking === 'function') syncMatchmaking(); } catch (_) {}
+            try { if (typeof showLobby === 'function') showLobby(); } catch (_) {}
+            return;
+          }
+        }
         window.__tsAutoStartAttempted = false;
         grid = null; mmStatic = null;
         try {
