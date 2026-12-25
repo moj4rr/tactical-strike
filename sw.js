@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tactical-strike-v6';
+const CACHE_NAME = 'tactical-strike-v7';
 const STATIC_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
