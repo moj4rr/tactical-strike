@@ -49789,6 +49789,12 @@ try {
         G.on = false;
         G.phase = 'over';
         G.training = false;
+        try {
+          if (window.__tsMode === 'training') {
+            window.__tsMode = 'team';
+            if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
+          }
+        } catch (_) {}
         G.lobby = true;
         if (window.__TS_STATE && typeof window.__TS_STATE.setMode === 'function') window.__TS_STATE.setMode('LOBBY');
         if (typeof lobRot === 'number') lobRot = 0;
@@ -50607,6 +50613,12 @@ try {
         G.sniper = window.__tsMode === 'sniper';
         G.koth = window.__tsMode === 'koth';
         G.zombies = window.__tsMode === 'zombies';
+        try {
+          if (window.__tsMode === 'training' && localStorage.getItem('ts_training_done_v1') === '1') {
+            window.__tsMode = 'team';
+            if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
+          }
+        } catch (_) {}
         G.training = window.__tsMode === 'training';
         G.mode = (window.__tsMode === 'ffa' || G.gun) ? 'ffa' : (G.training ? 'training' : 'team');
         if (G.zombies) { G.zombieWave = 1; G.zombieLeft = 6; G.zombieKillsWave = 0; }
@@ -59168,6 +59180,8 @@ try {
     document.body.classList.remove('ts-onboarding-active', 'ts-training-on', 'ts-training-lock');
     try { localStorage.setItem(TR_KEY, '1'); } catch (_) {}
     try { localStorage.setItem(LT_KEY, '1'); } catch (_) {}
+    window.__tsMode = 'team';
+    try { if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel(); } catch (_) {}
     const core = window.__TS_CORE;
     if (core) {
       if (!skipped) core.awardCoins(200);
@@ -59194,6 +59208,16 @@ try {
   window.__TS_HIDE_TRAINING_HUD = hideTrainingHudOnly;
 
   function startTrainingFlow(isMandatory) {
+    try {
+      if (localStorage.getItem(TR_KEY) === '1') {
+        window.__tsMode = 'team';
+        window.__TS_TRAINING_ACTIVE = false;
+        window.__TS_TUT_COMBAT_ON = false;
+        document.body.classList.remove('ts-onboarding-active', 'ts-training-on', 'ts-training-lock');
+        if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
+        return;
+      }
+    } catch (_) {}
     const core = window.__TS_CORE;
     if (!core) return;
     try { if (typeof window.__TS_CANCEL_MM === 'function') window.__TS_CANCEL_MM(); } catch (_) {}
@@ -59382,6 +59406,10 @@ try {
             return true;
           }
           return false;
+        }
+        if (window.__tsMode === 'training') {
+          window.__tsMode = 'team';
+          try { if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel(); } catch (_) {}
         }
         document.body.classList.remove('ts-onboarding-active');
         setTimeout(maybeStartLobbyTour, 400);
@@ -65283,10 +65311,15 @@ try {
     requestAnimationFrame(() => bar.classList.add('show'));
 
     bar.querySelector('#ts-up-reload')?.addEventListener('click', () => {
+      let reloaded = false;
+      const doReload = () => { if (reloaded) return; reloaded = true; window.location.reload(); };
       try {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.addEventListener('controllerchange', doReload, { once: true });
+        }
         if (reg && reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
       } catch (_) {}
-      setTimeout(() => { window.location.reload(); }, 180);
+      setTimeout(doReload, 1500);
     });
     bar.querySelector('#ts-up-dismiss')?.addEventListener('click', () => {
       bar.classList.remove('show');
