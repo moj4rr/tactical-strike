@@ -3815,10 +3815,55 @@
     #dmgdir{position:fixed;inset:0;z-index:5;pointer-events:none}
     #dmgdir .dd{position:absolute;left:50%;top:50%;width:0;height:0}
     #dmgdir .dd i{position:absolute;left:-15px;top:calc(var(--ddr,120px) * -1 - 16px);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-bottom:30px solid rgba(255,48,64,.95);filter:drop-shadow(0 0 7px rgba(255,0,30,.85))}
-                                        #killcam .kc-tag{position:absolute;left:50%;bottom:calc(8.5vh + 10px);transform:translateX(-50%);text-align:center;padding:8px 18px;border-radius:12px;background:rgba(8,12,20,.78);border:1px solid rgba(248,113,113,.45);font-size:13px;color:#f8fafc;direction:rtl;white-space:nowrap;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-            #kc-skip{display:none !important}
+    #killcam{position:fixed;inset:0;z-index:9500;pointer-events:auto;display:none}
+    #killcam .kc-bar{position:absolute;left:0;right:0;height:8.5vh;background:linear-gradient(180deg,rgba(0,0,0,.92),rgba(0,0,0,.78));pointer-events:none}
+    #killcam .kc-top{top:0;display:flex;align-items:center;justify-content:center}
+    #killcam .kc-bot{bottom:0;background:linear-gradient(0deg,rgba(0,0,0,.92),rgba(0,0,0,.78))}
+    #killcam .kc-top-lbl{color:#f87171;font-size:13px;font-weight:900;letter-spacing:.5px;direction:rtl}
+    #killcam .kc-reticle{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none}
+    #killcam .kc-reticle:before,#killcam .kc-reticle:after{content:"";position:absolute;background:rgba(255,255,255,.85);box-shadow:0 0 4px rgba(0,0,0,.9)}
+    #killcam .kc-reticle:before{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%)}
+    #killcam .kc-reticle:after{top:50%;left:0;height:2px;width:100%;transform:translateY(-50%)}
+    #killcam .kc-tag{position:absolute;left:50%;bottom:calc(8.5vh + 10px);transform:translateX(-50%);text-align:center;padding:8px 18px;border-radius:12px;background:rgba(8,12,20,.78);border:1px solid rgba(248,113,113,.45);font-size:13px;color:#f8fafc;direction:rtl;white-space:nowrap;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+    #killcam .kc-tag b{display:block;color:#ff6b72;letter-spacing:.3px;font-size:14px;margin-bottom:2px}
+    #killcam .kc-dmg{display:inline-block;margin-top:3px;color:#fde047;font-weight:900;font-size:12.5px}
+    #kc-skip{display:none !important}
     /* Hide ALL buttons & HUD controls during Kill Cam for a completely clean enemy POV */
-    
+    body.kc-on #stick,
+    body.kc-on .btn,
+    body.kc-on #cross,
+    body.kc-on .hud,
+    body.kc-on #top,
+    body.kc-on #sc,
+    body.kc-on #bar,
+    body.kc-on #cd,
+    body.kc-on #kfx,
+    body.kc-on #look,
+    body.kc-on #fire,
+    body.kc-on #reload,
+    body.kc-on #jump,
+    body.kc-on #crouch,
+    body.kc-on #slide,
+    body.kc-on #swap,
+    body.kc-on #scope-btn,
+    body.kc-on #scp,
+    body.kc-on #ks-bar,
+    body.kc-on #cam-toggle-btn,
+    body.kc-on #hp-wrap,
+    body.kc-on #ammo,
+    body.kc-on #wpn-bar,
+    body.kc-on #emote-btn,
+    body.kc-on #match-emote-btn,
+    body.kc-on #pause,
+    body.kc-on #dmgdir,
+    body.kc-on #hit-feedback,
+    body.kc-on #melee-slash,
+    body.kc-on #respawn-countdown,
+    body.kc-on #sys-status-pill,
+    body.kc-on #wp-slot-bar,body.kc-on #rel-wrap,
+    body.kc-on #ammo,
+    body.kc-on #kc-skip { display: none !important; opacity: 0 !important; pointer-events: none !important; }
+
     .btn { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); }
     #fire { background: rgba(170,40,40,.4); border-color: rgba(255,140,110,.55); }
     #fire.on { background: rgba(210,70,50,.7); }
@@ -17614,6 +17659,8 @@ body.low-fx .ts-peer-mic-badge {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
 }
 
+/* === Killcam Permanently Removed === */
+#killcam { display: none !important; visibility: hidden !important; pointer-events: none !important; }
 </style>
 </head>
 <body class="lb">
@@ -17753,7 +17800,8 @@ body.low-fx .ts-peer-mic-badge {
   <div id="hit-feedback" aria-live="polite">إصابة</div>
   <div id="melee-slash" aria-hidden="true"></div>
   <div id="dmgdir"></div>
-  
+  <div id="killcam"><div class="kc-bar kc-top"><span class="kc-top-lbl">🎬 إعادة القتلة • منظور الخصم</span></div><div class="kc-reticle" aria-hidden="true"></div><div class="kc-bar kc-bot"></div><div class="kc-tag"><b id="kc-title">🎬 منظور العدو</b><span id="kc-info"></span><div class="kc-dmg" id="kc-dmg"></div></div><button id="kc-skip" type="button" aria-hidden="true">نزول ⬇</button></div>
+
   <div class="hud" id="top">
     <canvas id="mm" width="96" height="96"></canvas>
     <div>
@@ -18527,6 +18575,17 @@ body.low-fx .ts-peer-mic-badge {
   </div>
   <div class="ts-fs-list" id="ts-fs-list"></div>
   <div class="ts-fs-list" id="ts-fs-mail-list" style="display:none"></div>
+  <div class="ts-fs-party" id="ts-fs-party" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;font-weight:800;color:#94a3b8">
+      <span>🛡️ الفريق الحالي</span>
+      <div style="display:flex;gap:4px">
+        <button class="ts-fs-btn" id="ts-fs-mic" type="button" style="padding:2px 6px;font-size:9px;border:1px solid rgba(148,163,184,0.45);background:rgba(30,41,59,0.9);color:#f8fafc">🎙️ المايك</button>
+        <button class="ts-fs-btn ally" id="ts-fs-swap" type="button" style="padding:2px 6px;font-size:9px">تبديل الفريق</button>
+        <button class="ts-fs-btn enemy" id="ts-fs-leave" type="button" style="padding:2px 6px;font-size:9px">مغادرة</button>
+      </div>
+    </div>
+    <div id="ts-fs-party-list" style="display:flex;flex-direction:column;gap:3px;max-height:55vh;overflow-y:auto"></div>
+  </div>
 </aside>
 
 <div id="ts-lobby-mic-btn" role="group" aria-label="صوت الفريق">
@@ -45278,6 +45337,9 @@ try {
         }
         return { t: KCH.time, a };
       }
+      function kcShot() {}
+      function kcHit() {}
+      function kcRecord() {}
       function kcGhost() {
         if (!KG) {
           const m = new THREE.MeshBasicMaterial({ color: 0x54b7ff, transparent: true, opacity: .8 });
@@ -45288,9 +45350,110 @@ try {
         }
         return KG;
       }
-      function startKillcam() {}
-      function endKillcam() { KC = null; }
-      function applyKillcam() {}
+      function startKillcam() {
+        try { endKillcam(); } catch (_) {}
+        return;
+        if (!hasThree || !S) return;
+        const frames = KCH.frames.slice(); frames.push(kcSnap());
+        if (frames.length < 4) return;
+        const f0 = frames[0].t, span = frames[frames.length - 1].t - f0, ki = pl.indexOf(by);
+        const dist = Math.hypot(by.x - P.x, by.z - P.z);
+        const actors = pl.map(o => {
+          if (o.human || !o.g) return null;
+          // userData فيه مراجع دائرية، نفرغه مؤقتاً حتى ينجح النسخ
+          const saved = []; o.g.traverse(n => { saved.push([n, n.userData]); n.userData = {}; });
+          const c = o.g.clone(true);
+          saved.forEach(([n, u]) => { n.userData = u; });
+          c.scale.set(1, 1, 1); c.rotation.set(0, 0, 0); c.visible = false; S.add(c);
+          return c;
+        });
+        const g = kcGhost(); g.userData.mat.color.setHex(0x54b7ff); g.visible = true;
+        KC = { frames, f0, span, t: 0, fi: 0, ki, vi: pl.indexOf(P), actors, g, init: false, flash: 0, age: 0, hold: 0,
+          shots: KCH.shots.filter(s => s.i === ki && s.t >= f0).map(s => ({ t: s.t, hit: s.hit, done: false })) };
+        if (gun) gun.visible = false;
+        if (fists) fists.visible = false;
+        const myHits = KCH.hits.filter(h => h.i === ki);
+        const totalDmg = myHits.reduce((s, h) => s + h.dmg, 0);
+        const lastHitDmg = myHits.length ? myHits[myHits.length - 1].dmg : 0;
+        const hitCount = myHits.length;
+        const kcTitle = $('kc-title');
+        if (kcTitle) kcTitle.textContent = 'قتلك ' + by.name + ' (منظور الخصم)';
+        $('kc-info').textContent = (hd ? 'إصابة في الرأس 🎯 · ' : '') + 'المسافة: ' + Math.round(dist) + ' م';
+        const kcDmgEl = $('kc-dmg');
+        if (kcDmgEl) {
+          kcDmgEl.textContent = hitCount > 0
+            ? 'الضرر: ' + totalDmg + ' HP (' + hitCount + (hitCount === 1 ? ' طلقة' : ' طلقات') + (hitCount > 1 ? ' · آخر طلقة: ' + lastHitDmg : '') + ')'
+            : 'الضرر: ' + (hd ? 'إصابة قاتلة بالرأس' : 'إصابة قاتلة');
+        }
+        $('killcam').style.display = 'block';
+        document.body.classList.add('kc-on');
+        P.rt = Math.min(4.5, Math.max(3.0, span + 1.1)); // نزول تلقائي بعد الإعادة أو باللمس
+      }
+      function endKillcam() {
+        $('killcam').style.display = 'none';
+        document.body.classList.remove('kc-on');
+        if (!KC) return;
+        KC.actors.forEach(c => { if (c && S) S.remove(c); });
+        if (KC.g) KC.g.visible = false;
+        KC = null;
+        pl.forEach(o => { if (!o.human && o.g && o.alive) o.g.visible = true; });
+      }
+      function applyKillcam() {
+        return;
+        if (!KC || P.alive) return;
+        KC.age += dt;
+        if (KC.t >= KC.span) {
+          KC.hold += dt;
+          if (KC.hold > .9) { KC.t = 0; KC.fi = 0; KC.hold = 0; KC.flash = 0; KC.shots.forEach(s => { s.done = false; }); }
+        } else KC.t = Math.min(KC.span, KC.t + dt);
+        $('kc-skip').classList.toggle('ready', KC.age > .8);
+        const tt = KC.f0 + KC.t, fr = KC.frames;
+        let i = KC.fi; while (i < fr.length - 2 && fr[i + 1].t <= tt) i++; KC.fi = i;
+        const A = fr[i], B = fr[Math.min(i + 1, fr.length - 1)];
+        const k = B.t > A.t ? Math.max(0, Math.min(1, (tt - A.t) / (B.t - A.t))) : 0;
+        const pose = [];
+        for (let n = 0; n < pl.length; n++) {
+          const q = n * 5;
+          let dy = B.a[q + 3] - A.a[q + 3]; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          const x = A.a[q] + (B.a[q] - A.a[q]) * k, y = A.a[q + 1] + (B.a[q + 1] - A.a[q + 1]) * k,
+                z = A.a[q + 2] + (B.a[q + 2] - A.a[q + 2]) * k, yaw = A.a[q + 3] + dy * k, st = A.a[q + 4];
+          pose.push([x, y, z, yaw]);
+          const o = pl[n];
+          if (o.human) { KC.g.position.set(x, y, z); KC.g.rotation.y = yaw; }
+          else {
+            if (o.g) o.g.visible = false;
+            const c = KC.actors[n];
+            // Hide the killer's own mesh so the first-person enemy camera never clips inside their head
+            if (c) { c.visible = (n !== KC.ki) && !!st; c.position.set(x, y, z); c.rotation.y = yaw; c.rotation.x = st === 2 ? -.16 : 0; }
+          }
+        }
+        const kp = pose[KC.ki], vp = pose[KC.vi];
+        // طلقات القاتل
+        for (const s of KC.shots) {
+          if (s.done || s.t > tt) continue;
+          s.done = true;
+          const fx0 = Math.sin(kp[3]), fz0 = Math.cos(kp[3]);
+          const tx = vp[0] + (s.hit ? 0 : (Math.random() - .5) * 1.6), tz = vp[2] + (s.hit ? 0 : (Math.random() - .5) * 1.6);
+          spawnBolt(KV[0].set(kp[0] + fx0 * .45 + Math.cos(kp[3]) * .16, kp[1] + 1.36, kp[2] + fz0 * .45 - Math.sin(kp[3]) * .16), KV[1].set(tx, vp[1] + 1.2, tz), 0xffe58f);
+          snd('shot', .35);
+          if (s.hit) KC.flash = .1;
+        }
+        KC.flash = Math.max(0, KC.flash - dt);
+        KC.g.userData.mat.color.setHex((KC.flash > 0 || KC.t >= KC.span - .02) ? 0xff3040 : 0x54b7ff);
+        // الكاميرا: منظور الشخص الأول من عيون العدو مباشرة باتجاه الضحية
+        if (cam) {
+          const toX = vp[0] - kp[0], toZ = vp[2] - kp[2];
+          const toLen = Math.hypot(toX, toZ) || 1;
+          const dirX = toX / toLen, dirZ = toZ / toLen;
+          const ex = kp[0] + dirX * .22;
+          const ey = kp[1] + 1.56;
+          const ez = kp[2] + dirZ * .22;
+          if (!KC.init) { cam.position.set(ex, ey, ez); KC.init = true; }
+          else cam.position.lerp(KV[0].set(ex, ey, ez), 1 - Math.exp(-dt * 18));
+          cam.fov = 72; cam.updateProjectionMatrix();
+          cam.lookAt(vp[0], vp[1] + 1.25, vp[2]);
+        }
+      }
 
       const DDS = [];
       function showDmgDir(by) {
@@ -45517,7 +45680,7 @@ try {
           document.body.classList.toggle('low-health', victim.hp <= 30);
           setHpBarStyle(victim.hp);
           snd('hurt');
-          if (by) { showDmgDir(by); }
+          if (by) { showDmgDir(by); if (amount > 0) kcHit(by, amount, hd); }
           $('vig').style.opacity = 1;
           setTimeout(() => { $('vig').style.opacity = 0; }, 200);
         }
@@ -46690,7 +46853,8 @@ try {
             }
             const _snAccMul = G.sniper ? 0.42 : 1.0;
             const botHit = Math.random() < Math.min(.97, (.82 - Math.min(.18, d / 260)) * dfx().acc * bw.acc * _snAccMul);
-                        if (botHit) {
+            if (tg.human) kcShot(b, botHit);
+            if (botHit) {
               const r = Math.random();
               const zone = r < (G.sniper ? 0.06 : 0.16) ? 'head' : (r < 0.62 ? 'torso' : 'lower');
               const botDrop = Math.random();
@@ -47039,7 +47203,7 @@ try {
         hb.style.borderColor = tpp ? 'rgba(250,204,21,.75)' : 'rgba(56,189,248,.5)';
         hb.style.color = tpp ? '#fef08a' : '#e0f2fe';
       }
-      setInterval(() => { if (document.hidden || document.body.classList.contains('lb')) return; try { syncCamToggleBtn(); } catch (_) {} }, 600);
+      setInterval(() => { if (document.hidden || document.body.classList.contains('lb')) return; try { syncCamToggleBtn(); } catch (_) {} }, 250);
       window.__TS_SYNC_CAM_BTN = syncCamToggleBtn;
       // ===== 3D LOBBY SQUAD TEAMMATES (Show joined teammates standing beside you in Lobby) =====
       const _lobbySquadGroupMap = new Map();
@@ -47475,7 +47639,7 @@ try {
           S.add(newG);
           try { if (typeof botApplyWeapon === 'function') botApplyWeapon(slotObj); } catch (_) {}
           slotObj._remoteOutfitKey = ok;
-        } catch (_) {}
+        } catch (e) { console.warn('[TS] rebuildRemoteChar skipped:', e); }
       };
 
       window.__TS_APPLY_REMOTE_POSE = function(p, st) {
@@ -47680,7 +47844,7 @@ try {
         const n = document.getElementById('hpnum');
         if (n) n.style.setProperty('color', hp <= 30 ? '#ff6b78' : '#f8fafc', 'important');
       }
-      setInterval(() => { if (document.hidden || document.body.classList.contains('lb')) return; try { paintHpBar(false); } catch (_) {} }, 150);
+      setInterval(() => { if (document.hidden || document.body.classList.contains('lb')) return; try { paintHpBar(false); } catch (_) {} }, 80);
 
       const fpsCapRow = $('fpscaprow');
       if (fpsCapRow) {
@@ -49633,7 +49797,7 @@ try {
               R.setClearColor(0x1b2b3d, 1);
               if (typeof LS !== 'undefined' && LS && typeof lc !== 'undefined' && lc) R.render(LS, lc);
             }
-          } catch (_) {}
+          } catch (e) { console.warn('[TS] prepareOnboardingCharStage err:', e); }
         },
         playEmotePreview: (id) => { try { if (typeof startLobbyDance === 'function') { startLobbyDance(id); return true; } } catch (_) {} return false; },
         saveBPOnly: () => { try { if (typeof saveBP === 'function') saveBP(); } catch (_) {} },
@@ -49724,7 +49888,7 @@ try {
               R.setClearColor(0x7c8691, 1);
               if (typeof S !== 'undefined' && S && typeof cam !== 'undefined' && cam) R.render(S, cam);
             }
-          } catch (_) {}
+          } catch (e) { console.warn('[TS] startTrainingOnMountain err:', e); }
         },
         goLobby: () => {
           try { if (typeof showLobby === 'function') showLobby(); } catch (_) {}
@@ -50778,7 +50942,7 @@ try {
             try {
               g = buildChar('custom_62868', TC[team], botBodyCol, { bot: true, charSpec: botCharSpec });
             } catch (_botBuildErr) {
-              
+              console.warn('[TS] bot buildChar fallback:', bi, _botBuildErr);
               try { g = buildChar('custom_62868', TC[team], 0xe8be9e, { bot: true }); } catch (_) { g = null; }
             }
             // Randomize gender-locked Vault clothes (top, bottom, shoes, back) per bot WITHOUT touching player's vaultState
@@ -50798,7 +50962,7 @@ try {
             }
             // Assign distinct non-sniper weapon per bot (SMG / Pistol / Shotgun / Melee only)
             p.botWp = _botWpPool[bi % _botWpPool.length];
-            if (g) { try { addBotEnergyRifle(g); } catch (_) {} }
+            if (g) { try { addBotEnergyRifle(g); } catch (_botGunErr) { console.warn('[TS] bot addBotEnergyRifle skipped:', bi, _botGunErr); } }
             if (g && hasThree) {
               if (!window.__tsContactShadowMat) {
                 const _scv = document.createElement('canvas'); _scv.width = 64; _scv.height = 64;
@@ -51315,7 +51479,7 @@ try {
             $('tags').appendChild(d);
             p.tag = d;
           }
-          try { respawn(p); } catch (_) {}
+          try { respawn(p); } catch (e) { console.warn('[TS] respawn err:', e); }
         }
 
         G.spawnInit = false;
@@ -51368,7 +51532,7 @@ try {
             });
           } catch (_) {}
         }
-        try { score(); } catch (_) {}
+        try { score(); } catch (e) { console.warn('[TS] score() err:', e); }
         try { zw.forEach(w => { w.visible = G.mode !== 'ffa'; }); } catch (_) {}
         try { if ($('kills')) $('kills').textContent = '0 :قتلاتك'; } catch (_) {}
         try { gunHud(); } catch (_) {}
@@ -51378,7 +51542,7 @@ try {
         if (window.__TS_STATE && typeof window.__TS_STATE.setMode === 'function') window.__TS_STATE.setMode('MATCH');
         document.body.classList.remove('lb');
         try { if ($('lobby')) $('lobby').style.display = 'none'; } catch (_) {}
-        try { place(); } catch (_) {}
+        try { place(); } catch (e) { console.warn('[TS] place() err:', e); }
       }
 
       const careerQuickButton = $('career-quick');
@@ -55104,7 +55268,7 @@ try {
         if (document.hidden) return;
         updateWifi();
         if (navigator.onLine !== false) measureLivePing();
-      }, 10000);
+      }, 4000);
       window.addEventListener('online', updateWifi);
       window.addEventListener('offline', updateWifi);
       const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -56086,6 +56250,7 @@ try {
         }
       });
       obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+      (window.__TS_SMART_ISOLATION ? window.__TS_SMART_ISOLATION.registerInterval('lang-walk-en', ['lobby'], () => { if (!document.hidden && getLang() === 'en' && document.body.classList.contains('lb')) walk(document.body, true); }, 5000) : setInterval(() => { if (!document.hidden && getLang() === 'en' && document.body.classList.contains('lb')) walk(document.body, true); }, 5000));
 
       window.__TS_SET_LANG = setLang;
       window.__TS_GET_LANG = getLang;
@@ -56613,7 +56778,26 @@ try {
         localStorage.setItem('ts_lang', C.defaultLang);
       }
     } catch (_) {}
-
+    if (C.showPerfBadge) {
+      const b = document.createElement('div');
+      b.id = 'ts-perf-badge';
+      b.style.cssText = 'position:fixed;top:8px;left:8px;z-index:99999;padding:4px 8px;border-radius:6px;background:rgba(15,23,42,.72);color:#4ade80;font:700 11px/1.2 monospace;pointer-events:none;border:1px solid rgba(74,222,128,.35)';
+      b.textContent = 'FPS --';
+      (document.body || document.documentElement).appendChild(b);
+      let frames = 0, lastT = performance.now();
+      function tickPerf(now) {
+        if (document.hidden) { frames = 0; lastT = now; requestAnimationFrame(tickPerf); return; }
+        frames++;
+        if (now - lastT >= 500) {
+          const fps = Math.round((frames * 1000) / Math.max(1, now - lastT));
+          b.textContent = 'FPS ' + fps;
+          b.style.color = fps >= 50 ? '#4ade80' : (fps >= 30 ? '#facc15' : '#f87171');
+          frames = 0; lastT = now;
+        }
+        requestAnimationFrame(tickPerf);
+      }
+      requestAnimationFrame(tickPerf);
+    }
   })();;
 
 // === 17-ts-friends-sidebar-js.js ===
@@ -56714,7 +56898,7 @@ try {
   setInterval(() => {
     if (document.hidden || !document.body.classList.contains('lb') || document.body.classList.contains('ts-match-focus')) return;
     pushCompressedMedia();
-  }, 30000);
+  }, 5000);
 
   function getPlayerName() {
     try {
@@ -57261,7 +57445,7 @@ try {
   setInterval(() => {
     if (document.hidden || !document.body.classList.contains('lb') || document.body.classList.contains('ts-match-focus')) return;
     renderPeerMicBadges();
-  }, 450);
+  }, 200);
 
   function updateVoiceUI() {
     const floatBtn = $('ts-lobby-mic-btn');
@@ -58312,7 +58496,10 @@ try {
     if (act === 'accept') setTab('friends');
   });
 
-  function leavePartyAction() {
+  const swapBtn = $('ts-fs-swap');
+  if (swapBtn) swapBtn.addEventListener('click', () => sendWS({ type: 'switch_team' }));
+  const leaveBtn = $('ts-fs-leave');
+  if (leaveBtn) leaveBtn.addEventListener('click', () => {
     sendWS({ type: 'leave_party' });
     partyPlayers = [];
     myPartyReady = false;
@@ -58328,7 +58515,7 @@ try {
     updateVoiceUI();
     syncLobby3D();
     try { if (typeof window.__TS_SYNC_LOBBY_SQUAD === 'function') window.__TS_SYNC_LOBBY_SQUAD([], MY_ID); } catch (_) {}
-  }
+  });
   if ($('ts-lmt-swap')) $('ts-lmt-swap').addEventListener('click', (e) => {
     e.stopPropagation();
     const meObj = (Array.isArray(partyPlayers) ? partyPlayers : []).find(x => (x.playerId || x.id) === MY_ID);
@@ -58337,7 +58524,7 @@ try {
   });
   if ($('ts-lmt-leave')) $('ts-lmt-leave').addEventListener('click', (e) => {
     e.stopPropagation();
-    leavePartyAction();
+    if ($('ts-fs-leave')) $('ts-fs-leave').click();
   });
   if ($('ts-lm-mic-part')) $('ts-lm-mic-part').addEventListener('click', (e) => { e.stopPropagation(); togglePartyMic(); });
   if ($('ts-lm-spk-part')) $('ts-lm-spk-part').addEventListener('click', (e) => {
@@ -60358,6 +60545,7 @@ try {
     mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   } catch (_) {}
   syncProfBtns(); hookBed();
+  (window.__TS_SMART_ISOLATION ? window.__TS_SMART_ISOLATION.registerInterval('hud-studio-sync', ['match', 'settings'], () => { if (document.hidden) return; hookBed(); if (!studio.classList.contains('open')) applyToRealHUD(); }, 400) : setInterval(() => { if (document.hidden) return; hookBed(); if (!studio.classList.contains('open')) applyToRealHUD(); }, 400));
   window.addEventListener('resize', () => { if (studio.classList.contains('open')) ITEMS.forEach(it => placeProxy(it.id)); else applyToRealHUD(); });
 })();;
 
@@ -61516,7 +61704,7 @@ try {
         ? ((_w % 5 === 0 ? '👑 Boss Wave! ' : '🧟 ') + 'Wave ' + _w + ' · ' + _left + ' left')
         : ((_w % 5 === 0 ? '👑 موجة زعيم! ' : '🧟 ') + 'الموجة ' + _w + ' · متبقي ' + _left);
     } else if (waveHud) waveHud.style.display = 'none';
-  }, 150) : setInterval(() => {
+  }, 50) : setInterval(() => {
     if (document.hidden) { _lastT = performance.now(); return; }
     const now = performance.now();
     const dt = Math.min(0.1, (now - _lastT) / 1000);
@@ -61616,7 +61804,7 @@ try {
         ? ((_w % 5 === 0 ? '👑 Boss Wave! ' : '🧟 ') + 'Wave ' + _w + ' · ' + _left + ' left')
         : ((_w % 5 === 0 ? '👑 موجة زعيم! ' : '🧟 ') + 'الموجة ' + _w + ' · متبقي ' + _left);
     } else if (waveHud) waveHud.style.display = 'none';
-  }, 150));
+  }, 50));
 })();;
 
 // === 26-ts-v39-loadout.js ===
@@ -62787,7 +62975,7 @@ try {
     if (document.hidden || !document.body.classList.contains('in-match')) return;
     syncMain();
     if (open) renderPicker();
-  }, 500);
+  }, 220);
 })();;
 
 // === 29-ts-pro-pack-js.js ===
@@ -64605,7 +64793,7 @@ try {
     setInterval(() => {
       if (document.hidden || !document.body.classList.contains('lb') || document.body.classList.contains('ts-match-focus')) return;
       pushMyProfile();
-    }, 30000);
+    }, 6000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUnifiedDrawer);
   else initUnifiedDrawer();
@@ -64614,7 +64802,7 @@ try {
 // === 37-inline.js ===
 (function(){
   window.__TS_BUILD_VER = 'v4.0-party-fix';
-  
+  console.log('[TS] Build ' + window.__TS_BUILD_VER);
   let _lastErrMsg = '';
   window.__TS_REPORT_ERR = function(where, err) {
     try {
@@ -64905,7 +65093,7 @@ try {
         });
         return true;
       } catch (e) {
-        
+        console.warn('[TS Cloud] Firebase init error:', e);
         return false;
       } finally {
         _fbLoading = null;
@@ -65245,6 +65433,7 @@ try {
     }
 
     renderDailyMissionsPane();
+    setInterval(updateMissionDots, 4000);
     window.__TS_RENDER_DAILY_MISSIONS = renderDailyMissionsPane;
   }
 
@@ -65337,13 +65526,9 @@ try {
   function init() {
     window.addEventListener('ts:bp-saved', scheduleWalletPush);
     bindWsListener();
-    const _wBindTimer = setInterval(() => {
-      if (!listenerBound || (window.__TS_WS && !window.__TS_WS._tsWalletBound)) {
-        bindWsListener();
-      } else if (listenerBound && window.__TS_WS && window.__TS_WS._tsWalletBound) {
-        clearInterval(_wBindTimer);
-      }
-    }, 4000);
+    setInterval(() => {
+      if (!listenerBound || (window.__TS_WS && !window.__TS_WS._tsWalletBound)) bindWsListener();
+    }, 2500);
   }
 
   if (document.readyState === 'loading') {
@@ -65486,7 +65671,29 @@ try {
     pulseTimer = setTimeout(() => b.classList.remove('ts-hit-pulse'), 95);
   };
 
+  // Add subtle quick rematch button inside end-of-match overlay if present
+  function attachRematchButton() {
+    const over = document.getElementById('over') || document.getElementById('match-over');
+    if (!over || document.getElementById('ts-rematch-quick')) return;
+    const btn = document.createElement('button');
+    btn.id = 'ts-rematch-quick';
+    btn.type = 'button';
+    btn.textContent = '↻ إعادة مباراة سريعة';
+    btn.className = 'show';
+    btn.addEventListener('click', () => {
+      const startBtn = document.getElementById('bstart');
+      const backBtn = document.getElementById('over-lobby') || document.getElementById('bback');
+      if (backBtn) backBtn.click();
+      setTimeout(() => { if (startBtn && document.body.classList.contains('lb')) startBtn.click(); }, 650);
+    });
+    over.appendChild(btn);
+  }
 
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(attachRematchButton, 1200));
+  } else {
+    setTimeout(attachRematchButton, 1200);
+  }
 })();;
 
 // === PWA Install Prompt Card (only shown when NOT installed) ===
