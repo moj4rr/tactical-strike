@@ -1,11 +1,10 @@
-const CACHE_NAME = 'tactical-strike-v5';
+const CACHE_NAME = 'tactical-strike-v6';
 const STATIC_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(STATIC_ASSETS).catch(() => {}))
-      .then(() => self.skipWaiting())
   );
 });
 
@@ -23,7 +22,7 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Network-first for HTML/navigation so players ALWAYS get fresh updates immediately
+// Network-first (no-store) for HTML/navigation so players ALWAYS get fresh updates immediately
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;

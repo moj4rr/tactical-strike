@@ -18917,7 +18917,7 @@ body.in-match #ts-pwa-install-card.show {
 // === 01-inline.js ===
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) { if (reg && reg.update) reg.update().catch(function () {}); }).catch(function () {});
+        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(function (reg) { if (reg && reg.update) reg.update().catch(function () {}); }).catch(function () {});
       });
     };
 
@@ -65511,9 +65511,40 @@ try {
 
 // === 42-update-banner.js ===
 (function () {
+  const SIG_KEY = 'ts_html_sig_v1';
+  let latestRemoteSig = '';
+  let activeReg = null;
+  let updating = false;
+
+  async function applyHardUpdate() {
+    if (updating) return;
+    updating = true;
+    try {
+      if (latestRemoteSig) localStorage.setItem(SIG_KEY, latestRemoteSig);
+    } catch (_) {}
+    try {
+      if (activeReg && activeReg.waiting) activeReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    } catch (_) {}
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch (_) {}
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', String(Date.now()));
+      window.location.replace(url.toString());
+    } catch (_) {
+      window.location.reload();
+    }
+  }
+
   function showUpdateBanner(reg) {
-    if (document.getElementById('ts-update-banner')) {
-      document.getElementById('ts-update-banner').classList.add('show');
+    if (reg) activeReg = reg;
+    const existing = document.getElementById('ts-update-banner');
+    if (existing) {
+      existing.classList.add('show');
       return;
     }
     const bar = document.createElement('div');
@@ -65527,24 +65558,50 @@ try {
     requestAnimationFrame(() => bar.classList.add('show'));
 
     bar.querySelector('#ts-up-reload')?.addEventListener('click', () => {
-      let reloaded = false;
-      const doReload = () => { if (reloaded) return; reloaded = true; window.location.reload(); };
-      try {
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.addEventListener('controllerchange', doReload, { once: true });
-        }
-        if (reg && reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-      } catch (_) {}
-      setTimeout(doReload, 1500);
+      const btn = bar.querySelector('#ts-up-reload');
+      if (btn) btn.textContent = 'جارٍ التحديث...';
+      applyHardUpdate();
     });
     bar.querySelector('#ts-up-dismiss')?.addEventListener('click', () => {
       bar.classList.remove('show');
     });
   }
 
+  async function checkHtmlUpdate() {
+    if (!navigator.onLine) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+    try {
+      const res = await fetch('./index.html?ts=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+      if (!res || !res.ok) return;
+      const sig = [
+        res.headers.get('etag') || '',
+        res.headers.get('last-modified') || '',
+        res.headers.get('content-length') || ''
+      ].join('|');
+      if (!sig || sig === '||') return;
+      const saved = localStorage.getItem(SIG_KEY) || '';
+      if (!saved) {
+        localStorage.setItem(SIG_KEY, sig);
+        return;
+      }
+      if (sig !== saved) {
+        latestRemoteSig = sig;
+        showUpdateBanner(activeReg);
+      }
+    } catch (_) {}
+  }
+
+  function triggerAllChecks() {
+    try {
+      if (activeReg && activeReg.update) activeReg.update().catch(() => {});
+    } catch (_) {}
+    checkHtmlUpdate();
+  }
+
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.getRegistration('./').then((reg) => {
       if (!reg) return;
+      activeReg = reg;
       if (reg.waiting && navigator.serviceWorker.controller) {
         showUpdateBanner(reg);
       }
@@ -65557,8 +65614,20 @@ try {
           }
         });
       });
+      if (reg.update) reg.update().catch(() => {});
     }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!updating) showUpdateBanner(activeReg);
+    });
   }
+
+  setTimeout(checkHtmlUpdate, 2500);
+  setInterval(() => {
+    if (!document.hidden && document.body.classList.contains('lb')) triggerAllChecks();
+  }, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) triggerAllChecks();
+  });
 })();;
 
 // === 43-combat-polish.js ===
