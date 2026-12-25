@@ -47039,7 +47039,7 @@ try {
         hb.style.borderColor = tpp ? 'rgba(250,204,21,.75)' : 'rgba(56,189,248,.5)';
         hb.style.color = tpp ? '#fef08a' : '#e0f2fe';
       }
-      setInterval(() => { if (document.hidden || document.body.classList.contains('lb')) return; try { syncCamToggleBtn(); } catch (_) {} }, 250);
+      setInterval(() => { if (document.hidden || document.body.classList.contains('lb')) return; try { syncCamToggleBtn(); } catch (_) {} }, 600);
       window.__TS_SYNC_CAM_BTN = syncCamToggleBtn;
       // ===== 3D LOBBY SQUAD TEAMMATES (Show joined teammates standing beside you in Lobby) =====
       const _lobbySquadGroupMap = new Map();
@@ -47475,7 +47475,7 @@ try {
           S.add(newG);
           try { if (typeof botApplyWeapon === 'function') botApplyWeapon(slotObj); } catch (_) {}
           slotObj._remoteOutfitKey = ok;
-        } catch (e) { console.warn('[TS] rebuildRemoteChar skipped:', e); }
+        } catch (_) {}
       };
 
       window.__TS_APPLY_REMOTE_POSE = function(p, st) {
@@ -47680,7 +47680,7 @@ try {
         const n = document.getElementById('hpnum');
         if (n) n.style.setProperty('color', hp <= 30 ? '#ff6b78' : '#f8fafc', 'important');
       }
-      setInterval(() => { if (document.hidden || document.body.classList.contains('lb')) return; try { paintHpBar(false); } catch (_) {} }, 80);
+      setInterval(() => { if (document.hidden || document.body.classList.contains('lb')) return; try { paintHpBar(false); } catch (_) {} }, 150);
 
       const fpsCapRow = $('fpscaprow');
       if (fpsCapRow) {
@@ -49633,7 +49633,7 @@ try {
               R.setClearColor(0x1b2b3d, 1);
               if (typeof LS !== 'undefined' && LS && typeof lc !== 'undefined' && lc) R.render(LS, lc);
             }
-          } catch (e) { console.warn('[TS] prepareOnboardingCharStage err:', e); }
+          } catch (_) {}
         },
         playEmotePreview: (id) => { try { if (typeof startLobbyDance === 'function') { startLobbyDance(id); return true; } } catch (_) {} return false; },
         saveBPOnly: () => { try { if (typeof saveBP === 'function') saveBP(); } catch (_) {} },
@@ -49724,7 +49724,7 @@ try {
               R.setClearColor(0x7c8691, 1);
               if (typeof S !== 'undefined' && S && typeof cam !== 'undefined' && cam) R.render(S, cam);
             }
-          } catch (e) { console.warn('[TS] startTrainingOnMountain err:', e); }
+          } catch (_) {}
         },
         goLobby: () => {
           try { if (typeof showLobby === 'function') showLobby(); } catch (_) {}
@@ -50778,7 +50778,7 @@ try {
             try {
               g = buildChar('custom_62868', TC[team], botBodyCol, { bot: true, charSpec: botCharSpec });
             } catch (_botBuildErr) {
-              console.warn('[TS] bot buildChar fallback:', bi, _botBuildErr);
+              
               try { g = buildChar('custom_62868', TC[team], 0xe8be9e, { bot: true }); } catch (_) { g = null; }
             }
             // Randomize gender-locked Vault clothes (top, bottom, shoes, back) per bot WITHOUT touching player's vaultState
@@ -50798,7 +50798,7 @@ try {
             }
             // Assign distinct non-sniper weapon per bot (SMG / Pistol / Shotgun / Melee only)
             p.botWp = _botWpPool[bi % _botWpPool.length];
-            if (g) { try { addBotEnergyRifle(g); } catch (_botGunErr) { console.warn('[TS] bot addBotEnergyRifle skipped:', bi, _botGunErr); } }
+            if (g) { try { addBotEnergyRifle(g); } catch (_) {} }
             if (g && hasThree) {
               if (!window.__tsContactShadowMat) {
                 const _scv = document.createElement('canvas'); _scv.width = 64; _scv.height = 64;
@@ -51315,7 +51315,7 @@ try {
             $('tags').appendChild(d);
             p.tag = d;
           }
-          try { respawn(p); } catch (e) { console.warn('[TS] respawn err:', e); }
+          try { respawn(p); } catch (_) {}
         }
 
         G.spawnInit = false;
@@ -51368,7 +51368,7 @@ try {
             });
           } catch (_) {}
         }
-        try { score(); } catch (e) { console.warn('[TS] score() err:', e); }
+        try { score(); } catch (_) {}
         try { zw.forEach(w => { w.visible = G.mode !== 'ffa'; }); } catch (_) {}
         try { if ($('kills')) $('kills').textContent = '0 :قتلاتك'; } catch (_) {}
         try { gunHud(); } catch (_) {}
@@ -51378,7 +51378,7 @@ try {
         if (window.__TS_STATE && typeof window.__TS_STATE.setMode === 'function') window.__TS_STATE.setMode('MATCH');
         document.body.classList.remove('lb');
         try { if ($('lobby')) $('lobby').style.display = 'none'; } catch (_) {}
-        try { place(); } catch (e) { console.warn('[TS] place() err:', e); }
+        try { place(); } catch (_) {}
       }
 
       const careerQuickButton = $('career-quick');
@@ -55104,7 +55104,7 @@ try {
         if (document.hidden) return;
         updateWifi();
         if (navigator.onLine !== false) measureLivePing();
-      }, 4000);
+      }, 10000);
       window.addEventListener('online', updateWifi);
       window.addEventListener('offline', updateWifi);
       const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -56086,7 +56086,6 @@ try {
         }
       });
       obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-      (window.__TS_SMART_ISOLATION ? window.__TS_SMART_ISOLATION.registerInterval('lang-walk-en', ['lobby'], () => { if (!document.hidden && getLang() === 'en' && document.body.classList.contains('lb')) walk(document.body, true); }, 5000) : setInterval(() => { if (!document.hidden && getLang() === 'en' && document.body.classList.contains('lb')) walk(document.body, true); }, 5000));
 
       window.__TS_SET_LANG = setLang;
       window.__TS_GET_LANG = getLang;
@@ -56614,26 +56613,7 @@ try {
         localStorage.setItem('ts_lang', C.defaultLang);
       }
     } catch (_) {}
-    if (C.showPerfBadge) {
-      const b = document.createElement('div');
-      b.id = 'ts-perf-badge';
-      b.style.cssText = 'position:fixed;top:8px;left:8px;z-index:99999;padding:4px 8px;border-radius:6px;background:rgba(15,23,42,.72);color:#4ade80;font:700 11px/1.2 monospace;pointer-events:none;border:1px solid rgba(74,222,128,.35)';
-      b.textContent = 'FPS --';
-      (document.body || document.documentElement).appendChild(b);
-      let frames = 0, lastT = performance.now();
-      function tickPerf(now) {
-        if (document.hidden) { frames = 0; lastT = now; requestAnimationFrame(tickPerf); return; }
-        frames++;
-        if (now - lastT >= 500) {
-          const fps = Math.round((frames * 1000) / Math.max(1, now - lastT));
-          b.textContent = 'FPS ' + fps;
-          b.style.color = fps >= 50 ? '#4ade80' : (fps >= 30 ? '#facc15' : '#f87171');
-          frames = 0; lastT = now;
-        }
-        requestAnimationFrame(tickPerf);
-      }
-      requestAnimationFrame(tickPerf);
-    }
+
   })();;
 
 // === 17-ts-friends-sidebar-js.js ===
@@ -56734,7 +56714,7 @@ try {
   setInterval(() => {
     if (document.hidden || !document.body.classList.contains('lb') || document.body.classList.contains('ts-match-focus')) return;
     pushCompressedMedia();
-  }, 5000);
+  }, 30000);
 
   function getPlayerName() {
     try {
@@ -57281,7 +57261,7 @@ try {
   setInterval(() => {
     if (document.hidden || !document.body.classList.contains('lb') || document.body.classList.contains('ts-match-focus')) return;
     renderPeerMicBadges();
-  }, 200);
+  }, 450);
 
   function updateVoiceUI() {
     const floatBtn = $('ts-lobby-mic-btn');
@@ -60378,7 +60358,6 @@ try {
     mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   } catch (_) {}
   syncProfBtns(); hookBed();
-  (window.__TS_SMART_ISOLATION ? window.__TS_SMART_ISOLATION.registerInterval('hud-studio-sync', ['match', 'settings'], () => { if (document.hidden) return; hookBed(); if (!studio.classList.contains('open')) applyToRealHUD(); }, 400) : setInterval(() => { if (document.hidden) return; hookBed(); if (!studio.classList.contains('open')) applyToRealHUD(); }, 400));
   window.addEventListener('resize', () => { if (studio.classList.contains('open')) ITEMS.forEach(it => placeProxy(it.id)); else applyToRealHUD(); });
 })();;
 
@@ -61537,7 +61516,7 @@ try {
         ? ((_w % 5 === 0 ? '👑 Boss Wave! ' : '🧟 ') + 'Wave ' + _w + ' · ' + _left + ' left')
         : ((_w % 5 === 0 ? '👑 موجة زعيم! ' : '🧟 ') + 'الموجة ' + _w + ' · متبقي ' + _left);
     } else if (waveHud) waveHud.style.display = 'none';
-  }, 50) : setInterval(() => {
+  }, 150) : setInterval(() => {
     if (document.hidden) { _lastT = performance.now(); return; }
     const now = performance.now();
     const dt = Math.min(0.1, (now - _lastT) / 1000);
@@ -61637,7 +61616,7 @@ try {
         ? ((_w % 5 === 0 ? '👑 Boss Wave! ' : '🧟 ') + 'Wave ' + _w + ' · ' + _left + ' left')
         : ((_w % 5 === 0 ? '👑 موجة زعيم! ' : '🧟 ') + 'الموجة ' + _w + ' · متبقي ' + _left);
     } else if (waveHud) waveHud.style.display = 'none';
-  }, 50));
+  }, 150));
 })();;
 
 // === 26-ts-v39-loadout.js ===
@@ -62808,7 +62787,7 @@ try {
     if (document.hidden || !document.body.classList.contains('in-match')) return;
     syncMain();
     if (open) renderPicker();
-  }, 220);
+  }, 500);
 })();;
 
 // === 29-ts-pro-pack-js.js ===
@@ -64626,7 +64605,7 @@ try {
     setInterval(() => {
       if (document.hidden || !document.body.classList.contains('lb') || document.body.classList.contains('ts-match-focus')) return;
       pushMyProfile();
-    }, 6000);
+    }, 30000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUnifiedDrawer);
   else initUnifiedDrawer();
@@ -64635,7 +64614,7 @@ try {
 // === 37-inline.js ===
 (function(){
   window.__TS_BUILD_VER = 'v4.0-party-fix';
-  console.log('[TS] Build ' + window.__TS_BUILD_VER);
+  
   let _lastErrMsg = '';
   window.__TS_REPORT_ERR = function(where, err) {
     try {
@@ -64926,7 +64905,7 @@ try {
         });
         return true;
       } catch (e) {
-        console.warn('[TS Cloud] Firebase init error:', e);
+        
         return false;
       } finally {
         _fbLoading = null;
@@ -65266,7 +65245,6 @@ try {
     }
 
     renderDailyMissionsPane();
-    setInterval(updateMissionDots, 4000);
     window.__TS_RENDER_DAILY_MISSIONS = renderDailyMissionsPane;
   }
 
@@ -65359,9 +65337,13 @@ try {
   function init() {
     window.addEventListener('ts:bp-saved', scheduleWalletPush);
     bindWsListener();
-    setInterval(() => {
-      if (!listenerBound || (window.__TS_WS && !window.__TS_WS._tsWalletBound)) bindWsListener();
-    }, 2500);
+    const _wBindTimer = setInterval(() => {
+      if (!listenerBound || (window.__TS_WS && !window.__TS_WS._tsWalletBound)) {
+        bindWsListener();
+      } else if (listenerBound && window.__TS_WS && window.__TS_WS._tsWalletBound) {
+        clearInterval(_wBindTimer);
+      }
+    }, 4000);
   }
 
   if (document.readyState === 'loading') {
