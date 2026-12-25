@@ -16560,99 +16560,59 @@ body.gear-open #fps { display: none !important; }
   body.online-open #ts-lobby-peer-mics {
     display: none !important;
   }
-  #ts-lobby-my-team-bar {
-    position: fixed;
-    left: 50%;
-    top: 79%;
-    transform: translateX(-50%);
-    z-index: 44;
-    display: none;
-    align-items: center;
-    gap: 4px;
-    pointer-events: auto;
-    direction: rtl;
-  }
-  #ts-lobby-my-team-bar.show {
-    display: inline-flex;
-  }
-  #ts-lobby-my-team-bar button {
+  #ts-lobby-mic-btn #ts-lmt-swap {
+    width: auto !important;
+    min-width: 56px;
     height: 22px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    background: rgba(234, 88, 12, 0.88);
-    color: #fff;
+    padding: 0 7px !important;
     font-size: 9.5px;
     font-weight: 800;
     line-height: 1;
+    white-space: nowrap;
+    border-radius: 6px;
+    color: #fff;
+    transition: background .15s ease, transform .12s ease;
+  }
+  #ts-lobby-mic-btn #ts-lmt-swap.team-b {
+    background: rgba(14, 116, 144, 0.72) !important;
+  }
+  #ts-lobby-mic-btn #ts-lmt-swap.team-r {
+    background: rgba(185, 28, 28, 0.78) !important;
+  }
+  #ts-lobby-mic-btn #ts-lmt-leave {
+    width: 24px !important;
+    height: 22px;
+    padding: 0 !important;
+    border-radius: 6px;
+    color: #fed7aa !important;
+    background: rgba(15, 23, 42, 0.38) !important;
+  }
+  #ts-lobby-mic-btn #ts-lmt-leave:active {
+    background: rgba(220, 38, 38, 0.65) !important;
+  }
+  body:not(.lb) #ts-lobby-mic-btn .ts-lm-lobby-only {
+    display: none !important;
+  }
+  .ts-peer-mic-badge .ts-pm-team {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    cursor: pointer;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-    backdrop-filter: blur(4px);
-    padding: 0 8px;
-    transition: transform .12s ease, background .15s ease;
-  }
-  #ts-lobby-my-team-bar button:active {
-    transform: scale(0.93);
-  }
-  #ts-lobby-my-team-bar #ts-lmt-swap.team-b {
-    background: rgba(14, 116, 144, 0.90);
-    border-color: rgba(125, 211, 252, 0.65);
-  }
-  #ts-lobby-my-team-bar #ts-lmt-swap.team-r {
-    background: rgba(185, 28, 28, 0.90);
-    border-color: rgba(252, 165, 165, 0.65);
-  }
-  #ts-lobby-my-team-bar #ts-lmt-leave {
-    width: 22px;
-    padding: 0;
-    background: rgba(15, 23, 42, 0.88);
-    border-color: rgba(251, 146, 60, 0.6);
-    color: #fed7aa;
-  }
-  .ts-peer-team-tag {
-    position: fixed;
-    transform: translateX(-50%);
-    z-index: 43;
-    height: 18px;
-    padding: 0 7px;
-    border-radius: 999px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 6px;
     font-size: 9px;
     font-weight: 800;
-    line-height: 18px;
+    line-height: 1;
     color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.32);
-    pointer-events: none;
     white-space: nowrap;
   }
-  .ts-peer-team-tag.team-b {
-    background: rgba(14, 116, 144, 0.88);
-    border-color: rgba(125, 211, 252, 0.55);
+  .ts-peer-mic-badge .ts-pm-team.team-b {
+    background: rgba(14, 116, 144, 0.72);
   }
-  .ts-peer-team-tag.team-r {
-    background: rgba(185, 28, 28, 0.88);
-    border-color: rgba(252, 165, 165, 0.55);
+  .ts-peer-mic-badge .ts-pm-team.team-r {
+    background: rgba(185, 28, 28, 0.78);
   }
-  body:not(.lb) #ts-lobby-my-team-bar,
-  body.ts-match-focus #ts-lobby-my-team-bar,
-  body.settings-open #ts-lobby-my-team-bar,
-  body.vault-open #ts-lobby-my-team-bar,
-  body.shop-open #ts-lobby-my-team-bar,
-  body.shop-tryon #ts-lobby-my-team-bar,
-  body.bp-open #ts-lobby-my-team-bar,
-  body.gear-open #ts-lobby-my-team-bar,
-  body.career-open #ts-lobby-my-team-bar,
-  body.char-open #ts-lobby-my-team-bar,
-  body.char-room #ts-lobby-my-team-bar,
-  body.rewards-open #ts-lobby-my-team-bar,
-  body.pirate-crate-open #ts-lobby-my-team-bar,
-  body.battle-open #ts-lobby-my-team-bar,
-  body.online-open #ts-lobby-my-team-bar {
-    display: none !important;
-  }
+
 
   .ts-peer-mic-badge {
     position: fixed;
@@ -18581,14 +18541,14 @@ body.in-match #ts-pwa-install-card.show {
   <button id="ts-lm-spk-part" type="button" aria-label="السماعة" title="السماعة">
     <svg id="ts-lm-spk-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"></svg>
   </button>
-</div>
-<div id="ts-lobby-peer-mics" aria-hidden="true"></div>
-<div id="ts-lobby-my-team-bar" role="group" aria-label="الفريق والخروج">
-  <button id="ts-lmt-swap" type="button" class="team-b" title="تبديل الفريق">فريق 1 ⇄</button>
-  <button id="ts-lmt-leave" type="button" title="مغادرة الفريق" aria-label="مغادرة الفريق">
-    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+  <span class="ts-lm-sep ts-lm-lobby-only"></span>
+  <button id="ts-lmt-swap" type="button" class="ts-lm-lobby-only team-b" title="تبديل الفريق">فريق 1 ⇄</button>
+  <span class="ts-lm-sep ts-lm-lobby-only"></span>
+  <button id="ts-lmt-leave" type="button" class="ts-lm-lobby-only" title="مغادرة الفريق" aria-label="مغادرة الفريق">
+    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
   </button>
 </div>
+<div id="ts-lobby-peer-mics" aria-hidden="true"></div>
 
 <div id="ts-invite-toast" role="alert">
   <div class="ts-inv-msg" id="ts-inv-msg">دعوة لعب</div>
@@ -57297,10 +57257,8 @@ try {
     if (!host) return;
     const inLobby = document.body.classList.contains('lb');
     const others = (Array.isArray(partyPlayers) ? partyPlayers : []).filter(p => (p.playerId || p.id) && (p.playerId || p.id) !== MY_ID).slice(0, 3);
-    const myTeamBar = $('ts-lobby-my-team-bar');
     if (!inLobby || !others.length) {
       if (_lastPeerMicHtml !== '') { host.innerHTML = ''; _lastPeerMicHtml = ''; }
-      if (myTeamBar) myTeamBar.classList.remove('show');
       return;
     }
     const proj = (typeof window.__TS_PROJECT_LOBBY_FEET === 'function') ? window.__TS_PROJECT_LOBBY_FEET() : { me: null, peers: [] };
@@ -57309,7 +57267,7 @@ try {
       pill.style.left = Math.round(proj.me.x) + 'px';
       pill.style.top = Math.round(proj.me.y + 8) + 'px';
     }
-    if (myTeamBar) {
+    {
       const meObj = (Array.isArray(partyPlayers) ? partyPlayers : []).find(x => (x.playerId || x.id) === MY_ID);
       const myTm = (meObj && meObj.team === 'r') ? 'r' : 'b';
       const swEl = $('ts-lmt-swap');
@@ -57319,11 +57277,6 @@ try {
         const lbl = myTm === 'r' ? 'فريق 2 ⇄' : 'فريق 1 ⇄';
         if (swEl.textContent !== lbl) swEl.textContent = lbl;
       }
-      if (proj.me && proj.me.x > 0 && proj.me.y > 0) {
-        myTeamBar.style.left = Math.round(proj.me.x) + 'px';
-        myTeamBar.style.top = Math.round(proj.me.y + 38) + 'px';
-      }
-      myTeamBar.classList.add('show');
     }
     const fallbackSlots = [
       { left: '36.8%', top: '75.5%' },
@@ -57339,9 +57292,6 @@ try {
         ? ('left:' + Math.round(found.x) + 'px;top:' + Math.round(found.y + 6) + 'px;')
         : ('left:' + (fallbackSlots[idx] || fallbackSlots[0]).left + ';top:' + (fallbackSlots[idx] || fallbackSlots[0]).top + ';');
       const pTm = p.team === 'r' ? 'r' : 'b';
-      const tmPosStyle = (found && found.x > 10 && found.y > 10)
-        ? ('left:' + Math.round(found.x) + 'px;top:' + Math.round(found.y + 34) + 'px;')
-        : ('left:' + (fallbackSlots[idx] || fallbackSlots[0]).left + ';top:calc(' + (fallbackSlots[idx] || fallbackSlots[0]).top + ' + 28px);');
       return '<div class="ts-peer-mic-badge' + (on ? ' on' : '') + '" style="' + posStyle + '">' +
         '<button type="button" class="ts-pm-spk" data-mute-peer="' + esc(pid) + '" aria-label="كتم الصديق">' +
           '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">' + (muted ? SVG_SPK_OFF : SVG_SPK_ON) + '</svg>' +
@@ -57350,8 +57300,9 @@ try {
         '<span class="ts-pm-icon">' +
           '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">' + (on ? SVG_MIC_ON : SVG_MIC_OFF) + '</svg>' +
         '</span>' +
-      '</div>' +
-      '<div class="ts-peer-team-tag team-' + pTm + '" style="' + tmPosStyle + '">' + (pTm === 'r' ? 'فريق 2' : 'فريق 1') + '</div>';
+        '<span class="ts-lm-sep"></span>' +
+        '<span class="ts-pm-team team-' + pTm + '">' + (pTm === 'r' ? 'فريق 2' : 'فريق 1') + '</span>' +
+      '</div>';
     }).join('');
     if (html !== _lastPeerMicHtml) {
       host.innerHTML = html;
