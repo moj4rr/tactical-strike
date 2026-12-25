@@ -17643,7 +17643,22 @@ body.in-match #ts-pwa-install-card.show {
   cursor: pointer;
   white-space: nowrap;
 }
-  </style>
+  
+/* === Performance Mode (body.low-fx) — huge FPS boost on weak/budget phones === */
+body.low-fx *,
+body.low-fx *::before,
+body.low-fx *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body.low-fx .hud,
+body.low-fx .btn,
+body.low-fx .ts-act-btn,
+body.low-fx #ts-lobby-mic-btn,
+body.low-fx .ts-peer-mic-badge {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+}
+</style>
 </head>
 <body class="lb">
 <div id="ts-loader" role="status" aria-live="polite">
@@ -35823,12 +35838,15 @@ try {
         if (!hasThree) return;
         try {
           const _isMobGL = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-          const _initResMode = (() => { try { const v = localStorage.getItem('ts_res_mode'); return (v === 'low' || v === 'high' || v === 'ultra') ? v : (_isMobGL ? 'high' : 'ultra'); } catch (_) { return _isMobGL ? 'high' : 'ultra'; } })();
+          const _bootMem = Number(navigator.deviceMemory || 0);
+          const _bootCores = Number(navigator.hardwareConcurrency || 0);
+          const _isWeakMob = _isMobGL && ((_bootMem > 0 && _bootMem <= 3) || (_bootCores > 0 && _bootCores <= 4));
+          const _initResMode = (() => { try { const v = localStorage.getItem('ts_res_mode'); return (v === 'low' || v === 'high' || v === 'ultra') ? v : (_isWeakMob ? 'low' : (_isMobGL ? 'high' : 'ultra')); } catch (_) { return _isWeakMob ? 'low' : (_isMobGL ? 'high' : 'ultra'); } })();
           R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: (!_isMobGL && _initResMode !== 'low'), powerPreference: 'high-performance', stencil: false });
           R.outputEncoding = THREE.sRGBEncoding;
           R.toneMapping = THREE.ACESFilmicToneMapping;
           R.toneMappingExposure = 1.14;
-          R.shadowMap.enabled = true;
+          R.shadowMap.enabled = (_initResMode !== 'low');
           R.shadowMap.type = _isMobGL ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
 
           S = new THREE.Scene();
@@ -47024,11 +47042,11 @@ try {
         else tier = 0;
 
         const profiles = [
-          { tier: 0, defaultQ: 0, maxDpr: 0.90, brMaxDpr: 0.85, maxShadow: 0,    defaultFpsCap: 0, label: 'ضعيف (سلس بدون تقطيع)' },
-          { tier: 1, defaultQ: 0, maxDpr: 1.05, brMaxDpr: 0.95, maxShadow: 0,    defaultFpsCap: 0, label: 'اقتصادي سلس' },
-          { tier: 2, defaultQ: 1, maxDpr: 1.35, brMaxDpr: 1.20, maxShadow: 1024, defaultFpsCap: 0, label: 'متوسط متوازن ⚖️' },
+          { tier: 0, defaultQ: 0, maxDpr: 0.65, brMaxDpr: 0.60, maxShadow: 0,    defaultFpsCap: 0, label: 'ضعيف جداً (سلس بدون تقطيع)' },
+          { tier: 1, defaultQ: 0, maxDpr: 0.80, brMaxDpr: 0.72, maxShadow: 0,    defaultFpsCap: 0, label: 'اقتصادي سلس' },
+          { tier: 2, defaultQ: 1, maxDpr: 1.15, brMaxDpr: 1.05, maxShadow: isMobile ? 512 : 1024, defaultFpsCap: 0, label: 'متوسط متوازن ⚖️' },
           { tier: 3, defaultQ: 2, maxDpr: 1.50, brMaxDpr: 1.40, maxShadow: 1024, defaultFpsCap: 0, label: 'قوي 🔥' },
-          { tier: 4, defaultQ: isMobile ? 2 : 4, maxDpr: isMobile ? 1.55 : 2.00, brMaxDpr: isMobile ? 1.40 : 1.75, maxShadow: isMobile ? 1024 : 2048, defaultFpsCap: 0, label: 'أسطوري / قوي جداً ⚡' }
+          { tier: 4, defaultQ: isMobile ? 3 : 4, maxDpr: isMobile ? 1.75 : 2.25, brMaxDpr: isMobile ? 1.55 : 1.90, maxShadow: isMobile ? 1024 : 2048, defaultFpsCap: 0, label: 'أسطوري / قوي جداً ⚡' }
         ];
         return Object.assign({}, profiles[tier], { isMobile, isIPad, gpu, mem, cores, dpr });
       }
@@ -47050,24 +47068,29 @@ try {
           R.setPixelRatio(qDpr);
           R.setSize(w, h, false);
           R.toneMappingExposure = Q_EXPOSURE[cfg.q];
-          R.shadowMap.enabled = (_resMode !== 'low') || cfg.q > 0;
+          const _shOn = (_resMode !== 'low') && (cfg.q > 0);
+          R.shadowMap.enabled = _shOn;
           try {
-            if (_resMode === 'ultra') {
+            if (_resMode === 'ultra' && !(DEVICE_PROFILE && DEVICE_PROFILE.isMobile && DEVICE_PROFILE.tier < 3)) {
               R.shadowMap.type = THREE.PCFSoftShadowMap;
+            } else {
+              R.shadowMap.type = THREE.BasicShadowMap;
             }
-            if (typeof fillLight !== 'undefined' && fillLight) fillLight.visible = _resMode !== 'low' || cfg.q >= 1;
-            if (typeof rimLight !== 'undefined' && rimLight) rimLight.visible = _resMode === 'ultra' || cfg.q >= 2;
-            if (window.__tsHemiLight) window.__tsHemiLight.intensity = (_resMode === 'low' && cfg.q <= 0) ? 1.35 : (cfg.q === 1 ? 1.12 : 0.98);
+            if (typeof fillLight !== 'undefined' && fillLight) fillLight.visible = (_resMode !== 'low') && cfg.q >= 1;
+            if (typeof rimLight !== 'undefined' && rimLight) rimLight.visible = _resMode === 'ultra' || cfg.q >= 3;
+            if (window.__tsHemiLight) window.__tsHemiLight.intensity = (_resMode === 'low' || cfg.q <= 0) ? 1.38 : (cfg.q === 1 ? 1.14 : 0.98);
           } catch (_) {}
         }
         if (R && R.shadowMap) {
-          R.shadowMap.autoUpdate = (_resMode !== 'low') || cfg.q >= 2;
-          if (!R.shadowMap.autoUpdate) R.shadowMap.needsUpdate = true;
+          R.shadowMap.autoUpdate = (_resMode !== 'low') && (cfg.q >= 2);
+          if (!R.shadowMap.autoUpdate && R.shadowMap.enabled) R.shadowMap.needsUpdate = true;
         }
         if (sun) {
-          sun.castShadow = (_resMode !== 'low') || cfg.q > 0;
-          const m = _resMode === 'ultra' ? 2048 : (_resMode === 'high' ? Math.max(1536, Q_SHADOW[cfg.q] || 1536) : Math.min(1024, Q_SHADOW[cfg.q] || 1024));
-          if (m > 0) {
+          const _shMob = !!(DEVICE_PROFILE && DEVICE_PROFILE.isMobile);
+          sun.castShadow = (_resMode !== 'low') && (cfg.q > 0);
+          const _rawM = _resMode === 'ultra' ? (_shMob ? 1024 : 2048) : (_resMode === 'high' ? (_shMob ? 1024 : Math.max(1024, Q_SHADOW[cfg.q] || 1024)) : Math.min(_shMob ? 512 : 1024, Q_SHADOW[cfg.q] || 512));
+          const m = sun.castShadow ? _rawM : 0;
+          if (m > 0 && (sun.shadow.mapSize.x !== m || sun.shadow.mapSize.y !== m)) {
             sun.shadow.mapSize.set(m, m);
             if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
           }
@@ -60567,7 +60590,7 @@ try {
         const dpr = window.devicePixelRatio || 1;
         const _isMob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         if (q === 'low') {
-          r.setPixelRatio(Math.max(0.75, Math.min(dpr, 1.0)));
+          r.setPixelRatio(Math.max(0.55, Math.min(dpr, 0.72)));
         } else if (resMode === 'ultra') {
           r.setPixelRatio(Math.max(1.0, Math.min(dpr, _isMob ? 1.5 : 2.5)));
         } else if (resMode === 'high') {
