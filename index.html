@@ -16556,46 +16556,87 @@ body.gear-open #fps { display: none !important; }
   body.online-open #ts-lobby-peer-mics {
     display: none !important;
   }
+  body.lb #ts-lobby-mic-btn.show {
+    flex-direction: column !important;
+    height: auto !important;
+    padding: 3px 4px !important;
+    gap: 3px !important;
+    border-radius: 10px !important;
+  }
+  #ts-lobby-mic-btn .ts-lm-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+  }
+  #ts-lobby-mic-btn .ts-lm-row-bot {
+    padding-top: 2px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  body.lb #ts-lobby-mic-btn button svg {
+    width: 13px !important;
+    height: 13px !important;
+  }
   #ts-lobby-mic-btn #ts-lmt-swap {
     width: auto !important;
-    min-width: 56px;
-    height: 22px;
-    padding: 0 7px !important;
-    font-size: 9.5px;
+    min-width: 48px;
+    height: 19px;
+    padding: 0 6px !important;
+    font-size: 9px;
     font-weight: 800;
     line-height: 1;
     white-space: nowrap;
-    border-radius: 6px;
+    border-radius: 5px;
     color: #fff;
     transition: background .15s ease, transform .12s ease;
   }
   #ts-lobby-mic-btn #ts-lmt-swap.team-b {
-    background: rgba(14, 116, 144, 0.72) !important;
+    background: rgba(14, 116, 144, 0.78) !important;
   }
   #ts-lobby-mic-btn #ts-lmt-swap.team-r {
-    background: rgba(185, 28, 28, 0.78) !important;
+    background: rgba(185, 28, 28, 0.82) !important;
   }
   #ts-lobby-mic-btn #ts-lmt-leave {
-    width: 24px !important;
-    height: 22px;
+    width: 21px !important;
+    height: 19px;
     padding: 0 !important;
-    border-radius: 6px;
+    border-radius: 5px;
     color: #fed7aa !important;
-    background: rgba(15, 23, 42, 0.38) !important;
+    background: rgba(15, 23, 42, 0.42) !important;
   }
   #ts-lobby-mic-btn #ts-lmt-leave:active {
-    background: rgba(220, 38, 38, 0.65) !important;
+    background: rgba(220, 38, 38, 0.7) !important;
   }
   body:not(.lb) #ts-lobby-mic-btn .ts-lm-lobby-only {
     display: none !important;
+  }
+  .ts-peer-mic-badge {
+    flex-direction: column !important;
+    height: auto !important;
+    padding: 3px 4px !important;
+    gap: 3px !important;
+    border-radius: 10px !important;
+  }
+  .ts-peer-mic-badge .ts-pm-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+  }
+  .ts-peer-mic-badge .ts-pm-row-bot {
+    padding-top: 2px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
   }
   .ts-peer-mic-badge .ts-pm-team {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 6px;
+    width: 100%;
+    height: 18px;
+    padding: 0 7px;
+    border-radius: 5px;
     font-size: 9px;
     font-weight: 800;
     line-height: 1;
@@ -16603,10 +16644,10 @@ body.gear-open #fps { display: none !important; }
     white-space: nowrap;
   }
   .ts-peer-mic-badge .ts-pm-team.team-b {
-    background: rgba(14, 116, 144, 0.72);
+    background: rgba(14, 116, 144, 0.78);
   }
   .ts-peer-mic-badge .ts-pm-team.team-r {
-    background: rgba(185, 28, 28, 0.78);
+    background: rgba(185, 28, 28, 0.82);
   }
 
 
@@ -18530,19 +18571,22 @@ body.in-match #ts-pwa-install-card.show {
 </aside>
 
 <div id="ts-lobby-mic-btn" role="group" aria-label="صوت الفريق">
-  <button id="ts-lm-mic-part" type="button" aria-label="المايك" title="المايك">
-    <svg id="ts-lm-mic-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"></svg>
-  </button>
-  <span class="ts-lm-sep"></span>
-  <button id="ts-lm-spk-part" type="button" aria-label="السماعة" title="السماعة">
-    <svg id="ts-lm-spk-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"></svg>
-  </button>
-  <span class="ts-lm-sep ts-lm-lobby-only"></span>
-  <button id="ts-lmt-swap" type="button" class="ts-lm-lobby-only team-b" title="تبديل الفريق">فريق 1 ⇄</button>
-  <span class="ts-lm-sep ts-lm-lobby-only"></span>
-  <button id="ts-lmt-leave" type="button" class="ts-lm-lobby-only" title="مغادرة الفريق" aria-label="مغادرة الفريق">
-    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-  </button>
+  <div class="ts-lm-row">
+    <button id="ts-lm-mic-part" type="button" aria-label="المايك" title="المايك">
+      <svg id="ts-lm-mic-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"></svg>
+    </button>
+    <span class="ts-lm-sep"></span>
+    <button id="ts-lm-spk-part" type="button" aria-label="السماعة" title="السماعة">
+      <svg id="ts-lm-spk-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"></svg>
+    </button>
+  </div>
+  <div class="ts-lm-row ts-lm-row-bot ts-lm-lobby-only">
+    <button id="ts-lmt-swap" type="button" class="team-b" title="تبديل الفريق">فريق 1 ⇄</button>
+    <span class="ts-lm-sep"></span>
+    <button id="ts-lmt-leave" type="button" title="مغادرة الفريق" aria-label="مغادرة الفريق">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </button>
+  </div>
 </div>
 <div id="ts-lobby-peer-mics" aria-hidden="true"></div>
 
@@ -57289,15 +57333,18 @@ try {
         : ('left:' + (fallbackSlots[idx] || fallbackSlots[0]).left + ';top:' + (fallbackSlots[idx] || fallbackSlots[0]).top + ';');
       const pTm = p.team === 'r' ? 'r' : 'b';
       return '<div class="ts-peer-mic-badge' + (on ? ' on' : '') + '" style="' + posStyle + '">' +
-        '<button type="button" class="ts-pm-spk" data-mute-peer="' + esc(pid) + '" aria-label="كتم الصديق">' +
-          '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">' + (muted ? SVG_SPK_OFF : SVG_SPK_ON) + '</svg>' +
-        '</button>' +
-        '<span class="ts-lm-sep"></span>' +
-        '<span class="ts-pm-icon">' +
-          '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">' + (on ? SVG_MIC_ON : SVG_MIC_OFF) + '</svg>' +
-        '</span>' +
-        '<span class="ts-lm-sep"></span>' +
-        '<span class="ts-pm-team team-' + pTm + '">' + (pTm === 'r' ? 'فريق 2' : 'فريق 1') + '</span>' +
+        '<div class="ts-pm-row">' +
+          '<button type="button" class="ts-pm-spk" data-mute-peer="' + esc(pid) + '" aria-label="كتم الصديق">' +
+            '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">' + (muted ? SVG_SPK_OFF : SVG_SPK_ON) + '</svg>' +
+          '</button>' +
+          '<span class="ts-lm-sep"></span>' +
+          '<span class="ts-pm-icon">' +
+            '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">' + (on ? SVG_MIC_ON : SVG_MIC_OFF) + '</svg>' +
+          '</span>' +
+        '</div>' +
+        '<div class="ts-pm-row ts-pm-row-bot">' +
+          '<span class="ts-pm-team team-' + pTm + '">' + (pTm === 'r' ? 'فريق 2' : 'فريق 1') + '</span>' +
+        '</div>' +
       '</div>';
     }).join('');
     if (html !== _lastPeerMicHtml) {
