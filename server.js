@@ -182,6 +182,13 @@ function genCode(prefix = 'TS-') {
 }
 
 const MAX_ROOM_PLAYERS = 8;
+const COUNTDOWN_MS = 3000;
+function cancelCountdown(room) {
+  if (!room || !room.countdown) return;
+  clearTimeout(room.countdown.timer);
+  room.countdown = null;
+  broadcastToRoom(room, { type: 'match_countdown', seconds: 0 });
+}
 // '2v1' => { b: 2, r: 1 }; every other mode allows 4 a side
 function sideSizes(mode) {
   const m = /^([1-4])v([1-4])$/.exec(String(mode || ''));
@@ -440,6 +447,7 @@ function leaveCurrentRoom(pid) {
   const room = findRoomOfPlayer(pid);
   if (!room) return;
   const leftName = (room.players.get(pid) && room.players.get(pid).name) || store.names[pid] || pid;
+  cancelCountdown(room);
   room.players.delete(pid);
   if (room.players.size === 0) {
     rooms.delete(room.code);
@@ -803,6 +811,7 @@ wss.on('connection', (ws, req) => {
         return;
       }
       leaveCurrentRoom(pid);
+      cancelCountdown(room);
       const joinTeam = pickTeam(room);
       room.players.set(pid, {
         id: pid,
@@ -820,6 +829,7 @@ wss.on('connection', (ws, req) => {
     if (msg.type === 'party_settings') {
       const room = findRoomOfPlayer(pid);
       if (!room || room.hostId !== pid || room.inMatch) return;
+      cancelCountdown(room);
       if (msg.map) room.map = String(msg.map).slice(0, 32);
       if (msg.mode) {
         const mode = String(msg.mode).slice(0, 32);
@@ -848,6 +858,7 @@ wss.on('connection', (ws, req) => {
       const p = room.players.get(pid);
       if (!p) return;
       p.ready = !!msg.ready;
+      if (!p.ready) cancelCountdown(room);
       broadcastToRoom(room, {
         type: 'party_ready',
         playerId: pid,
@@ -1049,6 +1060,16 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    // quick lobby messages: fixed list only, at most one every 1.5s
+    if (msg.type === 'quick_chat') {
+      const room = findRoomOfPlayer(pid);
+      const id = Number(msg.id);
+      if (!room || ![0, 1, 2, 3].includes(id) || Date.now() - (ws.lastQuick || 0) < 1500) return;
+      ws.lastQuick = Date.now();
+      broadcastToRoom(room, { type: 'quick_chat', fromId: pid, name: store.names[pid] || ws.playerName, id });
+      return;
+    }
+
     // 12. Create / Join / Leave Room
     if (msg.type === 'create_room') {
       leaveCurrentRoom(pid);
@@ -1088,6 +1109,7 @@ wss.on('connection', (ws, req) => {
         return;
       }
       leaveCurrentRoom(pid);
+      cancelCountdown(room);
       const joinTeam = pickTeam(room);
       room.players.set(pid, {
         id: pid,
@@ -1117,6 +1139,7 @@ wss.on('connection', (ws, req) => {
           sendJSON(ws, { type: 'error', message: 'الفريق الآخر ممتلئ' });
           return;
         }
+        cancelCountdown(room);
         p.team = team;
         broadcastRoomState(room);
       }
@@ -1181,6 +1204,20 @@ wss.on('connection', (ws, req) => {
         broadcastRoomState(room);
         return;
       }
+      if (room.players.size > 1 && !(room.countdown && msg.countdownToken === room.countdown.token)) {
+        if (!room.countdown) {
+          const token = crypto.randomBytes(8).toString('hex');
+          const again = JSON.stringify(Object.assign({}, msg, { countdownToken: token }));
+          room.countdown = { token, timer: setTimeout(() => {
+            if (rooms.get(room.code) !== room || room.hostId !== pid) return cancelCountdown(room);
+            try { handleMessage(again); } catch (err) { console.warn('[TS Server] start error:', err.message); }
+            cancelCountdown(room); // only still set if the start was refused
+          }, COUNTDOWN_MS) };
+          broadcastToRoom(room, { type: 'match_countdown', seconds: COUNTDOWN_MS / 1000 });
+        }
+        return;
+      }
+      room.countdown = null;
       room.simId = room.hostId;
 
       // Snapshot every player's complete metadata (ID, name, preset, outfit, team, loadout, ready)
