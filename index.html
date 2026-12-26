@@ -48018,6 +48018,10 @@ try {
 
       $('bstart').onclick = () => {
         au();
+        if (window.__tsMode === 'training' && (!window.__TS_TRAINING_ACTIVE || localStorage.getItem('ts_training_done_v1') === '1')) {
+          window.__tsMode = 'team';
+          try { if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel(); } catch (_) {}
+        }
         if (window.__tsRandomMap && (!window.__TS_PARTY_STATE || !window.__TS_PARTY_STATE.inParty || window.__TS_PARTY_STATE.isLeader)) {
           if (typeof window.__tsPickRandomMap === 'function') {
             const _rp = window.__tsPickRandomMap();
@@ -49692,6 +49696,11 @@ try {
         },
         startTrainingOnMountain: () => {
           try {
+            if (localStorage.getItem('ts_training_done_v1') === '1') {
+              window.__tsMode = 'team';
+              if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
+              return;
+            }
             window.__tsMode = 'training';
             paused = false;
             charRoomOpen = false;
@@ -50606,7 +50615,7 @@ try {
         G.koth = window.__tsMode === 'koth';
         G.zombies = window.__tsMode === 'zombies';
         try {
-          if (window.__tsMode === 'training' && localStorage.getItem('ts_training_done_v1') === '1') {
+          if (window.__tsMode === 'training' && (localStorage.getItem('ts_training_done_v1') === '1' || !window.__TS_TRAINING_ACTIVE)) {
             window.__tsMode = 'team';
             if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
           }
@@ -57098,9 +57107,6 @@ try {
       _wsMicProc = ctx.createScriptProcessor(2048, 1, 1);
       _wsMicProc.onaudioprocess = (ev) => {
         if (!voiceMicOn || !partyPlayers || partyPlayers.length < 2) return;
-        // Skip WS PCM fallback if EVERY peer is already connected via crystal-clear WebRTC Opus
-        const otherIds = partyPlayers.map(p => p.playerId || p.id).filter(id => id && id !== MY_ID);
-        if (otherIds.length && otherIds.every(id => voiceConnected.has(id))) return;
         const ch = ev.inputBuffer.getChannelData(0);
         // Smooth RMS noise gate with 450ms hangover so words never clip or chop
         let sumSq = 0;
@@ -57134,8 +57140,9 @@ try {
 
   function playIncomingWsVoice(fromId, b64, sr) {
     if (!voiceSpeakerOn || mutedPeers.has(fromId) || !b64) return;
-    // Never play duplicate WS audio when WebRTC Opus is already live for this peer
-    if (voiceConnected.has(fromId)) return;
+    // Only skip WS audio if WebRTC <audio> is genuinely connected AND actively playing audio
+    const _rtcAud = voiceAudios.get(fromId);
+    if (voiceConnected.has(fromId) && _rtcAud && !_rtcAud.paused && _rtcAud.currentTime > 0 && !_rtcAud.muted) return;
     try {
       const ctx = _getWsAudCtx();
       if (!ctx) return;
@@ -57167,6 +57174,12 @@ try {
       _wsPlayAt.set(fromId, t + buf.duration);
     } catch (_) {}
   }
+
+  // Unlock WebAudio & remote <audio> on the user's very first tap so incoming voice ALWAYS plays
+  document.addEventListener('pointerdown', () => {
+    try { _getWsAudCtx(); } catch (_) {}
+    try { voiceAudios.forEach(a => { a.muted = false; a.volume = 1.0; if (a.paused) a.play().catch(() => {}); }); } catch (_) {}
+  }, { once: true, passive: true });
 
   // Click handler for per-friend mute button inside #ts-lobby-peer-mics
   document.addEventListener('click', (ev) => {
@@ -57356,7 +57369,6 @@ try {
       const stream = (ev.streams && ev.streams[0]) ? ev.streams[0] : (ev.track ? new MediaStream([ev.track]) : null);
       if (stream) {
         attachVoiceAudio(remoteId, stream);
-        voiceConnected.add(remoteId);
         updateVoiceUI();
       }
     };
