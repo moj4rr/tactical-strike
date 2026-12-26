@@ -57026,7 +57026,7 @@ try {
   let _wsAudCtx = null, _wsMicSrc = null, _wsMicProc = null, _wsMicHp = null, _wsMicLp = null, _wsPlayOut = null;
   let _wsVoiceHoldUntil = 0;
   const _wsPlayAt = new Map(); // fromId -> next scheduled AudioContext time
-  const _TARGET_SR = 24000;
+  const _TARGET_SR = 16000;
 
   function _getWsAudCtx() {
     if (!_wsAudCtx) {
@@ -57110,7 +57110,7 @@ try {
         }
         const rms = Math.sqrt(sumSq / Math.max(1, Math.ceil(ch.length / 2)));
         const nowMs = performance.now();
-        if (rms >= 0.008) _wsVoiceHoldUntil = nowMs + 450;
+        if (rms >= 0.0015) _wsVoiceHoldUntil = nowMs + 750;
         if (nowMs > _wsVoiceHoldUntil) return;
         const pcm = _f32ToB64I16(ch, ctx.sampleRate || 48000, _TARGET_SR);
         sendWS({ type: 'voice_audio', sr: _TARGET_SR, pcm });
@@ -57162,7 +57162,7 @@ try {
       src.connect(_getWsPlayBus(ctx));
       const now = ctx.currentTime;
       let t = _wsPlayAt.get(fromId) || now;
-      if (t < now || (t - now) > 0.35) t = now + 0.045;
+      if (t < now || (t - now) > 0.90) t = now + 0.095;
       src.start(t);
       _wsPlayAt.set(fromId, t + buf.duration);
     } catch (_) {}
