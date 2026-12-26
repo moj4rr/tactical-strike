@@ -3812,10 +3812,7 @@
     #arena-go{margin-top:auto;padding:15px;border-radius:14px;border:0;background:linear-gradient(180deg,#ffb347,#ff9f1c);color:#1a1205;font-family:inherit;font-size:18px;font-weight:900}
 
     /* ---- مؤشر اتجاه الضرر + إعادة القتلة ---- */
-    #dmgdir{position:fixed;inset:0;z-index:5;pointer-events:none}
-    #dmgdir .dd{position:absolute;left:50%;top:50%;width:0;height:0}
-    #dmgdir .dd i{position:absolute;left:-15px;top:calc(var(--ddr,120px) * -1 - 16px);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-bottom:30px solid rgba(255,48,64,.95);filter:drop-shadow(0 0 7px rgba(255,0,30,.85))}
-    #killcam{position:fixed;inset:0;z-index:9500;pointer-events:auto;display:none}
+#killcam{position:fixed;inset:0;z-index:9500;pointer-events:auto;display:none}
     #killcam .kc-bar{position:absolute;left:0;right:0;height:8.5vh;background:linear-gradient(180deg,rgba(0,0,0,.92),rgba(0,0,0,.78));pointer-events:none}
     #killcam .kc-top{top:0;display:flex;align-items:center;justify-content:center}
     #killcam .kc-bot{bottom:0;background:linear-gradient(0deg,rgba(0,0,0,.92),rgba(0,0,0,.78))}
@@ -3863,7 +3860,12 @@
     body.kc-on #wp-slot-bar,body.kc-on #rel-wrap,
     body.kc-on #ammo,
     body.kc-on #kc-skip { display: none !important; opacity: 0 !important; pointer-events: none !important; }
-
+    #dmgdir{position:fixed;inset:0;z-index:5;pointer-events:none}
+    #dmgdir .dd{position:absolute;left:50%;top:50%;width:0;height:0}
+    #dmgdir .dd i{position:absolute;left:-15px;top:calc(var(--ddr,120px) * -1 - 16px);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-bottom:30px solid rgba(255,48,64,.95);filter:drop-shadow(0 0 7px rgba(255,0,30,.85))}
+                                        #killcam .kc-tag{position:absolute;left:50%;bottom:calc(8.5vh + 10px);transform:translateX(-50%);text-align:center;padding:8px 18px;border-radius:12px;background:rgba(8,12,20,.78);border:1px solid rgba(248,113,113,.45);font-size:13px;color:#f8fafc;direction:rtl;white-space:nowrap;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+                /* Hide ALL buttons & HUD controls during Kill Cam for a completely clean enemy POV */
+    
     .btn { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); }
     #fire { background: rgba(170,40,40,.4); border-color: rgba(255,140,110,.55); }
     #fire.on { background: rgba(210,70,50,.7); }
@@ -17659,8 +17661,6 @@ body.low-fx .ts-peer-mic-badge {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
 }
 
-/* === Killcam Permanently Removed === */
-#killcam { display: none !important; visibility: hidden !important; pointer-events: none !important; }
 </style>
 </head>
 <body class="lb">
@@ -17801,7 +17801,7 @@ body.low-fx .ts-peer-mic-badge {
   <div id="melee-slash" aria-hidden="true"></div>
   <div id="dmgdir"></div>
   <div id="killcam"><div class="kc-bar kc-top"><span class="kc-top-lbl">🎬 إعادة القتلة • منظور الخصم</span></div><div class="kc-reticle" aria-hidden="true"></div><div class="kc-bar kc-bot"></div><div class="kc-tag"><b id="kc-title">🎬 منظور العدو</b><span id="kc-info"></span><div class="kc-dmg" id="kc-dmg"></div></div><button id="kc-skip" type="button" aria-hidden="true">نزول ⬇</button></div>
-
+  
   <div class="hud" id="top">
     <canvas id="mm" width="96" height="96"></canvas>
     <div>
@@ -18575,17 +18575,6 @@ body.low-fx .ts-peer-mic-badge {
   </div>
   <div class="ts-fs-list" id="ts-fs-list"></div>
   <div class="ts-fs-list" id="ts-fs-mail-list" style="display:none"></div>
-  <div class="ts-fs-party" id="ts-fs-party" style="display:none">
-    <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;font-weight:800;color:#94a3b8">
-      <span>🛡️ الفريق الحالي</span>
-      <div style="display:flex;gap:4px">
-        <button class="ts-fs-btn" id="ts-fs-mic" type="button" style="padding:2px 6px;font-size:9px;border:1px solid rgba(148,163,184,0.45);background:rgba(30,41,59,0.9);color:#f8fafc">🎙️ المايك</button>
-        <button class="ts-fs-btn ally" id="ts-fs-swap" type="button" style="padding:2px 6px;font-size:9px">تبديل الفريق</button>
-        <button class="ts-fs-btn enemy" id="ts-fs-leave" type="button" style="padding:2px 6px;font-size:9px">مغادرة</button>
-      </div>
-    </div>
-    <div id="ts-fs-party-list" style="display:flex;flex-direction:column;gap:3px;max-height:55vh;overflow-y:auto"></div>
-  </div>
 </aside>
 
 <div id="ts-lobby-mic-btn" role="group" aria-label="صوت الفريق">
@@ -45337,9 +45326,21 @@ try {
         }
         return { t: KCH.time, a };
       }
-      function kcShot() {}
-      function kcHit() {}
-      function kcRecord() {}
+      function kcShot(b, hit) { KCH.shots.push({ t: KCH.time, i: pl.indexOf(b), hit }); }
+      function kcHit(by, amount, hd) {
+        if (!by || by.human || !amount || amount <= 0) return;
+        KCH.hits.push({ t: KCH.time, i: pl.indexOf(by), dmg: Math.round(amount), hd: !!hd });
+      }
+      function kcRecord(dt) {
+        if (G.phase !== 'play' || !P.alive) return;
+        KCH.time += dt; KCH.acc += dt;
+        if (KCH.acc < 1 / 30) return;
+        KCH.acc = 0;
+        KCH.frames.push(kcSnap());
+        while (KCH.frames.length && KCH.time - KCH.frames[0].t > 2.8) KCH.frames.shift();
+        while (KCH.shots.length && KCH.time - KCH.shots[0].t > 2.8) KCH.shots.shift();
+        while (KCH.hits.length && KCH.time - KCH.hits[0].t > 3.5) KCH.hits.shift();
+      }
       function kcGhost() {
         if (!KG) {
           const m = new THREE.MeshBasicMaterial({ color: 0x54b7ff, transparent: true, opacity: .8 });
@@ -45350,10 +45351,8 @@ try {
         }
         return KG;
       }
-      function startKillcam() {
-        try { endKillcam(); } catch (_) {}
-        return;
-        if (!hasThree || !S) return;
+      function startKillcam(by, hd) {
+        if (!hasThree || !S || !by || by.human || G.phase !== 'play') return;
         const frames = KCH.frames.slice(); frames.push(kcSnap());
         if (frames.length < 4) return;
         const f0 = frames[0].t, span = frames[frames.length - 1].t - f0, ki = pl.indexOf(by);
@@ -45398,8 +45397,7 @@ try {
         KC = null;
         pl.forEach(o => { if (!o.human && o.g && o.alive) o.g.visible = true; });
       }
-      function applyKillcam() {
-        return;
+      function applyKillcam(dt) {
         if (!KC || P.alive) return;
         KC.age += dt;
         if (KC.t >= KC.span) {
@@ -45748,7 +45746,7 @@ try {
             setScope(false);
             snd('death');
             try { endKillcam(); } catch (_) {}
-            victim.rt = 0.05;
+            victim.rt = 3.0; if (by) startKillcam(by, hd);
           }
           if (by) {
             if (by.human && window.__tsOnPlayerKill) window.__tsOnPlayerKill(!!hd);
@@ -46853,8 +46851,8 @@ try {
             }
             const _snAccMul = G.sniper ? 0.42 : 1.0;
             const botHit = Math.random() < Math.min(.97, (.82 - Math.min(.18, d / 260)) * dfx().acc * bw.acc * _snAccMul);
-            if (tg.human) kcShot(b, botHit);
-            if (botHit) {
+          if (tg.human) kcShot(b, botHit);
+                        if (botHit) {
               const r = Math.random();
               const zone = r < (G.sniper ? 0.06 : 0.16) ? 'head' : (r < 0.62 ? 'torso' : 'lower');
               const botDrop = Math.random();
@@ -47639,7 +47637,7 @@ try {
           S.add(newG);
           try { if (typeof botApplyWeapon === 'function') botApplyWeapon(slotObj); } catch (_) {}
           slotObj._remoteOutfitKey = ok;
-        } catch (e) { console.warn('[TS] rebuildRemoteChar skipped:', e); }
+        } catch (_) {}
       };
 
       window.__TS_APPLY_REMOTE_POSE = function(p, st) {
@@ -48190,6 +48188,10 @@ try {
 
       $('bstart').onclick = () => {
         au();
+        if (window.__tsMode === 'training' && (!window.__TS_TRAINING_ACTIVE || localStorage.getItem('ts_training_done_v1') === '1')) {
+          window.__tsMode = 'team';
+          try { if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel(); } catch (_) {}
+        }
         if (window.__tsRandomMap && (!window.__TS_PARTY_STATE || !window.__TS_PARTY_STATE.inParty || window.__TS_PARTY_STATE.isLeader)) {
           if (typeof window.__tsPickRandomMap === 'function') {
             const _rp = window.__tsPickRandomMap();
@@ -49797,7 +49799,7 @@ try {
               R.setClearColor(0x1b2b3d, 1);
               if (typeof LS !== 'undefined' && LS && typeof lc !== 'undefined' && lc) R.render(LS, lc);
             }
-          } catch (e) { console.warn('[TS] prepareOnboardingCharStage err:', e); }
+          } catch (_) {}
         },
         playEmotePreview: (id) => { try { if (typeof startLobbyDance === 'function') { startLobbyDance(id); return true; } } catch (_) {} return false; },
         saveBPOnly: () => { try { if (typeof saveBP === 'function') saveBP(); } catch (_) {} },
@@ -49864,6 +49866,11 @@ try {
         },
         startTrainingOnMountain: () => {
           try {
+            if (localStorage.getItem('ts_training_done_v1') === '1') {
+              window.__tsMode = 'team';
+              if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
+              return;
+            }
             window.__tsMode = 'training';
             paused = false;
             charRoomOpen = false;
@@ -49888,7 +49895,7 @@ try {
               R.setClearColor(0x7c8691, 1);
               if (typeof S !== 'undefined' && S && typeof cam !== 'undefined' && cam) R.render(S, cam);
             }
-          } catch (e) { console.warn('[TS] startTrainingOnMountain err:', e); }
+          } catch (_) {}
         },
         goLobby: () => {
           try { if (typeof showLobby === 'function') showLobby(); } catch (_) {}
@@ -50778,7 +50785,7 @@ try {
         G.koth = window.__tsMode === 'koth';
         G.zombies = window.__tsMode === 'zombies';
         try {
-          if (window.__tsMode === 'training' && localStorage.getItem('ts_training_done_v1') === '1') {
+          if (window.__tsMode === 'training' && (localStorage.getItem('ts_training_done_v1') === '1' || !window.__TS_TRAINING_ACTIVE)) {
             window.__tsMode = 'team';
             if (typeof window.__tsRefreshArenaLabel === 'function') window.__tsRefreshArenaLabel();
           }
@@ -50942,7 +50949,7 @@ try {
             try {
               g = buildChar('custom_62868', TC[team], botBodyCol, { bot: true, charSpec: botCharSpec });
             } catch (_botBuildErr) {
-              console.warn('[TS] bot buildChar fallback:', bi, _botBuildErr);
+              
               try { g = buildChar('custom_62868', TC[team], 0xe8be9e, { bot: true }); } catch (_) { g = null; }
             }
             // Randomize gender-locked Vault clothes (top, bottom, shoes, back) per bot WITHOUT touching player's vaultState
@@ -50962,7 +50969,7 @@ try {
             }
             // Assign distinct non-sniper weapon per bot (SMG / Pistol / Shotgun / Melee only)
             p.botWp = _botWpPool[bi % _botWpPool.length];
-            if (g) { try { addBotEnergyRifle(g); } catch (_botGunErr) { console.warn('[TS] bot addBotEnergyRifle skipped:', bi, _botGunErr); } }
+            if (g) { try { addBotEnergyRifle(g); } catch (_) {} }
             if (g && hasThree) {
               if (!window.__tsContactShadowMat) {
                 const _scv = document.createElement('canvas'); _scv.width = 64; _scv.height = 64;
@@ -51479,7 +51486,7 @@ try {
             $('tags').appendChild(d);
             p.tag = d;
           }
-          try { respawn(p); } catch (e) { console.warn('[TS] respawn err:', e); }
+          try { respawn(p); } catch (_) {}
         }
 
         G.spawnInit = false;
@@ -51532,7 +51539,7 @@ try {
             });
           } catch (_) {}
         }
-        try { score(); } catch (e) { console.warn('[TS] score() err:', e); }
+        try { score(); } catch (_) {}
         try { zw.forEach(w => { w.visible = G.mode !== 'ffa'; }); } catch (_) {}
         try { if ($('kills')) $('kills').textContent = '0 :قتلاتك'; } catch (_) {}
         try { gunHud(); } catch (_) {}
@@ -51542,7 +51549,7 @@ try {
         if (window.__TS_STATE && typeof window.__TS_STATE.setMode === 'function') window.__TS_STATE.setMode('MATCH');
         document.body.classList.remove('lb');
         try { if ($('lobby')) $('lobby').style.display = 'none'; } catch (_) {}
-        try { place(); } catch (e) { console.warn('[TS] place() err:', e); }
+        try { place(); } catch (_) {}
       }
 
       const careerQuickButton = $('career-quick');
@@ -56778,26 +56785,7 @@ try {
         localStorage.setItem('ts_lang', C.defaultLang);
       }
     } catch (_) {}
-    if (C.showPerfBadge) {
-      const b = document.createElement('div');
-      b.id = 'ts-perf-badge';
-      b.style.cssText = 'position:fixed;top:8px;left:8px;z-index:99999;padding:4px 8px;border-radius:6px;background:rgba(15,23,42,.72);color:#4ade80;font:700 11px/1.2 monospace;pointer-events:none;border:1px solid rgba(74,222,128,.35)';
-      b.textContent = 'FPS --';
-      (document.body || document.documentElement).appendChild(b);
-      let frames = 0, lastT = performance.now();
-      function tickPerf(now) {
-        if (document.hidden) { frames = 0; lastT = now; requestAnimationFrame(tickPerf); return; }
-        frames++;
-        if (now - lastT >= 500) {
-          const fps = Math.round((frames * 1000) / Math.max(1, now - lastT));
-          b.textContent = 'FPS ' + fps;
-          b.style.color = fps >= 50 ? '#4ade80' : (fps >= 30 ? '#facc15' : '#f87171');
-          frames = 0; lastT = now;
-        }
-        requestAnimationFrame(tickPerf);
-      }
-      requestAnimationFrame(tickPerf);
-    }
+
   })();;
 
 // === 17-ts-friends-sidebar-js.js ===
@@ -58496,10 +58484,7 @@ try {
     if (act === 'accept') setTab('friends');
   });
 
-  const swapBtn = $('ts-fs-swap');
-  if (swapBtn) swapBtn.addEventListener('click', () => sendWS({ type: 'switch_team' }));
-  const leaveBtn = $('ts-fs-leave');
-  if (leaveBtn) leaveBtn.addEventListener('click', () => {
+  function leavePartyAction() {
     sendWS({ type: 'leave_party' });
     partyPlayers = [];
     myPartyReady = false;
@@ -58515,7 +58500,7 @@ try {
     updateVoiceUI();
     syncLobby3D();
     try { if (typeof window.__TS_SYNC_LOBBY_SQUAD === 'function') window.__TS_SYNC_LOBBY_SQUAD([], MY_ID); } catch (_) {}
-  });
+  }
   if ($('ts-lmt-swap')) $('ts-lmt-swap').addEventListener('click', (e) => {
     e.stopPropagation();
     const meObj = (Array.isArray(partyPlayers) ? partyPlayers : []).find(x => (x.playerId || x.id) === MY_ID);
@@ -58524,7 +58509,7 @@ try {
   });
   if ($('ts-lmt-leave')) $('ts-lmt-leave').addEventListener('click', (e) => {
     e.stopPropagation();
-    if ($('ts-fs-leave')) $('ts-fs-leave').click();
+    leavePartyAction();
   });
   if ($('ts-lm-mic-part')) $('ts-lm-mic-part').addEventListener('click', (e) => { e.stopPropagation(); togglePartyMic(); });
   if ($('ts-lm-spk-part')) $('ts-lm-spk-part').addEventListener('click', (e) => {
@@ -61804,7 +61789,7 @@ try {
         ? ((_w % 5 === 0 ? '👑 Boss Wave! ' : '🧟 ') + 'Wave ' + _w + ' · ' + _left + ' left')
         : ((_w % 5 === 0 ? '👑 موجة زعيم! ' : '🧟 ') + 'الموجة ' + _w + ' · متبقي ' + _left);
     } else if (waveHud) waveHud.style.display = 'none';
-  }, 50));
+  }, 150));
 })();;
 
 // === 26-ts-v39-loadout.js ===
@@ -64802,7 +64787,7 @@ try {
 // === 37-inline.js ===
 (function(){
   window.__TS_BUILD_VER = 'v4.0-party-fix';
-  console.log('[TS] Build ' + window.__TS_BUILD_VER);
+  
   let _lastErrMsg = '';
   window.__TS_REPORT_ERR = function(where, err) {
     try {
@@ -65093,7 +65078,7 @@ try {
         });
         return true;
       } catch (e) {
-        console.warn('[TS Cloud] Firebase init error:', e);
+        
         return false;
       } finally {
         _fbLoading = null;
@@ -65670,6 +65655,8 @@ try {
     clearTimeout(pulseTimer);
     pulseTimer = setTimeout(() => b.classList.remove('ts-hit-pulse'), 95);
   };
+
+
 
   // Add subtle quick rematch button inside end-of-match overlay if present
   function attachRematchButton() {
