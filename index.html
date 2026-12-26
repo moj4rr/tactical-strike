@@ -17613,6 +17613,36 @@ body.low-fx .ts-peer-mic-badge {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
 }
 
+
+/* Hide lobby mic/team capsule & peer badges inside sub-panels (Characters, Vault, Shop, etc.) */
+body.char-room #ts-lobby-mic-btn,
+body.char-open #ts-lobby-mic-btn,
+body.vault-open #ts-lobby-mic-btn,
+body.shop-open #ts-lobby-mic-btn,
+body.gear-open #ts-lobby-mic-btn,
+body.bp-open #ts-lobby-mic-btn,
+body.career-open #ts-lobby-mic-btn,
+body.battle-open #ts-lobby-mic-btn,
+body.settings-open #ts-lobby-mic-btn,
+body.online-open #ts-lobby-mic-btn,
+body.rewards-open #ts-lobby-mic-btn,
+body.ts-ff-emotes-open #ts-lobby-mic-btn,
+body.char-room .ts-peer-mic-badge,
+body.char-open .ts-peer-mic-badge,
+body.vault-open .ts-peer-mic-badge,
+body.shop-open .ts-peer-mic-badge,
+body.gear-open .ts-peer-mic-badge,
+body.bp-open .ts-peer-mic-badge,
+body.career-open .ts-peer-mic-badge,
+body.battle-open .ts-peer-mic-badge,
+body.settings-open .ts-peer-mic-badge,
+body.online-open .ts-peer-mic-badge,
+body.rewards-open .ts-peer-mic-badge,
+body.ts-ff-emotes-open .ts-peer-mic-badge {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 </style>
 </head>
 <body class="lb">
@@ -50471,6 +50501,7 @@ try {
           document.body.classList.contains('vault-open') ||
           document.body.classList.contains('shop-open') ||
           document.body.classList.contains('char-open') ||
+          document.body.classList.contains('char-room') ||
           document.body.classList.contains('gear-open') ||
           document.body.classList.contains('bp-open') ||
           document.body.classList.contains('career-open') ||
