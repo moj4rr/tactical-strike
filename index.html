@@ -18178,6 +18178,32 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
         </div>
       </div>
 
+      <div class="set-sec" id="set-inspect-sec">
+        <div class="set-hdr">🔍 زر فحص السلاح (داخل المباريات فقط)</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12px;color:#e2e8f0;">
+          <label for="ts-insp-enabled" style="cursor:pointer;font-weight:700;">إظهار زر فحص السلاح</label>
+          <input id="ts-insp-enabled" type="checkbox" checked style="width:18px;height:18px;accent-color:#f59e0b;cursor:pointer;">
+        </div>
+        <div style="display:grid;gap:6px;font-size:11.5px;color:#cbd5e1;">
+          <label style="display:flex;align-items:center;gap:8px;">
+            <span style="min-width:68px;">أفقي (X)</span>
+            <input id="ts-insp-x" type="range" min="2" max="90" value="3" style="flex:1;accent-color:#f59e0b;">
+            <span id="ts-insp-x-val" style="min-width:34px;text-align:left;">3%</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;">
+            <span style="min-width:68px;">عمودي (Y)</span>
+            <input id="ts-insp-y" type="range" min="8" max="86" value="36" style="flex:1;accent-color:#f59e0b;">
+            <span id="ts-insp-y-val" style="min-width:34px;text-align:left;">36%</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;">
+            <span style="min-width:68px;">الحجم</span>
+            <input id="ts-insp-s" type="range" min="75" max="135" value="100" style="flex:1;accent-color:#f59e0b;">
+            <span id="ts-insp-s-val" style="min-width:38px;text-align:left;">100%</span>
+          </label>
+        </div>
+        <button id="ts-insp-reset" type="button" style="margin-top:8px;width:100%;padding:7px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.75);color:#e2e8f0;font-size:11.5px;font-weight:700;cursor:pointer;">↺ إعادة موقع الزر للافتراضي</button>
+      </div>
+
       <div class="set-sec" id="set-exit-sec">
         <div class="r2">
           <button id="b-exit-lobby" type="button" style="width:100%;background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;border:1px solid rgba(248,113,113,0.65);font-weight:900;padding:11px 14px;border-radius:10px;">🚪 الخروج من المباراة والعودة إلى اللوبي</button>
@@ -53044,12 +53070,42 @@ try {
                   _lhOffZ = 0.14 * _rack; _lhOffX = 0.02 * _rack;
                 }
               }
-              gun.position.x = (scoped ? 0 : 0.22) + swayX + leanAmt * 0.045 + _rPosX;
-              gun.position.y = (scoped ? -.34 : -.2) + movingBob + swayY + _breath + _rPosY;
-              gun.position.z = gunBaseZ + kick * .06 + _rPosZ;
-              gun.rotation.x = (scoped ? -.015 : 0) + movingBob * 1.8 + swayY * 1.15 + (P.rel > 0 ? _rRotX : kick * .10 + weaponRecoil * .32);
-              gun.rotation.y = weaponYawRecoil * 1.8 + swayX * 1.35 + (moveSpeed > .04 ? Math.sin(t / 190) * .008 * moveSpeed : 0) + _rRotY;
-              gun.rotation.z = P.rel > 0 ? _rRotZ : (weaponYawRecoil * 1.2 - swayX * 1.6 - leanAmt * 0.08);
+              let _iPosX = 0, _iPosY = 0, _iPosZ = 0, _iRotX = 0, _iRotY = 0, _iRotZ = 0;
+              if (window.__TS_INSPECT_T > 0) {
+                if (P.rel > 0 || scoped || kick > 0.25) {
+                  window.__TS_INSPECT_T = 0;
+                } else {
+                  window.__TS_INSPECT_T = Math.max(0, window.__TS_INSPECT_T - dt);
+                  const _ip = 1 - (window.__TS_INSPECT_T / 2.4);
+                  const _smooth = (v) => v * v * (3 - 2 * v);
+                  let _w = 0, _tilt = 0, _roll = 0;
+                  if (_ip < 0.22) {
+                    const _a = _smooth(_ip / 0.22);
+                    _w = _a; _tilt = _a; _roll = _a;
+                  } else if (_ip < 0.52) {
+                    const _a = (_ip - 0.22) / 0.30;
+                    _w = 1; _tilt = 1 - 0.15 * Math.sin(_a * Math.PI); _roll = 1;
+                  } else if (_ip < 0.78) {
+                    const _a = _smooth((_ip - 0.52) / 0.26);
+                    _w = 1; _tilt = 1 - 1.95 * _a; _roll = 1 - 1.8 * _a;
+                  } else {
+                    const _a = 1 - _smooth((_ip - 0.78) / 0.22);
+                    _w = _a; _tilt = -0.95 * _a; _roll = -0.8 * _a;
+                  }
+                  _iPosX = -0.10 * _w;
+                  _iPosY = 0.075 * _w;
+                  _iPosZ = -0.05 * _w;
+                  _iRotX = 0.22 * _w;
+                  _iRotY = 0.55 * _tilt;
+                  _iRotZ = 0.42 * _roll;
+                }
+              }
+              gun.position.x = (scoped ? 0 : 0.22) + swayX + leanAmt * 0.045 + _rPosX + _iPosX;
+              gun.position.y = (scoped ? -.34 : -.2) + movingBob + swayY + _breath + _rPosY + _iPosY;
+              gun.position.z = gunBaseZ + kick * .06 + _rPosZ + _iPosZ;
+              gun.rotation.x = (scoped ? -.015 : 0) + movingBob * 1.8 + swayY * 1.15 + (P.rel > 0 ? _rRotX : kick * .10 + weaponRecoil * .32) + _iRotX;
+              gun.rotation.y = weaponYawRecoil * 1.8 + swayX * 1.35 + (moveSpeed > .04 ? Math.sin(t / 190) * .008 * moveSpeed : 0) + _rRotY + _iRotY;
+              gun.rotation.z = (P.rel > 0 ? _rRotZ : (weaponYawRecoil * 1.2 - swayX * 1.6 - leanAmt * 0.08)) + _iRotZ;
               // Apply per-weapon two-handed gloved grip poses + shotgun pump recoil
               if (window.__fpHandR && window.__fpHandL && window.__fpHandPoses) {
                 const _pose = window.__fpHandPoses[_wb] || window.__fpHandPoses.smg;
@@ -57253,6 +57309,7 @@ try {
           '</div>' +
         '</div>' +
         '<div class="ts-fr-card-acts">' +
+          ((f.online && f.status === 'in_match') ? ('<button class="ts-fs-btn invite-only" data-act="spectate" data-id="' + fid + '" type="button" style="background:rgba(56,189,248,0.22);border-color:rgba(56,189,248,0.65);color:#bae6fd">👁 مشاهدة</button>') : '') +
           '<button class="ts-fs-btn invite-only" data-act="invite" data-id="' + fid + '" type="button">➕ دعوة</button>' +
           '<button class="ts-fs-btn del" data-act="del" data-id="' + fid + '" type="button">✕</button>' +
         '</div>' +
@@ -57311,6 +57368,7 @@ try {
             '<div class="ts-lfd-st">' + statusLabel(f) + '</div>' +
           '</div>' +
         '</div>' +
+        ((f.online && f.status === 'in_match') ? ('<button type="button" class="ts-lfd-inv" data-lfd-spec="' + fid + '" title="مشاهدة المباراة" style="background:rgba(56,189,248,0.25);border-color:rgba(56,189,248,0.65);margin-inline-end:4px">👁</button>') : '') +
         '<button type="button" class="ts-lfd-inv" data-lfd-inv="' + fid + '" title="دعوة للفريق">+</button>' +
       '</div>';
     }).join('');
@@ -57322,6 +57380,14 @@ try {
         sendWS({ type: 'invite_friend', targetId: tid, relation: 'ally', roomMode: (window.__tsMode || 'team'), map: (window.__selectedMap || 'port') });
         if (typeof window.__TS_ENTER_SQUAD_VIEW === 'function') window.__TS_ENTER_SQUAD_VIEW('تم إرسال دعوة للفريق بنجاح');
         else showToast('تم إرسال الدعوة ✓');
+      };
+    });
+    dl.querySelectorAll('[data-lfd-spec]').forEach(btn => {
+      btn.onclick = (ev) => {
+        ev.stopPropagation();
+        const tid = btn.getAttribute('data-lfd-spec');
+        if (!tid) return;
+        sendWS({ type: 'spectate_friend', targetId: tid });
       };
     });
   }
@@ -58588,6 +58654,14 @@ try {
           setTimeout(_confirmPartyEntry, 1200);
           return;
         }
+        if (data.type === 'spectate_start' || data.type === 'spectate_error' || data.type === 'spectate_end') {
+          if (typeof window.__TS_SPECTATE_EVENT === 'function') window.__TS_SPECTATE_EVENT(data);
+          return;
+        }
+        if (window.__TS_SPECTATING && (data.type === 'state' || data.type === 'kill' || data.type === 'bot_kill' || data.type === 'room_forfeit')) {
+          if (typeof window.__TS_SPECTATE_EVENT === 'function') window.__TS_SPECTATE_EVENT(data);
+          return;
+        }
         if (data.type === 'pong' || data.type === 'state' || data.type === 'hit' || data.type === 'shoot' || data.type === 'kill' || data.type === 'chat' || data.type === 'bots_state' || data.type === 'match_sync' || data.type === 'reload' || data.type === 'grenade' || data.type === 'ability' || data.type === 'bot_shot' || data.type === 'bot_hit' || data.type === 'bot_kill') {
           syncGlobalONL(data);
         }
@@ -58670,6 +58744,14 @@ try {
       saveFriends();
       renderFriends();
       sendWS({ type: 'remove_friend', targetId: fid });
+      return;
+    }
+    if (act === 'spectate') {
+      if (!sendWS({ type: 'spectate_friend', targetId: fid })) {
+        showToast('غير متصل بالسيرفر حالياً');
+      } else {
+        showToast('👁 جارٍ الاتصال بالبث المباشر للمباراة...');
+      }
       return;
     }
     if (act === 'invite' || act === 'ally' || act === 'enemy') {
@@ -66492,6 +66574,543 @@ try {
     } else {
       ensureEls();
     }
+  })();
+
+  /* === TS LIVE SPECTATE FRIEND HUD === */
+  (function () {
+    if (window.__TS_SPEC_HUD_INIT) return;
+    window.__TS_SPEC_HUD_INIT = true;
+    window.__TS_SPECTATING = false;
+
+    const css = document.createElement('style');
+    css.id = 'ts-spec-hud-style';
+    css.textContent = `
+      #ts-spec-hud {
+        position: fixed;
+        inset: 0;
+        z-index: 99995;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 18px 14px;
+        background: radial-gradient(circle at top, rgba(14, 30, 52, 0.92), rgba(7, 11, 20, 0.95));
+        backdrop-filter: blur(8px);
+        color: #f8fafc;
+        font-family: inherit;
+        direction: rtl;
+        box-sizing: border-box;
+      }
+      #ts-spec-hud.open { display: flex; }
+      .ts-spec-top {
+        width: min(760px, 100%);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 16px;
+        border-radius: 16px;
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid rgba(56, 189, 248, 0.55);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      }
+      .ts-spec-badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 800;
+        color: #e0f2fe;
+      }
+      .ts-spec-live {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(239, 68, 68, 0.25);
+        border: 1px solid rgba(248, 113, 113, 0.7);
+        color: #fecaca;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .ts-spec-meta {
+        font-size: 12px;
+        color: #94a3b8;
+        font-weight: 600;
+      }
+      .ts-spec-exit {
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(248, 113, 113, 0.65);
+        background: rgba(239, 68, 68, 0.22);
+        color: #fee2e2;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .ts-spec-body {
+        width: min(760px, 100%);
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.25fr 0.75fr;
+        gap: 12px;
+        margin-top: 12px;
+        min-height: 0;
+        overflow: hidden;
+      }
+      @media (max-width: 680px) {
+        .ts-spec-body { grid-template-columns: 1fr; overflow-y: auto; }
+      }
+      .ts-spec-card {
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 16px;
+        padding: 12px;
+        overflow-y: auto;
+      }
+      .ts-spec-title {
+        font-size: 12px;
+        font-weight: 800;
+        color: #7dd3fc;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .ts-spec-nav {
+        display: inline-flex;
+        gap: 6px;
+      }
+      .ts-spec-nav button {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(30, 41, 59, 0.8);
+        color: #f8fafc;
+        cursor: pointer;
+      }
+      .ts-spec-focus {
+        padding: 12px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(30, 41, 59, 0.65));
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        margin-bottom: 10px;
+      }
+      .ts-spec-hpbar {
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+        margin-top: 6px;
+      }
+      .ts-spec-hpfill {
+        height: 100%;
+        background: linear-gradient(90deg, #22c55e, #4ade80);
+        transition: width 0.2s ease;
+      }
+      .ts-spec-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 9px;
+        border-radius: 10px;
+        margin-bottom: 6px;
+        background: rgba(30, 41, 59, 0.55);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .ts-spec-row.active {
+        border-color: rgba(56, 189, 248, 0.75);
+        background: rgba(14, 165, 233, 0.18);
+      }
+      .ts-spec-team-b { color: #60a5fa; font-weight: 800; }
+      .ts-spec-team-r { color: #f87171; font-weight: 800; }
+      .ts-spec-feed-item {
+        font-size: 12px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        background: rgba(30, 41, 59, 0.65);
+        margin-bottom: 6px;
+        border-right: 3px solid #38bdf8;
+      }
+    `;
+    document.head.appendChild(css);
+
+    const state = {
+      players: new Map(), // id -> { playerId, name, team, hp, alive, kills, deaths, x, y, z }
+      focusId: null,
+      mode: 'team',
+      map: 'port',
+      feed: []
+    };
+
+    function escS(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function ensureHud() {
+      let hud = document.getElementById('ts-spec-hud');
+      if (hud) return hud;
+      hud = document.createElement('div');
+      hud.id = 'ts-spec-hud';
+      hud.innerHTML =
+        '<div class="ts-spec-top">' +
+          '<div>' +
+            '<div class="ts-spec-badge"><span class="ts-spec-live">● LIVE</span><span id="ts-spec-head-name">مشاهدة المباراة</span></div>' +
+            '<div class="ts-spec-meta" id="ts-spec-head-meta">—</div>' +
+          '</div>' +
+          '<button type="button" class="ts-spec-exit" id="ts-spec-exit-btn">✕ خروج من المشاهدة</button>' +
+        '</div>' +
+        '<div class="ts-spec-body">' +
+          '<div class="ts-spec-card">' +
+            '<div class="ts-spec-title"><span>اللاعب المتابَع واللاعبون</span><span class="ts-spec-nav"><button type="button" id="ts-spec-prev" title="السابق">▶</button><button type="button" id="ts-spec-next" title="التالي">◀</button></span></div>' +
+            '<div class="ts-spec-focus" id="ts-spec-focus"></div>' +
+            '<div id="ts-spec-list"></div>' +
+          '</div>' +
+          '<div class="ts-spec-card">' +
+            '<div class="ts-spec-title"><span>أحداث المباراة المباشرة</span></div>' +
+            '<div id="ts-spec-feed"></div>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(hud);
+      hud.querySelector('#ts-spec-exit-btn').onclick = () => {
+        closeSpectate(true);
+      };
+      hud.querySelector('#ts-spec-prev').onclick = () => cycleFocus(-1);
+      hud.querySelector('#ts-spec-next').onclick = () => cycleFocus(1);
+      return hud;
+    }
+
+    function cycleFocus(dir) {
+      const ids = Array.from(state.players.keys());
+      if (!ids.length) return;
+      let idx = ids.indexOf(state.focusId);
+      if (idx < 0) idx = 0;
+      idx = (idx + dir + ids.length) % ids.length;
+      state.focusId = ids[idx];
+      renderHud();
+    }
+
+    function renderHud() {
+      const hud = document.getElementById('ts-spec-hud');
+      if (!hud || !window.__TS_SPECTATING) return;
+      const focus = state.players.get(state.focusId) || Array.from(state.players.values())[0];
+      if (focus) state.focusId = focus.playerId;
+
+      const headName = hud.querySelector('#ts-spec-head-name');
+      const headMeta = hud.querySelector('#ts-spec-head-meta');
+      if (headName) headName.textContent = focus ? ('مشاهدة: ' + focus.name) : 'مشاهدة المباراة';
+      if (headMeta) headMeta.textContent = 'المود: ' + state.mode + ' · الخريطة: ' + state.map;
+
+      const focusEl = hud.querySelector('#ts-spec-focus');
+      if (focusEl && focus) {
+        const hp = Math.max(0, Math.min(100, Math.round(Number(focus.hp ?? 100))));
+        const tCls = focus.team === 'r' ? 'ts-spec-team-r' : 'ts-spec-team-b';
+        const tLbl = focus.team === 'r' ? 'الفريق الأحمر' : 'الفريق الأزرق';
+        focusEl.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center">' +
+            '<strong style="font-size:15px">' + escS(focus.name) + '</strong>' +
+            '<span class="' + tCls + '" style="font-size:12px">' + tLbl + '</span>' +
+          '</div>' +
+          '<div style="display:flex;gap:14px;font-size:12px;color:#cbd5e1;margin-top:6px">' +
+            '<span>الصحة: <b>' + (focus.alive === false ? 'مُقصى' : hp + '%') + '</b></span>' +
+            '<span>قتلات: <b>' + (focus.kills || 0) + '</b></span>' +
+            '<span>وفيات: <b>' + (focus.deaths || 0) + '</b></span>' +
+          '</div>' +
+          '<div class="ts-spec-hpbar"><div class="ts-spec-hpfill" style="width:' + (focus.alive === false ? 0 : hp) + '%;' + (hp < 35 ? 'background:linear-gradient(90deg,#ef4444,#f87171)' : '') + '"></div></div>';
+      }
+
+      const listEl = hud.querySelector('#ts-spec-list');
+      if (listEl) {
+        listEl.innerHTML = Array.from(state.players.values()).map(pl => {
+          const hp = Math.max(0, Math.min(100, Math.round(Number(pl.hp ?? 100))));
+          const tCls = pl.team === 'r' ? 'ts-spec-team-r' : 'ts-spec-team-b';
+          return '<div class="ts-spec-row' + (pl.playerId === state.focusId ? ' active' : '') + '" data-spec-id="' + escS(pl.playerId) + '">' +
+            '<span><span class="' + tCls + '">●</span> ' + escS(pl.name) + '</span>' +
+            '<span style="color:#cbd5e1">' + (pl.alive === false ? '💀' : ('❤️ ' + hp)) + ' · 🎯 ' + (pl.kills || 0) + '</span>' +
+          '</div>';
+        }).join('');
+        listEl.querySelectorAll('[data-spec-id]').forEach(row => {
+          row.onclick = () => {
+            state.focusId = row.getAttribute('data-spec-id');
+            renderHud();
+          };
+        });
+      }
+
+      const feedEl = hud.querySelector('#ts-spec-feed');
+      if (feedEl) {
+        feedEl.innerHTML = state.feed.length
+          ? state.feed.map(item => '<div class="ts-spec-feed-item">' + escS(item) + '</div>').join('')
+          : '<div style="font-size:12px;color:#94a3b8">بانتظار أحداث جديدة من المباراة...</div>';
+      }
+    }
+
+    function pushFeed(txt) {
+      state.feed.unshift(txt);
+      if (state.feed.length > 10) state.feed.length = 10;
+    }
+
+    function closeSpectate(sendStop) {
+      window.__TS_SPECTATING = false;
+      const hud = document.getElementById('ts-spec-hud');
+      if (hud) hud.classList.remove('open');
+      if (sendStop && window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
+        try { window.__TS_FRIENDS_API.sendWS({ type: 'spectate_stop' }); } catch (_) {}
+      }
+    }
+
+    window.__TS_SPECTATE_EVENT = function (data) {
+      if (!data) return;
+      if (data.type === 'spectate_error') {
+        try { if (typeof toast === 'function') toast(data.message || 'تعذّر بدء المشاهدة'); } catch (_) {}
+        return;
+      }
+      if (data.type === 'spectate_end' || data.type === 'room_forfeit') {
+        closeSpectate(false);
+        try { if (typeof toast === 'function') toast(data.message || 'انتهت المباراة'); } catch (_) {}
+        return;
+      }
+      if (data.type === 'spectate_start') {
+        state.players.clear();
+        state.feed = [];
+        state.mode = data.mode || 'team';
+        state.map = data.map || 'port';
+        state.focusId = data.targetId || null;
+        (Array.isArray(data.players) ? data.players : []).forEach(pl => {
+          const id = pl.playerId || pl.id;
+          if (!id) return;
+          state.players.set(id, {
+            playerId: id,
+            name: pl.name || ('لاعب #' + String(id).slice(-4)),
+            team: pl.team || 'b',
+            hp: 100,
+            alive: true,
+            kills: 0,
+            deaths: 0
+          });
+        });
+        // Close friends drawer if open
+        try {
+          const fsClose = document.getElementById('ts-fs-close');
+          const fsPanel = fsClose && fsClose.closest('.open');
+          if (fsPanel && fsClose) fsClose.click();
+        } catch (_) {}
+        window.__TS_SPECTATING = true;
+        pushFeed('بدأت مشاهدة ' + (data.targetName || 'صديقك'));
+        ensureHud().classList.add('open');
+        renderHud();
+        return;
+      }
+      if (!window.__TS_SPECTATING) return;
+      if (data.type === 'state' && data.fromId) {
+        let pl = state.players.get(data.fromId);
+        if (!pl) {
+          pl = { playerId: data.fromId, name: data.name || ('لاعب #' + String(data.fromId).slice(-4)), team: data.team || 'b', hp: 100, alive: true, kills: 0, deaths: 0 };
+          state.players.set(data.fromId, pl);
+        }
+        if (typeof data.hp === 'number') pl.hp = data.hp;
+        if (typeof data.alive === 'boolean') pl.alive = data.alive;
+        if (typeof data.team === 'string') pl.team = data.team;
+        if (typeof data.kills === 'number') pl.kills = data.kills;
+        if (typeof data.deaths === 'number') pl.deaths = data.deaths;
+        if (typeof data.name === 'string' && data.name) pl.name = data.name;
+        renderHud();
+      } else if (data.type === 'kill' || data.type === 'bot_kill') {
+        const killerName = data.killerName || (data.killerId && state.players.get(data.killerId)?.name) || 'لاعب';
+        const victimName = data.victimName || (data.victimId && state.players.get(data.victimId)?.name) || 'خصم';
+        if (data.killerId && state.players.has(data.killerId)) {
+          state.players.get(data.killerId).kills = (state.players.get(data.killerId).kills || 0) + 1;
+        }
+        if (data.victimId && state.players.has(data.victimId)) {
+          const v = state.players.get(data.victimId);
+          v.deaths = (v.deaths || 0) + 1;
+          v.alive = false;
+          v.hp = 0;
+        }
+        pushFeed('⚔️ ' + killerName + ' أقصى ' + victimName);
+        renderHud();
+      }
+    };
+  })();
+
+  /* === TS WEAPON INSPECT BUTTON (Solo + Multiplayer, customizable in Settings) === */
+  (function () {
+    if (window.__TS_INSPECT_INIT) return;
+    window.__TS_INSPECT_INIT = true;
+    window.__TS_INSPECT_T = 0;
+
+    const STORE_KEY = 'ts_inspect_cfg_v1';
+    const DEF = { enabled: true, x: 3, y: 36, s: 100 };
+
+    function loadCfg() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return { ...DEF };
+        const o = JSON.parse(raw);
+        return {
+          enabled: o.enabled !== false,
+          x: Math.max(2, Math.min(90, Number(o.x) || DEF.x)),
+          y: Math.max(8, Math.min(86, Number(o.y) || DEF.y)),
+          s: Math.max(75, Math.min(135, Number(o.s) || DEF.s))
+        };
+      } catch (_) {
+        return { ...DEF };
+      }
+    }
+    function saveCfg(c) {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(c)); } catch (_) {}
+    }
+
+    let cfg = loadCfg();
+    let previewUntil = 0;
+
+    const css = document.createElement('style');
+    css.id = 'ts-inspect-style';
+    css.textContent = `
+      #ts-inspect-btn {
+        position: fixed;
+        z-index: 65;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(251, 191, 36, 0.72);
+        background: rgba(15, 23, 42, 0.72);
+        color: #fde68a;
+        font-size: 19px;
+        line-height: 1;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+        backdrop-filter: blur(5px);
+        cursor: pointer;
+        user-select: none;
+        touch-action: manipulation;
+        transform-origin: center center;
+        transition: transform 0.14s ease, border-color 0.14s ease;
+      }
+      #ts-inspect-btn:active {
+        border-color: #fde047;
+      }
+      #ts-inspect-btn.ts-insp-show {
+        display: flex;
+      }
+      body.lb #ts-inspect-btn:not(.ts-insp-preview),
+      body.battle-open #ts-inspect-btn:not(.ts-insp-preview),
+      body.vault-open #ts-inspect-btn:not(.ts-insp-preview),
+      body.shop-open #ts-inspect-btn:not(.ts-insp-preview),
+      body.char-open #ts-inspect-btn:not(.ts-insp-preview),
+      body.char-room #ts-inspect-btn:not(.ts-insp-preview),
+      body.gear-open #ts-inspect-btn:not(.ts-insp-preview),
+      body.bp-open #ts-inspect-btn:not(.ts-insp-preview),
+      body.career-open #ts-inspect-btn:not(.ts-insp-preview) {
+        display: none !important;
+      }
+    `;
+    document.head.appendChild(css);
+
+    function ensureBtn() {
+      let btn = document.getElementById('ts-inspect-btn');
+      if (btn) return btn;
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'ts-inspect-btn';
+      btn.title = 'فحص السلاح';
+      btn.setAttribute('aria-label', 'فحص السلاح');
+      btn.textContent = '🔍';
+      btn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+      });
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (window.__TS_SPECTATING) return;
+        window.__TS_INSPECT_T = 2.4;
+      });
+      document.body.appendChild(btn);
+      applyBtn();
+      return btn;
+    }
+
+    function applyBtn() {
+      const btn = document.getElementById('ts-inspect-btn');
+      if (!btn) return;
+      btn.style.left = cfg.x + 'vw';
+      btn.style.top = cfg.y + 'vh';
+      btn.style.right = 'auto';
+      btn.style.bottom = 'auto';
+      btn.style.transform = 'scale(' + (cfg.s / 100).toFixed(2) + ')';
+    }
+
+    function isInActiveMatch() {
+      try {
+        if (window.__TS_SPECTATING) return false;
+        const b = document.body;
+        if (!b || b.classList.contains('lb')) return false;
+        if (b.classList.contains('battle-open') || b.classList.contains('vault-open') || b.classList.contains('shop-open') || b.classList.contains('char-open') || b.classList.contains('char-room') || b.classList.contains('gear-open') || b.classList.contains('bp-open') || b.classList.contains('career-open')) return false;
+        const refs = (typeof window.__TS_GET_LOBBY_REFS === 'function') ? window.__TS_GET_LOBBY_REFS() : null;
+        if (refs && refs.G) return !!(refs.G.on && !refs.G.lobby);
+        return b.classList.contains('ts-match-focus');
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function syncVisibility() {
+      const btn = ensureBtn();
+      const preview = Date.now() < previewUntil;
+      btn.classList.toggle('ts-insp-preview', preview && cfg.enabled);
+      btn.classList.toggle('ts-insp-show', (cfg.enabled && (isInActiveMatch() || preview)));
+      if (preview && cfg.enabled) btn.style.zIndex = '100001';
+      else btn.style.zIndex = '65';
+    }
+
+    function bindSettings() {
+      const en = document.getElementById('ts-insp-enabled');
+      const sx = document.getElementById('ts-insp-x');
+      const sy = document.getElementById('ts-insp-y');
+      const ss = document.getElementById('ts-insp-s');
+      const vx = document.getElementById('ts-insp-x-val');
+      const vy = document.getElementById('ts-insp-y-val');
+      const vs = document.getElementById('ts-insp-s-val');
+      const rst = document.getElementById('ts-insp-reset');
+      if (!en || !sx || !sy || !ss || en.dataset.bound) return;
+      en.dataset.bound = '1';
+
+      const reflect = () => {
+        en.checked = !!cfg.enabled;
+        sx.value = String(cfg.x);
+        sy.value = String(cfg.y);
+        ss.value = String(cfg.s);
+        if (vx) vx.textContent = cfg.x + '%';
+        if (vy) vy.textContent = cfg.y + '%';
+        if (vs) vs.textContent = cfg.s + '%';
+        applyBtn();
+        syncVisibility();
+      };
+      const bumpPreview = () => { previewUntil = Date.now() + 2600; syncVisibility(); };
+
+      en.addEventListener('change', () => { cfg.enabled = en.checked; saveCfg(cfg); bumpPreview(); reflect(); });
+      sx.addEventListener('input', () => { cfg.x = Number(sx.value); saveCfg(cfg); bumpPreview(); reflect(); });
+      sy.addEventListener('input', () => { cfg.y = Number(sy.value); saveCfg(cfg); bumpPreview(); reflect(); });
+      ss.addEventListener('input', () => { cfg.s = Number(ss.value); saveCfg(cfg); bumpPreview(); reflect(); });
+      if (rst) rst.addEventListener('click', () => { cfg = { ...DEF }; saveCfg(cfg); bumpPreview(); reflect(); });
+      reflect();
+    }
+
+    function boot() {
+      ensureBtn();
+      bindSettings();
+      syncVisibility();
+      setInterval(syncVisibility, 450);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
   })();
   </script>
 </body>

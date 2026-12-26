@@ -91,6 +91,7 @@ function _persistQueuedInvites() {
 // ===== Runtime State =====
 const clientsById = new Map(); // playerId -> Set<ws>
 const rooms = new Map();       // roomCode -> { code, hostId, mode, map, fillBots, inMatch, players: Map<playerId, playerObj> }
+const playerSpectating = new Map(); // spectatorId -> roomCode
 const queuedInvites = new Map(); // targetId -> Array<inviteObj> (held while target is in_match)
 try {
   const _nowInit = Date.now();
@@ -409,11 +410,34 @@ function broadcastRoomState(room) {
     sendToPlayer(p.id, msg);
   }
 }
+const SPECTATOR_RELAY_TYPES = new Set(['state', 'kill', 'bot_kill', 'bots_state', 'match_sync', 'room_forfeit', 'party_chat']);
+function stopSpectating(pid) {
+  const code = playerSpectating.get(pid);
+  if (!code) return;
+  playerSpectating.delete(pid);
+  const r = rooms.get(code);
+  if (r && r.spectators) r.spectators.delete(pid);
+}
+function notifySpectatorsEnd(room, message) {
+  if (!room || !room.spectators || !room.spectators.size) return;
+  for (const sid of Array.from(room.spectators)) {
+    playerSpectating.delete(sid);
+    sendToPlayer(sid, { type: 'spectate_end', message: message || 'انتهت المباراة' });
+  }
+  room.spectators.clear();
+}
 function broadcastToRoom(room, msg, excludeId) {
   if (!room) return;
   for (const p of room.players.values()) {
     if (excludeId && p.id === excludeId) continue;
     sendToPlayer(p.id, msg);
+  }
+  if (room.spectators && room.spectators.size && msg && SPECTATOR_RELAY_TYPES.has(msg.type)) {
+    for (const sid of Array.from(room.spectators)) {
+      if (excludeId && sid === excludeId) continue;
+      if (!isOnline(sid)) { room.spectators.delete(sid); playerSpectating.delete(sid); continue; }
+      sendToPlayer(sid, msg);
+    }
   }
 }
 function findRoomOfPlayer(pid) {
@@ -440,6 +464,7 @@ function checkRoomForfeit(room) {
       m.ready = (m.id === room.hostId);
     }
     broadcastToRoom(room, { type: 'room_forfeit', winnerTeam, matchId: mid, roomCode: room.code });
+    notifySpectatorsEnd(room, 'انتهت المباراة');
     broadcastRoomState(room);
   }
 }
@@ -487,7 +512,7 @@ function setCorsHeaders(res) {
 }
 
 // ===== Embedded PWA Assets (sw.js & manifest.json) =====
-const EMBEDDED_SW_JS = "const CACHE_NAME = 'tactical-strike-v26';\nconst STATIC_ASSETS = ['./', './index.html', './manifest.json'];\n\nself.addEventListener('install', (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME)\n      .then((cache) => cache.addAll(STATIC_ASSETS).catch(() => {}))\n      .then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener('activate', (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener('message', (event) => {\n  if (event.data && event.data.type === 'SKIP_WAITING') {\n    self.skipWaiting();\n  }\n});\n\n// Network-first for HTML/navigation so players ALWAYS get fresh updates immediately\nself.addEventListener('fetch', (event) => {\n  const req = event.request;\n  if (req.method !== 'GET') return;\n  const url = new URL(req.url);\n  if (url.origin !== self.location.origin) return;\n\n  const isHtml = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');\n  if (isHtml) {\n    event.respondWith(\n      fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))\n    );\n    return;\n  }\n\n  event.respondWith(\n    caches.match(req).then((cached) => {\n      const networkFetch = fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => cached);\n      return cached || networkFetch;\n    })\n  );\n});\n";
+const EMBEDDED_SW_JS = "const CACHE_NAME = 'tactical-strike-v28';\nconst STATIC_ASSETS = ['./', './index.html', './manifest.json'];\n\nself.addEventListener('install', (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME)\n      .then((cache) => cache.addAll(STATIC_ASSETS).catch(() => {}))\n      .then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener('activate', (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener('message', (event) => {\n  if (event.data && event.data.type === 'SKIP_WAITING') {\n    self.skipWaiting();\n  }\n});\n\n// Network-first for HTML/navigation so players ALWAYS get fresh updates immediately\nself.addEventListener('fetch', (event) => {\n  const req = event.request;\n  if (req.method !== 'GET') return;\n  const url = new URL(req.url);\n  if (url.origin !== self.location.origin) return;\n\n  const isHtml = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');\n  if (isHtml) {\n    event.respondWith(\n      fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))\n    );\n    return;\n  }\n\n  event.respondWith(\n    caches.match(req).then((cached) => {\n      const networkFetch = fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => cached);\n      return cached || networkFetch;\n    })\n  );\n});\n";
 const EMBEDDED_MANIFEST_JSON = "{\n  \"name\": \"Tactical Strike\",\n  \"short_name\": \"TacticalStrike\",\n  \"description\": \"\u0644\u0639\u0628\u0629 \u062a\u0635\u0648\u064a\u0628 \u0648\u0623\u0643\u0634\u0646 \u0623\u0648\u0646\u0644\u0627\u064a\u0646 \u0645\u062a\u0639\u062f\u062f\u0629 \u0627\u0644\u0644\u0627\u0639\u0628\u064a\u0646 \u0645\u0639 \u0623\u0635\u062f\u0642\u0627\u0621 \u0648\u063a\u0631\u0641 \u0648\u0645\u0647\u0645\u0627\u062a \u064a\u0648\u0645\u064a\u0629.\",\n  \"start_url\": \"./index.html\",\n  \"scope\": \"./\",\n  \"display\": \"standalone\",\n  \"orientation\": \"landscape\",\n  \"background_color\": \"#0b0e14\",\n  \"theme_color\": \"#0b0e14\",\n  \"lang\": \"ar\",\n  \"dir\": \"rtl\",\n  \"icons\": [\n    {\n      \"src\": \"./icon-192.png\",\n      \"sizes\": \"192x192\",\n      \"type\": \"image/png\",\n      \"purpose\": \"any maskable\"\n    },\n    {\n      \"src\": \"./icon-512.png\",\n      \"sizes\": \"512x512\",\n      \"type\": \"image/png\",\n      \"purpose\": \"any maskable\"\n    }\n  ]\n}";
 
 // ===== HTTP Server =====
@@ -956,6 +981,48 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    // 10a-4. Spectate Friend (read-only live match viewer)
+    if (msg.type === 'spectate_friend') {
+      const targetId = String(msg.targetId || '').trim();
+      if (!targetId || targetId === pid) return;
+      const myRoom = findRoomOfPlayer(pid);
+      if (myRoom && myRoom.inMatch) {
+        sendToPlayer(pid, { type: 'spectate_error', message: 'لا يمكنك المشاهدة وأنت داخل مباراة' });
+        return;
+      }
+      const targetRoom = findRoomOfPlayer(targetId);
+      if (!targetRoom || !targetRoom.inMatch || !targetRoom.activeMatch) {
+        sendToPlayer(pid, { type: 'spectate_error', message: 'صديقك ليس داخل مباراة حالياً' });
+        return;
+      }
+      stopSpectating(pid);
+      if (!targetRoom.spectators) targetRoom.spectators = new Set();
+      targetRoom.spectators.add(pid);
+      playerSpectating.set(pid, targetRoom.code);
+      const tPlayer = targetRoom.players.get(targetId);
+      const playersArr = Array.from(targetRoom.players.values()).map((pl) => ({
+        playerId: pl.id,
+        name: pl.name || store.names[pl.id] || ('لاعب #' + String(pl.id || '').slice(-4)),
+        team: pl.team || 'b',
+        inMatch: pl.inMatch !== false
+      }));
+      sendToPlayer(pid, {
+        type: 'spectate_start',
+        targetId,
+        targetName: (tPlayer && tPlayer.name) || store.names[targetId] || ('لاعب #' + targetId.slice(-4)),
+        roomCode: targetRoom.code,
+        mode: targetRoom.mode || 'team',
+        map: targetRoom.map || 'port',
+        matchId: targetRoom.activeMatch.matchId || null,
+        players: playersArr
+      });
+      return;
+    }
+    if (msg.type === 'spectate_stop') {
+      stopSpectating(pid);
+      return;
+    }
+
     // 10a-3. Party / Team Text Chat Relay
     if (msg.type === 'party_chat') {
       const room = findRoomOfPlayer(pid);
@@ -1358,6 +1425,7 @@ wss.on('connection', (ws, req) => {
       }
       const anyStillIn = Array.from(room.players.values()).some((m) => m.inMatch);
       if (!anyStillIn) {
+        notifySpectatorsEnd(room, 'انتهت المباراة');
         room.inMatch = false;
         room.activeMatch = null;
         room._seenHitIds = new Map();
@@ -1483,6 +1551,7 @@ wss.on('connection', (ws, req) => {
         const timer = setTimeout(() => {
           disconnectTimers.delete(pid);
           if (!isOnline(pid)) {
+            stopSpectating(pid);
             leaveCurrentRoom(pid);
             notifyFriendsPresence(pid);
           }
