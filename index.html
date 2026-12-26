@@ -17643,6 +17643,271 @@ body.ts-ff-emotes-open .ts-peer-mic-badge {
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* === Step 1: Enhanced Kill Feed & Multi-Kill Banner === */
+#ts-kill-feed {
+  position: fixed;
+  top: 112px;
+  left: 104px;
+  z-index: 380;
+  display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  pointer-events: none;
+  max-width: 210px;
+}
+body.in-match:not(.lb):not(.settings-open):not(.ts-training-on) #ts-kill-feed {
+  display: flex;
+}
+.ts-kf-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(8, 12, 22, 0.68);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #f8fafc;
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  direction: rtl;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  animation: tsKfIn 0.18s ease-out;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.ts-kf-row.fade { opacity: 0; transform: translateX(14px); }
+.ts-kf-row .kf-k.ally { color: #38bdf8; }
+.ts-kf-row .kf-k.me { color: #fde047; }
+.ts-kf-row .kf-k.enemy { color: #f87171; }
+.ts-kf-row .kf-v.ally { color: #93c5fd; }
+.ts-kf-row .kf-v.enemy { color: #fca5a5; }
+.ts-kf-row .kf-ic { font-size: 11.5px; opacity: 0.92; }
+@keyframes tsKfIn {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+#kfx .kf-streak {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+}
+body.low-fx .ts-kf-row { box-shadow: none; background: rgba(8, 12, 22, 0.85); }
+
+/* === Step 2: Ranked & Seasons System === */
+#ts-rank-pill {
+  position: fixed;
+  top: 66px;
+  left: 16px;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(10, 15, 28, 0.82);
+  border: 1px solid rgba(253, 224, 71, 0.45);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  direction: rtl;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+  transition: transform 0.14s ease;
+}
+#ts-rank-pill:active { transform: scale(0.95); }
+body.lb:not(.char-room):not(.char-open):not(.vault-open):not(.shop-open):not(.shop-tryon):not(.gear-open):not(.bp-open):not(.career-open):not(.battle-open):not(.settings-open):not(.online-open):not(.rewards-open):not(.pirate-crate-open):not(.ts-friends-open):not(.ts-training-on):not(.ts-onboarding-active):not(.ts-ff-emotes-open) #ts-rank-pill {
+  display: inline-flex;
+}
+body.low-fx #ts-rank-pill { box-shadow: none; background: rgba(10, 15, 28, 0.92); }
+#ts-rank-pill .rk-pts { color: #fde047; font-size: 10.5px; }
+#ts-rank-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9800;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 6, 14, 0.72);
+  direction: rtl;
+  padding: 16px;
+}
+#ts-rank-modal.open { display: flex; }
+#ts-rank-card {
+  width: min(460px, 92vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.97), rgba(8, 12, 22, 0.98));
+  border: 1px solid rgba(253, 224, 71, 0.45);
+  border-radius: 14px;
+  padding: 11px 14px;
+  color: #f8fafc;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+}
+.rk-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+.rk-close { background: rgba(148,163,184,0.18); border: 1px solid rgba(148,163,184,0.35); color: #f8fafc; width: 26px; height: 26px; border-radius: 7px; cursor: pointer; font-weight: 900; }
+.rk-hero { text-align: center; padding: 7px 10px; border-radius: 10px; background: rgba(30, 41, 59, 0.65); margin-bottom: 7px; }
+.rk-hero .rk-ic { font-size: 22px; display: inline-block; vertical-align: middle; margin-left: 5px; }
+.rk-hero .rk-name { display: inline-block; font-size: 15px; font-weight: 900; color: #fde047; vertical-align: middle; }
+.rk-hero .rk-sub { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+.rk-bar { height: 6px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden; margin-top: 6px; }
+.rk-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); border-radius: 999px; }
+.rk-stats { display: flex; gap: 6px; margin-bottom: 7px; }
+.rk-stat { flex: 1; text-align: center; background: rgba(30,41,59,0.55); border-radius: 9px; padding: 5px 4px; font-size: 10px; color: #cbd5e1; }
+.rk-stat b { display: block; font-size: 13px; color: #f8fafc; }
+.rk-tiers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+.rk-tier { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; border-radius: 7px; background: rgba(30,41,59,0.4); font-size: 10.5px; }
+.rk-tier:last-child { grid-column: span 2; }
+.rk-tier.cur { background: rgba(253,224,71,0.16); border: 1px solid rgba(253,224,71,0.55); font-weight: 900; }
+
+#kfx { display: none !important; opacity: 0 !important; pointer-events: none !important; }
+
+/* === Step 4: Party / Team Text Chat === */
+#ts-pchat-btn {
+  position: fixed;
+  top: 66px;
+  left: 142px;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(10, 15, 28, 0.84);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  direction: rtl;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+#ts-pchat-btn .pc-dot {
+  display: none;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 9.5px;
+  line-height: 15px;
+  text-align: center;
+}
+#ts-pchat-btn.has-unread .pc-dot { display: inline-block; }
+body.lb:not(.char-room):not(.char-open):not(.vault-open):not(.shop-open):not(.shop-tryon):not(.gear-open):not(.bp-open):not(.career-open):not(.battle-open):not(.settings-open):not(.online-open):not(.rewards-open):not(.pirate-crate-open):not(.ts-friends-open):not(.ts-training-on):not(.ts-onboarding-active):not(.ts-ff-emotes-open) #ts-pchat-btn,
+body.in-match:not(.lb):not(.settings-open):not(.ts-training-on) #ts-pchat-btn {
+  display: inline-flex;
+}
+body.in-match:not(.lb) #ts-pchat-btn {
+  top: 52px;
+  left: 104px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  z-index: 390;
+}
+body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; background: rgba(10, 15, 28, 0.94); }
+#ts-pchat-panel {
+  position: fixed;
+  bottom: 14px;
+  left: 14px;
+  z-index: 9700;
+  width: min(310px, 86vw);
+  max-height: 62vh;
+  display: none;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(8, 12, 22, 0.98));
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 14px;
+  overflow: hidden;
+  direction: rtl;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+#ts-pchat-panel.open { display: flex; }
+.pc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px;
+  background: rgba(30, 41, 59, 0.85);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 900;
+}
+.pc-x { background: rgba(148,163,184,0.2); border: 0; color: #f8fafc; width: 24px; height: 24px; border-radius: 6px; cursor: pointer; font-weight: 900; }
+.pc-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 92px;
+  max-height: 190px;
+}
+.pc-msg {
+  max-width: 88%;
+  padding: 4px 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.35;
+  word-break: break-word;
+  background: rgba(30, 41, 59, 0.9);
+  color: #f1f5f9;
+  align-self: flex-start;
+}
+.pc-msg.me { background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(253, 224, 71, 0.4); align-self: flex-end; }
+.pc-msg .pc-nm { font-size: 9.5px; font-weight: 900; color: #38bdf8; display: block; }
+.pc-msg.me .pc-nm { color: #fde047; }
+.pc-quick {
+  display: flex;
+  gap: 4px;
+  padding: 5px 7px;
+  overflow-x: auto;
+  border-top: 1px solid rgba(148,163,184,0.16);
+}
+.pc-qbtn {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(148,163,184,0.3);
+  background: rgba(30,41,59,0.75);
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pc-bar {
+  display: flex;
+  gap: 5px;
+  padding: 6px 7px;
+  border-top: 1px solid rgba(148,163,184,0.2);
+  background: rgba(8, 12, 22, 0.9);
+}
+.pc-inp {
+  flex: 1;
+  min-width: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(148,163,184,0.32);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f8fafc;
+  font-size: 11.5px;
+  padding: 5px 8px;
+  outline: none;
+}
+.pc-send {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 0;
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
 </style>
 </head>
 <body class="lb">
@@ -17799,6 +18064,7 @@ body.ts-ff-emotes-open .ts-peer-mic-badge {
   <div class="hud" id="cd"></div>
   <div id="respawn-countdown" aria-live="polite"><span class="rc-label">إعادة الإحياء خلال</span><span class="rc-number" id="respawn-number">3</span></div>
   <div class="hud" id="kfx"></div>
+  <div id="ts-kill-feed" aria-hidden="true"></div>
   <div id="tags"></div>
 
   <div class="hud" id="bar">
@@ -44922,24 +45188,47 @@ try {
             burst(new THREE.Vector3(victim.x, 1.1, victim.z), 12, 0xe63946, 2.4, 3.2, .62);
           }
         }
-        const e = $('kfx');
-        e.className = 'hud';
-        e.style.borderColor = '';
-        e.style.boxShadow = '';
-        if (isMythic) {
-          e.textContent = '👑 ' + victim.name;
-          e.style.borderColor = 'rgba(253,224,71,0.75)';
-          e.style.boxShadow = '0 0 10px rgba(253,224,71,0.35)';
+        const _nowMk = performance.now();
+        if (typeof window.__tsMultiKillAt !== 'number' || (_nowMk - window.__tsMultiKillAt) > 5000) {
+          window.__tsMultiKillCnt = 1;
         } else {
-          e.textContent = '☠ ' + victim.name;
+          window.__tsMultiKillCnt = (window.__tsMultiKillCnt || 0) + 1;
         }
-        if (hd) {
-          const sm = document.createElement('small');
-          sm.textContent = 'طلقة رأس!';
-          e.appendChild(sm);
+        window.__tsMultiKillAt = _nowMk;
+        const _mk = window.__tsMultiKillCnt;
+        const _mkLabel = _mk >= 5 ? ('👑 لا يُقهر! · Unstoppable ×' + _mk)
+          : _mk === 4 ? '💥 قتل رباعي! · Quadra Kill'
+          : _mk === 3 ? '⚡ قتل ثلاثي! · Triple Kill'
+          : _mk === 2 ? '🔥 قتل مزدوج! · Double Kill' : '';
+        const _mkColor = _mk >= 5 ? '#fde047' : _mk === 4 ? '#fb7185' : _mk === 3 ? '#fbbf24' : '#fb923c';
+
+        const e = $('kfx');
+        if (e) {
+          e.className = 'hud';
+          e.style.borderColor = '';
+          e.style.boxShadow = '';
+          if (isMythic || _mk >= 3) {
+            e.textContent = (isMythic ? '👑 ' : '☠ ') + victim.name;
+            e.style.borderColor = _mk >= 3 ? _mkColor : 'rgba(253,224,71,0.75)';
+            e.style.boxShadow = '0 0 12px rgba(253,224,71,0.42)';
+          } else {
+            e.textContent = '☠ ' + victim.name;
+            if (_mk === 2) e.style.borderColor = _mkColor;
+          }
+          if (hd) {
+            const sm = document.createElement('small');
+            sm.textContent = '🎯 طلقة رأس!';
+            e.appendChild(sm);
+          }
+
+          void e.offsetWidth;
+          e.className = 'hud on';
         }
-        void e.offsetWidth;
-        e.className = 'hud on';
+        try {
+          if (typeof window.__TS_PUSH_KILL_FEED === 'function') {
+            window.__TS_PUSH_KILL_FEED((by && by.name) || 'أنت', victim.name || 'عدو', 'me', (victim.team === (by && by.team)) ? 'ally' : 'enemy', hd, (by && by.wp) || '');
+          }
+        } catch (_) {}
       }
 
       const col = t => {
@@ -45049,6 +45338,12 @@ try {
           const _wId = ffa && winTeam ? (winTeam.human ? window.__TS_ONLINE.myId : (winTeam.remoteId || '')) : '';
           try { window.__TS_ONLINE_NOTIFY_MATCH_END(G.sc ? G.sc.b : 0, G.sc ? G.sc.r : 0, ffa ? '' : winTeam, _wId); } catch (_) {}
         }
+        try {
+          if (typeof window.__TS_RANK_RECORD_MATCH === 'function' && G && !G.training) {
+            const _didWin = ffa ? (winTeam === P) : (winTeam === P.team);
+            window.__TS_RANK_RECORD_MATCH(!!_didWin, (P && P.kills) || 0);
+          }
+        } catch (_) {}
         if (won) {
           firing = false;
           recordMissionEvent('wins', 1);
@@ -50471,13 +50766,15 @@ try {
         }
         if (lc) {
           const isShopTryC = document.body.classList.contains('shop-tryon');
+          const isSquadViewC = !isShopTryC && !vaultOpen && !charRoomOpen && !sideShift && (!!window.__TS_SQUAD_VIEW || document.body.classList.contains('ts-squad-lobby'));
           const camX = isShopTryC ? -0.15 : ((vaultOpen || charRoomOpen) ? 0.0 : (sideShift ? 0.42 : 0));
-          const camY = isShopTryC ? 1.78 : (vaultOpen ? 1.66 : (charRoomOpen ? 1.66 : (sideShift ? 1.62 : 1.66)));
-          const camZ = isShopTryC ? 8.10 : (vaultOpen ? 7.80 : (charRoomOpen ? 7.55 : (sideShift ? 7.35 : 7.75)));
-          lc.position.x += (camX - lc.position.x) * Math.min(1, dt * 7);
-          lc.position.y += (camY - lc.position.y) * Math.min(1, dt * 7);
-          lc.position.z += (camZ - lc.position.z) * Math.min(1, dt * 7);
-          lc.lookAt(isShopTryC ? -0.15 : ((vaultOpen || charRoomOpen) ? 0.0 : (sideShift ? 0.30 : 0)), isShopTryC ? 1.42 : (vaultOpen ? 1.10 : (charRoomOpen ? 1.08 : (sideShift ? 1.12 : 1.05))), 0.15);
+          const camY = isShopTryC ? 1.78 : (isSquadViewC ? 1.92 : (vaultOpen ? 1.66 : (charRoomOpen ? 1.66 : (sideShift ? 1.62 : 1.66))));
+          const camZ = isShopTryC ? 8.10 : (isSquadViewC ? 10.35 : (vaultOpen ? 7.80 : (charRoomOpen ? 7.55 : (sideShift ? 7.35 : 7.75))));
+          const camSpd = isSquadViewC ? 4.5 : 7;
+          lc.position.x += (camX - lc.position.x) * Math.min(1, dt * camSpd);
+          lc.position.y += (camY - lc.position.y) * Math.min(1, dt * camSpd);
+          lc.position.z += (camZ - lc.position.z) * Math.min(1, dt * camSpd);
+          lc.lookAt(isShopTryC ? -0.15 : ((vaultOpen || charRoomOpen) ? 0.0 : (sideShift ? 0.30 : 0)), isShopTryC ? 1.42 : (isSquadViewC ? 1.14 : (vaultOpen ? 1.10 : (charRoomOpen ? 1.08 : (sideShift ? 1.12 : 1.05)))), 0.15);
         }
         if (shopWeaponActive && shopWeaponPreview) {
           shopWeaponPreview.rotation.y += (wpRotY - shopWeaponPreview.rotation.y) * Math.min(1, dt * 14);
@@ -53851,6 +54148,14 @@ try {
             _vicObj.hp = 0;
             const _killObj = Array.isArray(_plK) ? _plK.find(x => x && (x.remoteId === msg.killerId || (x.human && msg.killerId === ONL.myId))) : null;
             if (_core && typeof _core.callDeathFx === 'function') _core.callDeathFx(_vicObj, _killObj);
+            try {
+              if (typeof window.__TS_PUSH_KILL_FEED === 'function' && msg.killerId !== ONL.myId) {
+                const _myTm = (_core && typeof _core.getPlayer === 'function' && _core.getPlayer()) ? _core.getPlayer().team : 'b';
+                const _kRole = (msg.killerTeam && msg.killerTeam === _myTm) ? 'ally' : 'enemy';
+                const _vRole = (_vicObj && _vicObj.team === _myTm) ? 'ally' : 'enemy';
+                window.__TS_PUSH_KILL_FEED((_killObj && _killObj.name) || 'لاعب', (_vicObj && _vicObj.name) || 'لاعب', _kRole, _vRole, !!msg.hd, (_killObj && _killObj.wp) || '');
+              }
+            } catch (_) {}
             setTimeout(() => { try { if (_vicObj.g && !_vicObj.alive) _vicObj.g.visible = false; } catch (_) {} }, 900);
           }
           if (msg.victimId === ONL.myId && _core) {
@@ -57015,7 +57320,8 @@ try {
         const tid = btn.getAttribute('data-lfd-inv');
         if (!tid) return;
         sendWS({ type: 'invite_friend', targetId: tid, relation: 'ally', roomMode: (window.__tsMode || 'team'), map: (window.__selectedMap || 'port') });
-        showToast('تم إرسال الدعوة ✓');
+        if (typeof window.__TS_ENTER_SQUAD_VIEW === 'function') window.__TS_ENTER_SQUAD_VIEW('تم إرسال دعوة للفريق بنجاح');
+        else showToast('تم إرسال الدعوة ✓');
       };
     });
   }
@@ -58055,6 +58361,22 @@ try {
           // Forfeit is decided authoritatively by the server (room_forfeit) after the 20s reconnect grace window.
           return;
         }
+        if (data.type === 'welcome' && data.rank && typeof window.__TS_APPLY_SERVER_RANK === 'function') {
+          window.__TS_APPLY_SERVER_RANK(data.rank);
+        }
+        if (data.type === 'welcome' && !data.rank && typeof window.__TS_PUSH_RANK === 'function') {
+          setTimeout(() => window.__TS_PUSH_RANK(), 1200);
+        }
+        if (data.type === 'party_chat' && data.text) {
+          if (typeof window.__TS_PUSH_PARTY_CHAT === 'function') {
+            window.__TS_PUSH_PARTY_CHAT(data.name || 'صديق', data.text, data.fromId === MY_ID);
+          }
+          return;
+        }
+        if (data.type === 'rank_update' && data.playerId && data.rank) {
+          window.__TS_PEER_RANKS = window.__TS_PEER_RANKS || new Map();
+          window.__TS_PEER_RANKS.set(data.playerId, data.rank);
+        }
         if (data.type === 'profile_data' && data.playerId) {
           if (typeof window.__TS_SHOW_FRIEND_PROFILE === 'function') {
             window.__TS_SHOW_FRIEND_PROFILE(data);
@@ -58354,7 +58676,8 @@ try {
       if (!sendWS({ type: 'invite_friend', targetId: fid, relation: 'ally', roomMode: (window.__tsMode || '4v4'), map: (typeof window.selectedMap !== 'undefined' ? window.selectedMap : 'port') })) {
         showToast('غير متصل بالسيرفر حالياً');
       } else {
-        showToast('📨 تم إرسال دعوة للفريق...');
+        if (typeof window.__TS_ENTER_SQUAD_VIEW === 'function') window.__TS_ENTER_SQUAD_VIEW('تم إرسال دعوة للفريق بنجاح');
+        else showToast('📨 تم إرسال دعوة للفريق...');
       }
     }
   });
@@ -58388,6 +58711,7 @@ try {
     updateVoiceUI();
     syncLobby3D();
     try { if (typeof window.__TS_SYNC_LOBBY_SQUAD === 'function') window.__TS_SYNC_LOBBY_SQUAD([], MY_ID); } catch (_) {}
+    try { if (typeof window.__TS_EXIT_SQUAD_VIEW === 'function') window.__TS_EXIT_SQUAD_VIEW(); } catch (_) {}
   }
   if ($('ts-lmt-swap')) $('ts-lmt-swap').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -64610,7 +64934,8 @@ try {
         if (!curFpId) return;
         if (window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
           window.__TS_FRIENDS_API.sendWS({ type: 'invite_friend', targetId: curFpId });
-          try { if (typeof toast === 'function') toast('✓ تم إرسال دعوة الفريق لصديقك!'); } catch (_) {}
+          if (typeof window.__TS_ENTER_SQUAD_VIEW === 'function') window.__TS_ENTER_SQUAD_VIEW('تم إرسال دعوة للفريق بنجاح');
+          else { try { if (typeof toast === 'function') toast('✓ تم إرسال دعوة الفريق لصديقك!'); } catch (_) {} }
         }
         if (fpModal) fpModal.classList.remove('open');
       };
@@ -65569,6 +65894,302 @@ try {
   } else {
     setTimeout(attachRematchButton, 1200);
   }
+
+  // === Step 1: Live Kill Feed Helper (up to 4 compact auto-fading rows) ===
+  window.__TS_PUSH_KILL_FEED = function (killerName, victimName, kRole, vRole, isHead, wpKey) {
+    try {
+      const box = document.getElementById('ts-kill-feed');
+      if (!box) return;
+      const wpIc = wpKey === 'sniper' ? '🔭' : wpKey === 'shotgun' ? '💥' : wpKey === 'melee' ? '🗡️' : wpKey === 'pistol' ? '🔫' : '⚔️';
+      const row = document.createElement('div');
+      row.className = 'ts-kf-row';
+      const kSp = document.createElement('span');
+      kSp.className = 'kf-k ' + (kRole || 'enemy');
+      kSp.textContent = String(killerName || 'لاعب').slice(0, 14);
+      const icSp = document.createElement('span');
+      icSp.className = 'kf-ic';
+      icSp.textContent = wpIc + (isHead ? '🎯' : '');
+      const vSp = document.createElement('span');
+      vSp.className = 'kf-v ' + (vRole || 'enemy');
+      vSp.textContent = String(victimName || 'لاعب').slice(0, 14);
+      row.appendChild(kSp);
+      row.appendChild(icSp);
+      row.appendChild(vSp);
+      box.appendChild(row);
+      while (box.children.length > 3) box.removeChild(box.firstChild);
+      setTimeout(() => { row.classList.add('fade'); }, 3800);
+      setTimeout(() => { if (row.parentNode) row.parentNode.removeChild(row); }, 4200);
+    } catch (_) {}
+  };
+
+  // === Step 2: Ranked & Seasons System (ts_ranked_v1) ===
+  (function () {
+    const KEY = 'ts_ranked_v1';
+    const TIERS = [
+      { id: 'bronze', ar: 'برونزي', ic: '🥉', min: 0, max: 299, color: '#d97706' },
+      { id: 'silver', ar: 'فضي', ic: '🥈', min: 300, max: 699, color: '#cbd5e1' },
+      { id: 'gold', ar: 'ذهبي', ic: '🥇', min: 700, max: 1199, color: '#fde047' },
+      { id: 'diamond', ar: 'ماسي', ic: '💎', min: 1200, max: 1799, color: '#38bdf8' },
+      { id: 'legend', ar: 'أسطوري', ic: '👑', min: 1800, max: 999999, color: '#f43f5e' }
+    ];
+    function curSeason() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+    function tierFor(pts) {
+      for (let i = TIERS.length - 1; i >= 0; i--) {
+        if (pts >= TIERS[i].min) return TIERS[i];
+      }
+      return TIERS[0];
+    }
+    function loadRank() {
+      const s = curSeason();
+      let st = null;
+      try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
+      if (!st || typeof st !== 'object') {
+        st = { season: s, pts: 0, wins: 0, losses: 0, bestPts: 0 };
+      } else if (st.season !== s) {
+        st.bestPts = Math.max(st.bestPts || 0, st.pts || 0);
+        st.season = s;
+        st.pts = 0;
+        st.wins = 0;
+        st.losses = 0;
+        saveRank(st);
+      }
+      st.pts = Math.max(0, Math.round(Number(st.pts) || 0));
+      st.wins = Math.max(0, Math.round(Number(st.wins) || 0));
+      st.losses = Math.max(0, Math.round(Number(st.losses) || 0));
+      st.bestPts = Math.max(st.bestPts || 0, st.pts);
+      return st;
+    }
+    function saveRank(st) {
+      try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {}
+    }
+
+    function ensureUI() {
+      let pill = document.getElementById('ts-rank-pill');
+      if (!pill) {
+        pill = document.createElement('button');
+        pill.id = 'ts-rank-pill';
+        pill.type = 'button';
+        pill.onclick = () => { renderModal(); modal.classList.add('open'); };
+        (document.body || document.documentElement).appendChild(pill);
+      }
+      let modal = document.getElementById('ts-rank-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'ts-rank-modal';
+        modal.innerHTML = '<div id="ts-rank-card"></div>';
+        modal.addEventListener('click', (ev) => { if (ev.target === modal) modal.classList.remove('open'); });
+        (document.body || document.documentElement).appendChild(modal);
+      }
+      return { pill, modal };
+    }
+
+    function renderPill() {
+      const { pill } = ensureUI();
+      const st = loadRank();
+      const t = tierFor(st.pts);
+      pill.style.borderColor = t.color;
+      pill.innerHTML = '<span>' + t.ic + '</span><span>' + t.ar + '</span><span class="rk-pts">' + st.pts + ' RP</span>';
+    }
+
+    function renderModal() {
+      const { modal } = ensureUI();
+      const card = modal.querySelector('#ts-rank-card');
+      if (!card) return;
+      const st = loadRank();
+      const t = tierFor(st.pts);
+      const next = TIERS[TIERS.indexOf(t) + 1];
+      const pct = next ? Math.min(100, Math.round(((st.pts - t.min) / Math.max(1, next.min - t.min)) * 100)) : 100;
+      const bestT = tierFor(st.bestPts);
+      card.innerHTML =
+        '<div class="rk-head"><strong style="font-size:14px">🏆 نظام الرانك · موسم ' + st.season + '</strong><button type="button" class="rk-close" id="ts-rk-x">✕</button></div>' +
+        '<div class="rk-hero">' +
+          '<span class="rk-ic">' + t.ic + '</span>' +
+          '<div class="rk-name" style="color:' + t.color + '">' + t.ar + ' (' + st.pts + ' RP)</div>' +
+          '<div class="rk-sub">' + (next ? ('متبقي ' + (next.min - st.pts) + ' نقطة إلى ' + next.ar) : 'أعلى تصنيف في الموسم!') + '</div>' +
+          '<div class="rk-bar"><i style="width:' + pct + '%"></i></div>' +
+        '</div>' +
+        '<div class="rk-stats">' +
+          '<div class="rk-stat"><b>' + st.wins + '</b>انتصارات</div>' +
+          '<div class="rk-stat"><b>' + st.losses + '</b>خسائر</div>' +
+          '<div class="rk-stat"><b>' + bestT.ic + ' ' + bestT.ar + '</b>أعلى رانك</div>' +
+        '</div>' +
+        '<div class="rk-tiers">' +
+          TIERS.map(tr => '<div class="rk-tier' + (tr.id === t.id ? ' cur' : '') + '"><span>' + tr.ic + ' ' + tr.ar + '</span><span style="color:#94a3b8">' + (tr.id === 'legend' ? (tr.min + '+') : (tr.min + ' - ' + tr.max)) + ' RP</span></div>').join('') +
+        '</div>';
+      const x = card.querySelector('#ts-rk-x');
+      if (x) x.onclick = () => modal.classList.remove('open');
+    }
+
+    window.__TS_RANK_RECORD_MATCH = function (won, kills) {
+      const st = loadRank();
+      const killBonus = Math.min(20, Math.max(0, Math.round(Number(kills) || 0)) * 2);
+      const delta = won ? (35 + killBonus) : -15;
+      st.pts = Math.max(0, st.pts + delta);
+      if (won) st.wins++; else st.losses++;
+      st.bestPts = Math.max(st.bestPts || 0, st.pts);
+      saveRank(st);
+      renderPill();
+      if (typeof window.__TS_PUSH_RANK === 'function') window.__TS_PUSH_RANK(st);
+      const t = tierFor(st.pts);
+      try {
+        if (typeof window.toast === 'function') {
+          window.toast((won ? '🏆 فوز في الرانك! +' : '📉 خسارة في الرانك ') + delta + ' RP · ' + t.ic + ' ' + t.ar + ' (' + st.pts + ')');
+        }
+      } catch (_) {}
+    };
+
+    window.__TS_PEER_RANKS = window.__TS_PEER_RANKS || new Map();
+    window.__TS_RANK_BADGE = function (rankObj) {
+      if (!rankObj || typeof rankObj.pts !== 'number') return '';
+      const t = tierFor(Math.max(0, Math.round(rankObj.pts)));
+      return t.ic + ' ' + t.ar;
+    };
+    window.__TS_PUSH_RANK = function (stObj) {
+      try {
+        const ws = window.__TS_WS;
+        const st = stObj || loadRank();
+        if (ws && ws.readyState === 1 && st && st.season) {
+          ws.send(JSON.stringify({ type: 'rank_update', rank: st }));
+        }
+      } catch (_) {}
+    };
+    window.__TS_APPLY_SERVER_RANK = function (srvRank) {
+      try {
+        if (!srvRank || typeof srvRank !== 'object' || !srvRank.season) return;
+        const loc = loadRank();
+        const s = curSeason();
+        if (srvRank.season === s) {
+          const merged = {
+            season: s,
+            pts: Math.max(loc.pts || 0, Math.round(Number(srvRank.pts) || 0)),
+            wins: Math.max(loc.wins || 0, Math.round(Number(srvRank.wins) || 0)),
+            losses: Math.max(loc.losses || 0, Math.round(Number(srvRank.losses) || 0)),
+            bestPts: Math.max(loc.bestPts || 0, Math.round(Number(srvRank.bestPts) || 0))
+          };
+          saveRank(merged);
+          renderPill();
+          if (merged.pts > (Number(srvRank.pts) || 0) || merged.wins > (Number(srvRank.wins) || 0)) {
+            window.__TS_PUSH_RANK(merged);
+          }
+        } else if ((Number(srvRank.bestPts) || 0) > (loc.bestPts || 0)) {
+          loc.bestPts = Math.round(Number(srvRank.bestPts) || 0);
+          saveRank(loc);
+          window.__TS_PUSH_RANK(loc);
+        }
+      } catch (_) {}
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderPill);
+    } else {
+      renderPill();
+    }
+  })();
+
+  // === Step 4: Party / Team Text Chat Module ===
+  (function () {
+    const msgs = [];
+    let unread = 0;
+    let btn, panel, list, inp;
+
+    function ensureChatUI() {
+      if (btn && panel) return;
+      btn = document.createElement('button');
+      btn.id = 'ts-pchat-btn';
+      btn.type = 'button';
+      btn.innerHTML = '<span>💬 شات</span><span class="pc-dot">0</span>';
+      btn.onclick = () => {
+        panel.classList.toggle('open');
+        if (panel.classList.contains('open')) {
+          unread = 0;
+          btn.classList.remove('has-unread');
+          list.scrollTop = list.scrollHeight;
+        }
+      };
+
+      panel = document.createElement('div');
+      panel.id = 'ts-pchat-panel';
+      panel.innerHTML =
+        '<div class="pc-head"><span>💬 شات الفريق</span><button type="button" class="pc-x">✕</button></div>' +
+        '<div class="pc-list"><div style="font-size:10.5px;color:#94a3b8;text-align:center;margin-top:16px">ادخل فريقاً مع صديق وأرسل رسالتك هنا 👋</div></div>' +
+        '<div class="pc-quick">' +
+          ['👋 هلا', '👍 جاهز', '🛡️ تعال معي', '🔥 هجوم!'].map(t => '<button type="button" class="pc-qbtn" data-q="' + t + '">' + t + '</button>').join('') +
+        '</div>' +
+        '<div class="pc-bar"><input class="pc-inp" type="text" maxlength="140" placeholder="اكتب رسالة لفريقك..."><button type="button" class="pc-send">إرسال</button></div>';
+
+      (document.body || document.documentElement).appendChild(btn);
+      (document.body || document.documentElement).appendChild(panel);
+
+      list = panel.querySelector('.pc-list');
+      inp = panel.querySelector('.pc-inp');
+      panel.querySelector('.pc-x').onclick = () => panel.classList.remove('open');
+      panel.querySelector('.pc-send').onclick = () => sendChat(inp.value);
+      inp.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') { e.preventDefault(); sendChat(inp.value); }
+      });
+      inp.addEventListener('keyup', (e) => e.stopPropagation());
+      panel.querySelectorAll('.pc-qbtn').forEach(qb => {
+        qb.onclick = () => sendChat(qb.getAttribute('data-q') || '');
+      });
+    }
+
+    function pushMsg(name, text, isMe) {
+      ensureChatUI();
+      if (!msgs.length) list.innerHTML = '';
+      msgs.push({ name, text, isMe });
+      const el = document.createElement('div');
+      el.className = 'pc-msg' + (isMe ? ' me' : '');
+      const nm = document.createElement('span');
+      nm.className = 'pc-nm';
+      nm.textContent = String(name || 'لاعب').slice(0, 16);
+      const tx = document.createElement('span');
+      tx.textContent = String(text || '');
+      el.appendChild(nm);
+      el.appendChild(tx);
+      list.appendChild(el);
+      while (list.children.length > 40) list.removeChild(list.firstChild);
+      list.scrollTop = list.scrollHeight;
+      if (!isMe && !panel.classList.contains('open')) {
+        unread++;
+        const dot = btn.querySelector('.pc-dot');
+        if (dot) dot.textContent = unread > 9 ? '9+' : String(unread);
+        btn.classList.add('has-unread');
+        try { if (typeof window.toast === 'function') window.toast('💬 ' + name + ': ' + text); } catch (_) {}
+      }
+    }
+
+    function sendChat(rawText) {
+      const txt = String(rawText || '').trim().slice(0, 140);
+      if (!txt) return;
+      const ws = window.__TS_WS;
+      const ps = window.__TS_PARTY_STATE;
+      if (!ws || ws.readyState !== 1) {
+        try { if (typeof window.toast === 'function') window.toast('غير متصل بالسيرفر حالياً'); } catch (_) {}
+        return;
+      }
+      if (!ps || !ps.inParty || !Array.isArray(ps.players) || ps.players.length < 2) {
+        try { if (typeof window.toast === 'function') window.toast('ادخل فريقاً مع صديق أولاً لإرسال رسالة'); } catch (_) {}
+        return;
+      }
+      ws.send(JSON.stringify({ type: 'party_chat', text: txt }));
+      pushMsg('أنت', txt, true);
+      if (inp) inp.value = '';
+    }
+
+    window.__TS_PUSH_PARTY_CHAT = function (name, text, isMe) {
+      pushMsg(name, text, !!isMe);
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', ensureChatUI);
+    } else {
+      ensureChatUI();
+    }
+  })();
 })();;
 
 // === PWA Install Prompt Card (only shown when NOT installed) ===
@@ -65729,6 +66350,149 @@ try {
     return window.__TS_MUTE_ALL_PEERS;
   };
 })();
+
+  /* === TS SQUAD LOBBY VIEW (Free Fire style transition on invite) === */
+  (function () {
+    if (window.__TS_SQUAD_VIEW_INIT) return;
+    window.__TS_SQUAD_VIEW_INIT = true;
+    window.__TS_SQUAD_VIEW = false;
+
+    const css = document.createElement('style');
+    css.id = 'ts-squad-view-style';
+    css.textContent = `
+      #ts-squad-view-banner {
+        position: fixed;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-18px);
+        z-index: 99990;
+        padding: 8px 18px;
+        border-radius: 999px;
+        background: rgba(14, 18, 28, 0.88);
+        border: 1px solid rgba(255, 200, 75, 0.65);
+        color: #fff6d6;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.28s ease, transform 0.28s ease;
+        white-space: nowrap;
+        direction: rtl;
+      }
+      #ts-squad-view-banner.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+      #ts-squad-view-pill {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        z-index: 99985;
+        display: none;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(15, 21, 34, 0.84);
+        border: 1px solid rgba(255, 198, 70, 0.55);
+        color: #ffe39a;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(6px);
+        direction: rtl;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.16s ease, background 0.16s ease;
+      }
+      #ts-squad-view-pill:active { transform: scale(0.95); }
+      body.ts-squad-lobby #ts-squad-view-pill { display: inline-flex; }
+      body.playing #ts-squad-view-pill,
+      body.vault-open #ts-squad-view-pill,
+      body.shop-open #ts-squad-view-pill,
+      body.char-open #ts-squad-view-pill,
+      body.char-room #ts-squad-view-pill,
+      body.gear-open #ts-squad-view-pill,
+      body.bp-open #ts-squad-view-pill,
+      body.career-open #ts-squad-view-pill,
+      body.battle-open #ts-squad-view-pill,
+      body.ts-ff-emotes-open #ts-squad-view-pill {
+        display: none !important;
+      }
+      #ts-squad-view-pill .ts-svp-x {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+        font-size: 11px;
+        line-height: 1;
+      }
+    `;
+    document.head.appendChild(css);
+
+    function ensureEls() {
+      let banner = document.getElementById('ts-squad-view-banner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'ts-squad-view-banner';
+        document.body.appendChild(banner);
+      }
+      let pill = document.getElementById('ts-squad-view-pill');
+      if (!pill) {
+        pill = document.createElement('button');
+        pill.type = 'button';
+        pill.id = 'ts-squad-view-pill';
+        pill.title = 'العودة للوبي الفردي';
+        pill.innerHTML = '<span>👥 عرض الفريق</span><span class="ts-svp-x">✕</span>';
+        pill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.__TS_EXIT_SQUAD_VIEW();
+        });
+        document.body.appendChild(pill);
+      }
+      return { banner, pill };
+    }
+
+    let _bannerTimer = null;
+    window.__TS_ENTER_SQUAD_VIEW = function (msg) {
+      window.__TS_SQUAD_VIEW = true;
+      document.body.classList.add('ts-squad-lobby');
+      // Close the friends drawer cleanly so the wider Squad Lobby framing shows immediately
+      try {
+        const fsClose = document.getElementById('ts-fs-close');
+        const fsPanel = fsClose && fsClose.closest('.open');
+        if (fsPanel && fsClose) fsClose.click();
+      } catch (_) {}
+      const { banner } = ensureEls();
+      banner.textContent = '✓ ' + (msg || 'تم إرسال دعوة للفريق بنجاح');
+      banner.classList.add('show');
+      if (_bannerTimer) clearTimeout(_bannerTimer);
+      _bannerTimer = setTimeout(() => {
+        banner.classList.remove('show');
+      }, 3200);
+    };
+
+    window.__TS_EXIT_SQUAD_VIEW = function () {
+      window.__TS_SQUAD_VIEW = false;
+      document.body.classList.remove('ts-squad-lobby');
+      const banner = document.getElementById('ts-squad-view-banner');
+      if (banner) banner.classList.remove('show');
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', ensureEls);
+    } else {
+      ensureEls();
+    }
+  })();
   </script>
 </body>
 </html>

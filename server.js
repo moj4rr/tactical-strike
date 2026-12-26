@@ -38,6 +38,7 @@ function loadStore() {
         store.requests = parsed.requests && typeof parsed.requests === 'object' ? parsed.requests : {};
         store.names = parsed.names && typeof parsed.names === 'object' ? parsed.names : {};
         store.outfits = parsed.outfits && typeof parsed.outfits === 'object' ? parsed.outfits : {};
+    store.ranks = parsed.ranks && typeof parsed.ranks === 'object' ? parsed.ranks : {};
         store.avatars = parsed.avatars && typeof parsed.avatars === 'object' ? parsed.avatars : {};
         store.banners = parsed.banners && typeof parsed.banners === 'object' ? parsed.banners : {};
         store.presets = parsed.presets && typeof parsed.presets === 'object' ? parsed.presets : {};
@@ -295,7 +296,8 @@ function getFriendsSnapshot(pid) {
       status: getPlayerStatus(fid),
       outfit: store.outfits[fid] || null,
       avatar: store.avatars[fid] || '',
-      banner: store.banners[fid] || ''
+      banner: store.banners[fid] || '',
+      rank: (store.ranks && store.ranks[fid]) || null
     };
   });
 }
@@ -485,7 +487,7 @@ function setCorsHeaders(res) {
 }
 
 // ===== Embedded PWA Assets (sw.js & manifest.json) =====
-const EMBEDDED_SW_JS = "const CACHE_NAME = 'tactical-strike-v17';\nconst STATIC_ASSETS = ['./', './index.html', './manifest.json'];\n\nself.addEventListener('install', (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME)\n      .then((cache) => cache.addAll(STATIC_ASSETS).catch(() => {}))\n      .then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener('activate', (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener('message', (event) => {\n  if (event.data && event.data.type === 'SKIP_WAITING') {\n    self.skipWaiting();\n  }\n});\n\n// Network-first for HTML/navigation so players ALWAYS get fresh updates immediately\nself.addEventListener('fetch', (event) => {\n  const req = event.request;\n  if (req.method !== 'GET') return;\n  const url = new URL(req.url);\n  if (url.origin !== self.location.origin) return;\n\n  const isHtml = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');\n  if (isHtml) {\n    event.respondWith(\n      fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))\n    );\n    return;\n  }\n\n  event.respondWith(\n    caches.match(req).then((cached) => {\n      const networkFetch = fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => cached);\n      return cached || networkFetch;\n    })\n  );\n});\n";
+const EMBEDDED_SW_JS = "const CACHE_NAME = 'tactical-strike-v26';\nconst STATIC_ASSETS = ['./', './index.html', './manifest.json'];\n\nself.addEventListener('install', (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME)\n      .then((cache) => cache.addAll(STATIC_ASSETS).catch(() => {}))\n      .then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener('activate', (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener('message', (event) => {\n  if (event.data && event.data.type === 'SKIP_WAITING') {\n    self.skipWaiting();\n  }\n});\n\n// Network-first for HTML/navigation so players ALWAYS get fresh updates immediately\nself.addEventListener('fetch', (event) => {\n  const req = event.request;\n  if (req.method !== 'GET') return;\n  const url = new URL(req.url);\n  if (url.origin !== self.location.origin) return;\n\n  const isHtml = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');\n  if (isHtml) {\n    event.respondWith(\n      fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))\n    );\n    return;\n  }\n\n  event.respondWith(\n    caches.match(req).then((cached) => {\n      const networkFetch = fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => cached);\n      return cached || networkFetch;\n    })\n  );\n});\n";
 const EMBEDDED_MANIFEST_JSON = "{\n  \"name\": \"Tactical Strike\",\n  \"short_name\": \"TacticalStrike\",\n  \"description\": \"\u0644\u0639\u0628\u0629 \u062a\u0635\u0648\u064a\u0628 \u0648\u0623\u0643\u0634\u0646 \u0623\u0648\u0646\u0644\u0627\u064a\u0646 \u0645\u062a\u0639\u062f\u062f\u0629 \u0627\u0644\u0644\u0627\u0639\u0628\u064a\u0646 \u0645\u0639 \u0623\u0635\u062f\u0642\u0627\u0621 \u0648\u063a\u0631\u0641 \u0648\u0645\u0647\u0645\u0627\u062a \u064a\u0648\u0645\u064a\u0629.\",\n  \"start_url\": \"./index.html\",\n  \"scope\": \"./\",\n  \"display\": \"standalone\",\n  \"orientation\": \"landscape\",\n  \"background_color\": \"#0b0e14\",\n  \"theme_color\": \"#0b0e14\",\n  \"lang\": \"ar\",\n  \"dir\": \"rtl\",\n  \"icons\": [\n    {\n      \"src\": \"./icon-192.png\",\n      \"sizes\": \"192x192\",\n      \"type\": \"image/png\",\n      \"purpose\": \"any maskable\"\n    },\n    {\n      \"src\": \"./icon-512.png\",\n      \"sizes\": \"512x512\",\n      \"type\": \"image/png\",\n      \"purpose\": \"any maskable\"\n    }\n  ]\n}";
 
 // ===== HTTP Server =====
@@ -587,6 +589,7 @@ wss.on('connection', (ws, req) => {
 
       sendJSON(ws, {
         type: 'welcome',
+      rank: (store.ranks && store.ranks[pid]) || null,
         id: pid,
         playerId: pid,
         name: ws.playerName
@@ -949,6 +952,48 @@ wss.on('connection', (ws, req) => {
           preset: _pr || (p && p.preset) || null,
           loadout: _lo || (p && p.loadout) || null
         }, pid);
+      }
+      return;
+    }
+
+    // 10a-3. Party / Team Text Chat Relay
+    if (msg.type === 'party_chat') {
+      const room = findRoomOfPlayer(pid);
+      if (!room) return;
+      const raw = typeof msg.text === 'string' ? msg.text.replace(/[\r\n]+/g, ' ').trim().slice(0, 140) : '';
+      if (!raw) return;
+      const sender = room.players.get(pid);
+      const name = (sender && sender.name) || store.names[pid] || ('لاعب #' + pid.slice(-4));
+      broadcastToRoom(room, {
+        type: 'party_chat',
+        fromId: pid,
+        name,
+        text: raw,
+        ts: Date.now()
+      }, pid);
+      return;
+    }
+
+    // 10a-2. Server-persisted Rank & Season Sync
+    if (msg.type === 'rank_update') {
+      store.ranks = store.ranks || {};
+      const rIn = msg.rank;
+      if (!rIn || typeof rIn !== 'object') return;
+      const season = (typeof rIn.season === 'string' && /^\d{4}-\d{2}$/.test(rIn.season)) ? rIn.season : '';
+      if (!season) return;
+      const cleanInt = (v) => Math.max(0, Math.min(999999, Math.round(Number(v) || 0)));
+      const cleanRank = {
+        season,
+        pts: cleanInt(rIn.pts),
+        wins: cleanInt(rIn.wins),
+        losses: cleanInt(rIn.losses),
+        bestPts: cleanInt(Math.max(Number(rIn.bestPts) || 0, Number(rIn.pts) || 0))
+      };
+      store.ranks[pid] = cleanRank;
+      saveStore();
+      const room = findRoomOfPlayer(pid);
+      if (room) {
+        broadcastToRoom(room, { type: 'rank_update', playerId: pid, rank: cleanRank }, pid);
       }
       return;
     }
