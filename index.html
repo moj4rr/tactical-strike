@@ -44959,7 +44959,7 @@ try {
           });
         } catch (_) {}
       }
-      window.__TS_REFRESH_TAG_COLORS = () => { refreshAllTagColors(); try { _rebuildSpawnSafeRings(); const _sm = document.getElementById('sc-mode-lbl'); const _sl = document.getElementById('sc-lim'); if (_sl) _sl.textContent = (window.__tsMode === 'room') ? '/ 20 /' : (window.__tsMode === 'sniper') ? '/ 25 /' : '/ 40 /'; if (_sm) _sm.textContent = (window.__tsMode === 'room') ? 'روم أصدقاء • بدون بوتات' : (window.__tsMode === 'ffa') ? 'كل لاعب لنفسه' : (window.__tsMode === 'sniper') ? 'قنص فقط' : (window.__tsMode === 'koth') ? 'السيطرة على النقطة' : '4 ضد 4 • الفريق 1 — الفريق 2'; } catch (_) {} };
+      window.__TS_REFRESH_TAG_COLORS = () => { refreshAllTagColors(); try { _rebuildSpawnSafeRings(); const _sm = document.getElementById('sc-mode-lbl'); const _sl = document.getElementById('sc-lim'); if (_sl) _sl.textContent = (window.__tsMode === 'ffa') ? '/ ' + (typeof FFA_KILL_TARGET === 'number' ? FFA_KILL_TARGET : 15) + ' /' : (window.__tsMode === 'room') ? '/ 20 /' : (window.__tsMode === 'sniper') ? '/ 25 /' : '/ 40 /'; if (_sm) _sm.textContent = (window.__tsMode === 'room') ? 'روم أصدقاء • بدون بوتات' : (window.__tsMode === 'ffa') ? 'كل لاعب لنفسه' : (window.__tsMode === 'sniper') ? 'قنص فقط' : (window.__tsMode === 'koth') ? 'السيطرة على النقطة' : '4 ضد 4 • الفريق 1 — الفريق 2'; } catch (_) {} };
       function feed(by, victim) {
         const { it } = activeKillWeaponInfo(by);
         const isMythic = it && it.r === 'خرافي';
@@ -49635,7 +49635,7 @@ try {
         callEnd: (w) => { try { if (typeof end === 'function') end(w); } catch (_) {} },
         callRespawn: (p) => { try { if (typeof respawn === 'function') respawn(p); } catch (_) {} },
         hideSpawnWalls: () => { try { if (Array.isArray(zw)) zw.forEach(w => { if (w) w.visible = false; }); const _cdEl = document.getElementById('cd'); if (_cdEl) _cdEl.innerHTML = ''; } catch (_) {} },
-        callDeathFx: (victim) => { try { if (victim && typeof createDeathSinkFx === 'function') createDeathSinkFx(victim); } catch (_) {} },
+        callDeathFx: (victim, killer) => { try { if (victim && typeof createDeathSinkFx === 'function') createDeathSinkFx(victim); if (victim && typeof spawnWeaponDeathFx === 'function') spawnWeaponDeathFx(victim, killer || P); } catch (_) {} },
         callPlayKillFx: (victimName, victimTeam, hd, streak) => {
           try {
             if (typeof window.__tsTriggerHitmarker === 'function') window.__tsTriggerHitmarker(!!hd, true);
@@ -53849,7 +53849,8 @@ try {
             _vicObj._deathFxPlayedAt = _kNow;
             _vicObj.alive = false;
             _vicObj.hp = 0;
-            if (_core && typeof _core.callDeathFx === 'function') _core.callDeathFx(_vicObj);
+            const _killObj = Array.isArray(_plK) ? _plK.find(x => x && (x.remoteId === msg.killerId || (x.human && msg.killerId === ONL.myId))) : null;
+            if (_core && typeof _core.callDeathFx === 'function') _core.callDeathFx(_vicObj, _killObj);
             setTimeout(() => { try { if (_vicObj.g && !_vicObj.alive) _vicObj.g.visible = false; } catch (_) {} }, 900);
           }
           if (msg.victimId === ONL.myId && _core) {
@@ -54170,7 +54171,7 @@ try {
               });
             }
           }
-        }, 28); // Smooth delta-compressed ~30Hz updates with bufferbloat guard
+        }, 48); // Smooth ~21Hz updates preventing mobile WS bufferbloat at 150ms+ ping
 
         ONL.pingTimer = setInterval(() => {
           if (!ONL.active) return;
@@ -54198,8 +54199,8 @@ try {
         const _nowT = performance.now();
         const _dt = Math.min(0.05, Math.max(0.001, (_nowT - (ONL._lastApplyT || _nowT)) / 1000));
         ONL._lastApplyT = _nowT;
-        const _posAlpha = 1 - Math.exp(-26 * _dt);
-        const _rotAlpha = 1 - Math.exp(-30 * _dt);
+        const _posAlpha = 1 - Math.exp(-12 * _dt);
+        const _rotAlpha = 1 - Math.exp(-14 * _dt);
         for (const p of pl) {
           if (!p || p.human || !p.isRemote || !p.remoteId) continue;
           const st = ONL.remoteStates.get(p.remoteId);
