@@ -144,7 +144,7 @@ function flushQueuedInvites(targetId) {
 
 // Track live mutual party invites to prevent same-team & cross-over collisions
 const activeInvites = new Map(); // key: "FROM->TO", val: { fromId, targetId, partyId, ts }
-const ACTIVE_INVITE_TTL = 60 * 1000;
+const ACTIVE_INVITE_TTL = 25 * 1000;
 
 function _invKey(fromId, toId) {
   return String(fromId || '') + '->' + String(toId || '');
@@ -340,7 +340,8 @@ function getPlayerStatus(playerId) {
   if (!isOnline(playerId)) return 'offline';
   for (const room of rooms.values()) {
     if (room.players.has(playerId)) {
-      return room.inMatch ? 'in_match' : 'in_party';
+      const me = room.players.get(playerId);
+      return (room.inMatch && me && me.inMatch === true) ? 'in_match' : 'in_party';
     }
   }
   return 'online';
@@ -539,6 +540,8 @@ function leaveCurrentRoom(pid) {
   const leftName = (room.players.get(pid) && room.players.get(pid).name) || store.names[pid] || pid;
   cancelCountdown(room);
   room.players.delete(pid);
+  // Always clear active/queued invites for pid so re-inviting works immediately after leaving a party
+  _clearAllActiveInvitesFor(pid);
   if (room.players.size === 0) {
     rooms.delete(room.code);
     for (const [k, rec] of Array.from(activeInvites.entries())) {
@@ -583,7 +586,7 @@ function setCorsHeaders(res) {
 }
 
 // ===== Embedded PWA Assets (sw.js & manifest.json) =====
-const EMBEDDED_SW_JS = "const CACHE_NAME = 'tactical-strike-v56';\nconst STATIC_ASSETS = ['./', './index.html', './manifest.json'];\n\nself.addEventListener('install', (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME)\n      .then((cache) => cache.addAll(STATIC_ASSETS).catch(() => {}))\n      .then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener('activate', (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener('message', (event) => {\n  if (event.data && event.data.type === 'SKIP_WAITING') {\n    self.skipWaiting();\n  }\n});\n\n// Network-first for HTML/navigation so players ALWAYS get fresh updates immediately\nself.addEventListener('fetch', (event) => {\n  const req = event.request;\n  if (req.method !== 'GET') return;\n  const url = new URL(req.url);\n  if (url.origin !== self.location.origin) return;\n\n  const isHtml = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');\n  if (isHtml) {\n    event.respondWith(\n      fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))\n    );\n    return;\n  }\n\n  event.respondWith(\n    caches.match(req).then((cached) => {\n      const networkFetch = fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => cached);\n      return cached || networkFetch;\n    })\n  );\n});\n";
+const EMBEDDED_SW_JS = "const CACHE_NAME = 'tactical-strike-v58';\nconst STATIC_ASSETS = ['./', './index.html', './manifest.json'];\n\nself.addEventListener('install', (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME)\n      .then((cache) => cache.addAll(STATIC_ASSETS).catch(() => {}))\n      .then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener('activate', (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener('message', (event) => {\n  if (event.data && event.data.type === 'SKIP_WAITING') {\n    self.skipWaiting();\n  }\n});\n\n// Network-first for HTML/navigation so players ALWAYS get fresh updates immediately\nself.addEventListener('fetch', (event) => {\n  const req = event.request;\n  if (req.method !== 'GET') return;\n  const url = new URL(req.url);\n  if (url.origin !== self.location.origin) return;\n\n  const isHtml = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');\n  if (isHtml) {\n    event.respondWith(\n      fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))\n    );\n    return;\n  }\n\n  event.respondWith(\n    caches.match(req).then((cached) => {\n      const networkFetch = fetch(req)\n        .then((res) => {\n          if (res && res.ok) {\n            const copy = res.clone();\n            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});\n          }\n          return res;\n        })\n        .catch(() => cached);\n      return cached || networkFetch;\n    })\n  );\n});\n";
 const EMBEDDED_MANIFEST_JSON = "{\n  \"name\": \"Tactical Strike\",\n  \"short_name\": \"TacticalStrike\",\n  \"description\": \"\u0644\u0639\u0628\u0629 \u062a\u0635\u0648\u064a\u0628 \u0648\u0623\u0643\u0634\u0646 \u0623\u0648\u0646\u0644\u0627\u064a\u0646 \u0645\u062a\u0639\u062f\u062f\u0629 \u0627\u0644\u0644\u0627\u0639\u0628\u064a\u0646 \u0645\u0639 \u0623\u0635\u062f\u0642\u0627\u0621 \u0648\u063a\u0631\u0641 \u0648\u0645\u0647\u0645\u0627\u062a \u064a\u0648\u0645\u064a\u0629.\",\n  \"start_url\": \"./index.html\",\n  \"scope\": \"./\",\n  \"display\": \"standalone\",\n  \"orientation\": \"landscape\",\n  \"background_color\": \"#0b0e14\",\n  \"theme_color\": \"#0b0e14\",\n  \"lang\": \"ar\",\n  \"dir\": \"rtl\",\n  \"icons\": [\n    {\n      \"src\": \"./icon-192.png\",\n      \"sizes\": \"192x192\",\n      \"type\": \"image/png\",\n      \"purpose\": \"any maskable\"\n    },\n    {\n      \"src\": \"./icon-512.png\",\n      \"sizes\": \"512x512\",\n      \"type\": \"image/png\",\n      \"purpose\": \"any maskable\"\n    }\n  ]\n}";
 
 // ===== HTTP Server =====
@@ -934,6 +937,7 @@ wss.on('connection', (ws, req) => {
         name: store.names[pid] || ws.playerName || ('لاعب #' + pid.slice(-4)),
         team: joinTeam,
         ready: false,
+        inMatch: false,
         outfit: store.outfits[pid] || null
       });
       // Wipe all mutual & stale invites with every member now in the same party
@@ -1515,7 +1519,7 @@ wss.on('connection', (ws, req) => {
         p.joinedMatchId = null;
         p.ready = p.id === room.hostId;
       }
-      const anyStillIn = Array.from(room.players.values()).some((m) => m.inMatch);
+      const anyStillIn = Array.from(room.players.values()).some((m) => m.inMatch && isOnline(m.id));
       if (!anyStillIn) {
         notifySpectatorsEnd(room, 'انتهت المباراة');
         room.inMatch = false;
@@ -1531,6 +1535,7 @@ wss.on('connection', (ws, req) => {
       broadcastRoomState(room);
       ensureSim(room);
       notifyFriendsPresence(pid);
+      flushQueuedInvites(pid);
       flushQueuedInvites(pid);
       for (const m of room.players.values()) {
         if (m.id !== pid && !m.inMatch) flushQueuedInvites(m.id);

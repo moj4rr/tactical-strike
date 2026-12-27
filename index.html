@@ -58728,6 +58728,7 @@ try {
           } catch (_) {}
           applyPartyRoleUI();
           renderParty();
+          try { renderFriends(); } catch (_) {}
           syncVoicePeers();
           renderPeerMicBadges();
           syncLobby3D();
@@ -59103,8 +59104,10 @@ try {
       if (typeof window.__TS_ONLINE_STOP_LOOPS === 'function') window.__TS_ONLINE_STOP_LOOPS();
     } catch (_) {}
     closeAllVoicePeers();
+    dismissInviteFrom('');
     applyPartyRoleUI();
     renderParty();
+    try { renderFriends(); } catch (_) {}
     updateVoiceUI();
     syncLobby3D();
     try { if (typeof window.__TS_SYNC_LOBBY_SQUAD === 'function') window.__TS_SYNC_LOBBY_SQUAD([], MY_ID); } catch (_) {}
