@@ -44913,7 +44913,7 @@ try {
         if (matchEmoteType) return;
         const _maxMag = P.magMax || WP[P.wp].mag;
         if (P.alive && !P.unarmed && !P.rel && P.ammo < _maxMag) {
-          if (P.res <= 0) { toast('الذخيرة الاحتياطية نفدت'); return; }
+          if (P.res < 9999) P.res = 9999; // infinite reserve ammo
           P.rel = WP[P.wp].rt * getModStats(P.wp).rtMul;
           P.relDur = Math.max(0.25, P.rel);
           setScope(false);
@@ -45207,7 +45207,7 @@ try {
         const _ms0 = getModStats(P.wp);
         P.magMax = Math.max(1, Math.round(WP[P.wp].mag * _ms0.magMul));
         P.ammo = P.magMax;
-        P.res = Math.round(WP[P.wp].res * _ms0.resMul);
+        P.res = 9999;
         P.unarmed = glw === 'melee';
         P.punchCd = 0;
         $('swap').textContent = P.unarmed ? gearFireIcon() : gearMeleeIcon();
@@ -46592,7 +46592,7 @@ try {
         if (P.ammo <= 0) {
           snd('empty');
           P.cd = .3;
-          if (P.res > 0) reload(); else toast('انتهت الذخيرة!');
+          P.res = 9999; reload();
           return;
         }
         P.ammo--;
@@ -50362,7 +50362,7 @@ try {
             P.unarmed = false;
             P.wp = wpId;
             P.ammo = WP[wpId].mag;
-            P.res = WP[wpId].res;
+            P.res = 9999;
             if (typeof gun !== 'undefined' && gun) gun.visible = true;
             if (typeof fists !== 'undefined' && fists) fists.visible = false;
             if (typeof updGun === 'function') updGun();
@@ -52262,7 +52262,7 @@ try {
           const ico1 = s1.querySelector('.wp-ico'), am1 = s1.querySelector('.wp-ammo');
           s0.className = 'wp-slot' + (!P.unarmed ? ' active' : '');
           if (ico0) ico0.innerHTML = getWpSvg(P.wp || 'smg');
-          if (am0) am0.innerHTML = (P.ammo || 0) + '<small>/' + (P.res || 0) + '</small>';
+          if (am0) am0.innerHTML = (P.ammo || 0) + '<small>/∞</small>';
           s1.className = 'wp-slot' + (P.unarmed ? ' active' : '');
           if (ico1) ico1.innerHTML = getMeleeSvg();
           if (am1) am1.innerHTML = '';
@@ -52852,14 +52852,12 @@ try {
               P.rel -= dt;
               if (P.rel <= 0) {
                 P.rel = 0;
-                const needed = (P.magMax || WP[P.wp].mag) - P.ammo;
-                const loaded = Math.min(needed, P.res);
-                P.ammo += loaded;
-                P.res -= loaded;
+                P.ammo = (P.magMax || WP[P.wp].mag);
+                P.res = 9999;
               }
             }
             $('am').textContent = P.rel ? 'تعبئة' : P.ammo;
-            $('rs').textContent = '/ ' + (P.unarmed ? gearMeleeName() : P.res + ' · ' + WP[P.wp].n);
+            $('rs').textContent = '/ ' + (P.unarmed ? gearMeleeName() : '∞ · ' + WP[P.wp].n);
             {
               const rw = $('rel-wrap'), rf = $('rel-fill');
               if (rw && rf) {
