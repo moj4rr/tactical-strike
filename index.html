@@ -9778,6 +9778,70 @@ body.gear-open #fps { display: none !important; }
   #cross.hit { transform: scale(1.22) !important; filter: drop-shadow(0 0 6px #ffffff) !important; }
   #cross.hs { transform: scale(1.38) rotate(45deg) !important; filter: drop-shadow(0 0 9px #facc15) !important; }
   #cross.kill { transform: scale(1.52) rotate(45deg) !important; filter: drop-shadow(0 0 12px #ff2a4b) !important; }
+  /* Crosshair Editor live customization (uses independent `scale` so hit/hs/kill `transform` still snaps cleanly) */
+  #cross { scale: var(--ts-ch-scale, 1); opacity: var(--ts-ch-opacity, 1); }
+  #set-ch-sec .ts-ch-preview {
+    display: flex; align-items: center; justify-content: center;
+    height: 76px; margin: 8px 0 12px; border-radius: 12px;
+    background: radial-gradient(circle at center, rgba(30,41,59,0.92), rgba(15,23,42,0.98));
+    border: 1px solid rgba(148,163,184,0.22); position: relative; overflow: hidden;
+  }
+  #set-ch-sec .ts-ch-prev-ret {
+    position: relative; width: 28px; height: 28px;
+    scale: var(--ts-ch-scale, 1); opacity: var(--ts-ch-opacity, 1);
+    filter: drop-shadow(0 0 1px rgba(0,0,0,.98)) drop-shadow(0 0 2px rgba(0,0,0,.85));
+  }
+  #set-ch-sec .ts-ch-prev-ret.ts-ch-classic::before,
+  #set-ch-sec .ts-ch-prev-ret.ts-ch-classic::after,
+  #set-ch-sec .ts-ch-prev-ret.ts-ch-tshape::before,
+  #set-ch-sec .ts-ch-prev-ret.ts-ch-tshape::after {
+    content: ""; position: absolute; display: block; border-radius: 2px;
+  }
+  #set-ch-sec .ts-ch-prev-ret.ts-ch-classic::before {
+    left: 13px; top: 0; width: 2px; height: 28px;
+    background: linear-gradient(to bottom, var(--ts-ch-col,#4ade80) 0%, var(--ts-ch-col,#4ade80) 32%, transparent 32%, transparent 46%, var(--ts-ch-col,#4ade80) 46%, var(--ts-ch-col,#4ade80) 54%, transparent 54%, transparent 68%, var(--ts-ch-col,#4ade80) 68%, var(--ts-ch-col,#4ade80) 100%);
+  }
+  #set-ch-sec .ts-ch-prev-ret.ts-ch-classic::after {
+    top: 13px; left: 0; width: 28px; height: 2px;
+    background: linear-gradient(to right, var(--ts-ch-col,#4ade80) 0%, var(--ts-ch-col,#4ade80) 32%, transparent 32%, transparent 46%, var(--ts-ch-col,#4ade80) 46%, var(--ts-ch-col,#4ade80) 54%, transparent 54%, transparent 68%, var(--ts-ch-col,#4ade80) 68%, var(--ts-ch-col,#4ade80) 100%);
+  }
+  #set-ch-sec .ts-ch-prev-ret.ts-ch-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--ts-ch-col,#4ade80);
+    box-shadow: 0 0 0 1.2px rgba(0,0,0,.92), 0 0 8px var(--ts-ch-col,#4ade80);
+  }
+  #set-ch-sec .ts-ch-prev-ret.ts-ch-circle {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 1.8px solid var(--ts-ch-col,#4ade80);
+    box-shadow: 0 0 0 1px rgba(0,0,0,.78), inset 0 0 0 1px rgba(0,0,0,.65);
+  }
+  #set-ch-sec .ts-ch-prev-ret.ts-ch-circle::before {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px;
+    margin: -1.5px 0 0 -1.5px; border-radius: 50%;
+    background: var(--ts-ch-col,#4ade80); box-shadow: 0 0 5px var(--ts-ch-col,#4ade80);
+  }
+  #set-ch-sec .ts-ch-prev-ret.ts-ch-tshape::before {
+    left: 13px; top: 0; width: 2px; height: 28px;
+    background: linear-gradient(to bottom, transparent 0%, transparent 46%, var(--ts-ch-col,#4ade80) 46%, var(--ts-ch-col,#4ade80) 54%, transparent 54%, transparent 68%, var(--ts-ch-col,#4ade80) 68%, var(--ts-ch-col,#4ade80) 100%);
+  }
+  #set-ch-sec .ts-ch-prev-ret.ts-ch-tshape::after {
+    top: 13px; left: 0; width: 28px; height: 2px;
+    background: linear-gradient(to right, var(--ts-ch-col,#4ade80) 0%, var(--ts-ch-col,#4ade80) 32%, transparent 32%, transparent 46%, var(--ts-ch-col,#4ade80) 46%, var(--ts-ch-col,#4ade80) 54%, transparent 54%, transparent 68%, var(--ts-ch-col,#4ade80) 68%, var(--ts-ch-col,#4ade80) 100%);
+  }
+  #set-ch-sec .ts-ch-styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  #set-ch-sec .ts-ch-style-btn {
+    padding: 8px 4px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.28);
+    background: rgba(15,23,42,0.72); color: #e2e8f0; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  #set-ch-sec .ts-ch-style-btn.on {
+    border-color: #38bdf8; background: rgba(56,189,248,0.2); color: #fff; box-shadow: 0 0 0 1px rgba(56,189,248,0.45);
+  }
+  #set-ch-sec .ts-ch-colors { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; justify-content: center; }
+  #set-ch-sec .ts-ch-col-btn {
+    width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.28);
+    cursor: pointer; transition: transform .12s ease;
+  }
+  #set-ch-sec .ts-ch-col-btn.on { border-color: #ffffff; transform: scale(1.18); box-shadow: 0 0 10px rgba(255,255,255,0.65); }
 
   #ts-flash-ov { position: fixed; inset: 0; background: #ffffff; opacity: 0; pointer-events: none; z-index: 980; transition: opacity .18s ease-out; }
   .ts-act-btn { position: fixed; right: 18px; z-index: 26; width: 46px; height: 46px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.32); background: rgba(15,23,42,.82); color: #fff; font: 800 18px/1 Tajawal, system-ui, sans-serif; display: none; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(6px); touch-action: manipulation; }
@@ -10019,8 +10083,25 @@ body.gear-open #fps { display: none !important; }
     box-shadow: 0 0 6px rgba(0,0,0,0.85);
     transform-origin: center center;
   }
-  #ts-hm-pro.hs i { background: #fde047; box-shadow: 0 0 8px rgba(250,204,21,0.9); }
-  #ts-hm-pro.kill i { background: #ef4444; box-shadow: 0 0 10px rgba(239,68,68,0.95); height: 3.2px; width: 13px; }
+  #ts-hm-pro.show i { background: var(--ts-hm-hit, #f8fafc); box-shadow: 0 0 7px var(--ts-hm-hit, #f8fafc); }
+  #ts-hm-pro.hs i { background: var(--ts-hm-hs, #fde047); box-shadow: 0 0 9px var(--ts-hm-hs, rgba(250,204,21,0.9)); }
+  #ts-hm-pro.kill i { background: var(--ts-hm-kill, #ef4444); box-shadow: 0 0 11px var(--ts-hm-kill, rgba(239,68,68,0.95)); height: 3.2px; width: 13px; }
+  #set-hm-sec .ts-hm-sounds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 12px; }
+  #set-hm-sec .ts-hm-snd-btn {
+    padding: 8px 4px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.28);
+    background: rgba(15,23,42,0.72); color: #e2e8f0; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  #set-hm-sec .ts-hm-snd-btn.on {
+    border-color: #f59e0b; background: rgba(245,158,11,0.22); color: #fff; box-shadow: 0 0 0 1px rgba(245,158,11,0.45);
+  }
+  #set-hm-sec .ts-hm-col-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0; border-top: 1px solid rgba(148,163,184,0.14);
+  }
+  #set-hm-sec .ts-hm-col-row input[type="color"] {
+    width: 44px; height: 28px; border: 1px solid rgba(255,255,255,0.3); border-radius: 6px;
+    background: transparent; cursor: pointer; padding: 1px;
+  }
   #ts-hm-pro i:nth-child(1) { transform: translate(-115%, -115%) rotate(45deg); }
   #ts-hm-pro i:nth-child(2) { transform: translate(15%, -115%) rotate(-45deg); }
   #ts-hm-pro i:nth-child(3) { transform: translate(-115%, 15%) rotate(-45deg); }
@@ -18231,6 +18312,55 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
         <button id="ts-kf-reset" type="button" style="margin-top:8px;width:100%;padding:7px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.75);color:#e2e8f0;font-size:11.5px;font-weight:700;cursor:pointer;">↺ إعادة إشعارات القتل للافتراضي</button>
       </div>
 
+      <div class="set-sec" id="set-ch-sec">
+        <div class="set-h">🎯 محرر علامة التصويب</div>
+        <div class="ts-ch-preview"><div class="ts-ch-prev-ret ts-ch-classic" id="ts-ch-prev"></div></div>
+        <div class="ts-ch-styles" id="ts-ch-styles">
+          <button type="button" class="ts-ch-style-btn" data-ch-style="classic">كلاسيكي</button>
+          <button type="button" class="ts-ch-style-btn" data-ch-style="dot">نقطة</button>
+          <button type="button" class="ts-ch-style-btn" data-ch-style="circle">دائرة</button>
+          <button type="button" class="ts-ch-style-btn" data-ch-style="tshape">حرف T</button>
+        </div>
+        <div class="ts-ch-colors" id="ts-ch-colors">
+          <button type="button" class="ts-ch-col-btn" data-ch-col="#4ade80" style="background:#4ade80" title="أخضر"></button>
+          <button type="button" class="ts-ch-col-btn" data-ch-col="#38bdf8" style="background:#38bdf8" title="سماوي"></button>
+          <button type="button" class="ts-ch-col-btn" data-ch-col="#f8fafc" style="background:#f8fafc" title="أبيض"></button>
+          <button type="button" class="ts-ch-col-btn" data-ch-col="#facc15" style="background:#facc15" title="أصفر"></button>
+          <button type="button" class="ts-ch-col-btn" data-ch-col="#f43f5e" style="background:#f43f5e" title="أحمر"></button>
+          <button type="button" class="ts-ch-col-btn" data-ch-col="#fb923c" style="background:#fb923c" title="برتقالي"></button>
+          <button type="button" class="ts-ch-col-btn" data-ch-col="#c084fc" style="background:#c084fc" title="بنفسجي"></button>
+          <button type="button" class="ts-ch-col-btn" data-ch-col="#f472b6" style="background:#f472b6" title="وردي"></button>
+        </div>
+        <div class="set-row"><span>الحجم</span><input id="ts-ch-scale" type="range" min="60" max="180" step="5" value="100"><span id="ts-ch-scale-v">100%</span></div>
+        <div class="set-row"><span>الشفافية</span><input id="ts-ch-op" type="range" min="30" max="100" step="5" value="100"><span id="ts-ch-op-v">100%</span></div>
+        <div class="set-btns" style="margin-top:8px"><button class="btn" id="ts-ch-reset" type="button" style="width:100%">↺ إعادة التصويب للافتراضي</button></div>
+      </div>
+      <div class="set-sec" id="set-autosprint-sec">
+        <div class="set-h">🏃 الجري التلقائي (الفردي والجماعي)</div>
+        <div class="set-row" style="justify-content:space-between;align-items:center">
+          <span style="font-size:13px;color:#e2e8f0">الركض تلقائياً عند دفع العصا للأمام بالكامل</span>
+          <input type="checkbox" id="ts-autosprint-tgl" style="width:20px;height:20px;accent-color:#38bdf8;cursor:pointer">
+        </div>
+        <div style="font-size:11.5px;color:#94a3b8;margin-top:6px">يعمل في الوضع الفردي والجماعي، ويتوقف تلقائياً أثناء التصويب (السكوب) أو إطلاق النار أو الجلوس.</div>
+      </div>
+      <div class="set-sec" id="set-hm-sec">
+        <div class="set-h">💥 تخصيص علامة وصوت الإصابة (Hitmarker)</div>
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:4px">صوت الإصابة والقتل:</div>
+        <div class="ts-hm-sounds" id="ts-hm-sounds">
+          <button type="button" class="ts-hm-snd-btn" data-hm-snd="classic">كلاسيكي</button>
+          <button type="button" class="ts-hm-snd-btn" data-hm-snd="crisp">حاد</button>
+          <button type="button" class="ts-hm-snd-btn" data-hm-snd="bass">قوي (Bass)</button>
+          <button type="button" class="ts-hm-snd-btn" data-hm-snd="laser">ليزر</button>
+          <button type="button" class="ts-hm-snd-btn" data-hm-snd="mute">صامت</button>
+        </div>
+        <div class="ts-hm-col-row"><span>لون الإصابة العادية</span><input type="color" id="ts-hm-hit-col" value="#f8fafc"></div>
+        <div class="ts-hm-col-row"><span>لون إصابة الرأس (HS)</span><input type="color" id="ts-hm-hs-col" value="#fde047"></div>
+        <div class="ts-hm-col-row"><span>لون علامة القتل (Kill)</span><input type="color" id="ts-hm-kill-col" value="#ef4444"></div>
+        <div class="set-btns" style="margin-top:10px;display:flex;gap:6px">
+          <button class="btn" id="ts-hm-test" type="button" style="flex:1">🔊 تجربة الإصابة</button>
+          <button class="btn" id="ts-hm-reset" type="button" style="flex:1">↺ الافتراضي</button>
+        </div>
+      </div>
       <div class="set-sec" id="set-tracer-sec">
         <div class="set-hdr">✨ لون الطلقات (Tracer Color)</div>
         <div id="ts-tracer-swatches" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:6px;"></div>
@@ -19077,8 +19207,13 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
   </div>
 </div>
 
-<div id="ts-nade-aim-hud" aria-live="polite">
+<div id="ts-nade-aim-hud" aria-live="polite" style="flex-wrap:wrap;gap:6px;max-width:92vw">
   <span id="ts-nade-aim-lbl">💣 جاهز للرمي • اضغط زر النار للرمي</span>
+  <div style="display:flex;align-items:center;gap:6px;width:100%;justify-content:center;padding-top:2px">
+    <span style="font-size:11px;font-weight:800;color:#bae6fd;white-space:nowrap">المدى</span>
+    <input id="ts-nade-pwr" type="range" min="60" max="180" step="5" value="125" style="width:130px;accent-color:#38bdf8;touch-action:none;cursor:pointer">
+    <span id="ts-nade-pwr-v" style="font-size:11px;font-weight:900;color:#fde047;min-width:34px;text-align:center">125%</span>
+  </div>
   <button type="button" id="ts-nade-aim-cancel">إلغاء</button>
 </div>
 <div id="ts-nade-combo" aria-label="القنابل">
@@ -22786,15 +22921,17 @@ try {
         const m = GEAR_MODELS[P.wp] || GEAR_MODELS.smg;
         const _inTpp = (typeof matchEmoteType !== 'undefined' && !!matchEmoteType) || (typeof cfg !== 'undefined' && cfg && cfg.camMode === 'tpp' && !(typeof scoped !== 'undefined' && scoped) && P.alive);
         Object.keys(GEAR_MODELS).forEach(k => { GEAR_MODELS[k].g.visible = false; GEAR_MODELS[k].fl.visible = false; });
-        gun = m.g; fl = m.fl; gun.visible = !_inTpp && !P.unarmed;
+        const _holdNade = !!window.__TS_HOLDING_NADE;
+        gun = m.g; fl = m.fl; gun.visible = !_inTpp && !_holdNade && !P.unarmed;
+        if (_holdNade && fl) fl.visible = false;
         if (window.__fpHandR && window.__fpHandR.parent !== gun) gun.add(window.__fpHandR);
         if (window.__fpHandL && window.__fpHandL.parent !== gun) gun.add(window.__fpHandL);
-        Object.keys(GEAR_MELEE).forEach(k => { GEAR_MELEE[k].visible = !_inTpp && !!P.unarmed && k === GEAR.melee; });
-        if (fists) fists.visible = !_inTpp && !!P.unarmed && GEAR.melee === 'fists';
+        Object.keys(GEAR_MELEE).forEach(k => { GEAR_MELEE[k].visible = !_inTpp && !_holdNade && !!P.unarmed && k === GEAR.melee; });
+        if (fists) fists.visible = !_inTpp && !_holdNade && !!P.unarmed && GEAR.melee === 'fists';
         return true;
       };
       window.__gearAnim = function (t) {
-        if (typeof cfg !== 'undefined' && cfg && cfg.camMode === 'tpp' && !(typeof scoped !== 'undefined' && scoped) && P.alive) {
+        if (window.__TS_HOLDING_NADE || (typeof cfg !== 'undefined' && cfg && cfg.camMode === 'tpp' && !(typeof scoped !== 'undefined' && scoped) && P.alive)) {
           Object.keys(GEAR_MELEE).forEach(k => { GEAR_MELEE[k].visible = false; });
           return;
         }
@@ -52652,7 +52789,9 @@ try {
             } else {
               const s = Math.sin(P.yaw), c = Math.cos(P.yaw);
               const walkSpeed = P.unarmed ? 7.6 : 6.2;
-              const speed = walkSpeed;
+              const _autoSpOn = !!window.__TS_AUTO_SPRINT && jy > 0.72 && Math.abs(jx) < 0.72 && !scoped && !firing && P.stance !== 'crouch' && P.stance !== 'prone';
+              P._autoSprinting = _autoSpOn;
+              const speed = _autoSpOn ? walkSpeed * 1.24 : walkSpeed;
               targetVX = (-s * jy + c * jx) * speed;
               targetVZ = (-c * jy - s * jx) * speed;
             }
@@ -52699,7 +52838,7 @@ try {
               P.cy += (_tCy - P.cy) * Math.min(1, dt * 10);
             if (cam) {
               fovKick = Math.max(0, fovKick - dt * 14);
-              const targetFov = (scoped ? (WP[P.wp].zoom * getModStats(P.wp).zoomMul) : (P.dashBoostT > 0 ? 88 : (P.sl > 0 ? 84 : 75))) + (scoped ? fovKick * 0.35 : fovKick);
+              const targetFov = (scoped ? (WP[P.wp].zoom * getModStats(P.wp).zoomMul) : (P.dashBoostT > 0 ? 88 : (P.sl > 0 ? 84 : (P._autoSprinting ? 80 : 75)))) + (scoped ? fovKick * 0.35 : fovKick);
               const _prevFov = cam.fov;
               cam.fov += (targetFov - cam.fov) * Math.min(1, dt * 11);
               if (Math.abs(cam.fov - _prevFov) > 0.02) cam.updateProjectionMatrix();
@@ -60781,7 +60920,7 @@ try {
     { id: 'cam-toggle-btn',  name: 'زر المنظور FPP/TPP',  text: 'FPP 👁',     cls: 'pill',        w: 72,  h: 30,  def: { x: 0.07, y: 0.32, s: 1, o: 0.95 } },
     { id: 'tpp-sh-btn',      name: 'تبديل الكتف (يمين/يسار)', text: 'يمين ⇄',  cls: 'pill tpp',     w: 76,  h: 30,  def: { x: 0.07, y: 0.40, s: 1, o: 0.95 } },
     { id: 'onl-hud-mic',     name: 'زر المايك (أونلاين)',     text: '🎤',      cls: 'round',        w: 44,  h: 44,  def: { x: 0.16, y: 0.32, s: 1, o: 0.95 } },
-    { id: 'ts-ability-combo', name: 'زر القدرات المدمج',      text: '💨 ⇄',    cls: 'round ability',w: 56,  h: 56,  def: { x: 0.72, y: 0.48, s: 1, o: 0.95 } },
+    { id: 'ts-ability-combo', name: 'زر القدرات المدمج',      text: '💨',    cls: 'round ability',w: 56,  h: 56,  def: { x: 0.72, y: 0.48, s: 1, o: 0.95 } },
     { id: 'ts-nade-combo',   name: 'زر القنابل المدمج',   text: '💣 ⇄',           cls: 'round nade', w: 54, h: 54, def: { x: 0.65, y: 0.89, s: 1, o: 0.95 } },
     { id: 'bar',             name: 'خانة الأسلحة + الدم', text: '🔫 1 | 🗡 2  HP', cls: 'pill hp', w: 206, h: 52,  def: { x: 0.48, y: 0.89, s: 1, o: 0.95 } }
   ];
@@ -61372,11 +61511,12 @@ try {
         );
     mesh.position.set(P.x + fx * 0.72, (P.y || 0) + 1.48, P.z + fz * 0.72);
     S.add(mesh);
-    activeNades.push({ kind, mesh, vx: fx * 18.5, vy: fy * 11.5, vz: fz * 18.5, fuse: kind === 'frag' ? 1.55 : 1.15 });
+    const _np = (typeof window.__TS_NADE_POWER === 'number' && isFinite(window.__TS_NADE_POWER)) ? window.__TS_NADE_POWER : 1.25;
+    activeNades.push({ kind, mesh, vx: fx * 18.5 * _np, vy: fy * 11.5 * Math.min(1.45, 0.45 + 0.55 * _np), vz: fz * 18.5 * _np, fuse: kind === 'frag' ? 1.55 : 1.15 });
     if (typeof window.__TS_ONLINE_NOTIFY_GRENADE === 'function') {
       window.__TS_ONLINE_NOTIFY_GRENADE(P.x, (P.y || 0) + 1.48, P.z, yaw, pitch, kind, P.team, P.name);
     }
-    if (kind === 'frag') fragCd = 10.0; else flashCd = 12.0;
+    if (kind === 'frag') fragCd = 0.45; else flashCd = 0.45;
     playSfx('throw');
   };
   window.__tsLaunchFragOrFlash = _launchGrenadeNow;
@@ -62647,7 +62787,8 @@ try {
         );
     mesh.position.set(P.x + fx * 0.72, (P.y || 0) + 1.48, P.z + fz * 0.72);
     S.add(mesh);
-    smokeNades.push({ mesh, vx: fx * 17.5, vy: fy * 10.5, vz: fz * 17.5, fuse: 1.15 });
+    const _np = (typeof window.__TS_NADE_POWER === 'number' && isFinite(window.__TS_NADE_POWER)) ? window.__TS_NADE_POWER : 1.25;
+    smokeNades.push({ mesh, vx: fx * 17.5 * _np, vy: fy * 10.5 * Math.min(1.45, 0.45 + 0.55 * _np), vz: fz * 17.5 * _np, fuse: 1.15 });
     if (typeof window.__TS_ONLINE_NOTIFY_GRENADE === 'function') {
       window.__TS_ONLINE_NOTIFY_GRENADE(P.x, (P.y || 0) + 1.48, P.z, yaw, pitch, 'smoke', P.team, P.name);
     }
@@ -63114,6 +63255,8 @@ try {
 
   const cancelHold = () => {
     heldKind = null; throwAnimT = 0; throwLaunched = false;
+    window.__TS_HOLDING_NADE = false;
+    try { if (typeof window.__gearSync === 'function') window.__gearSync(); } catch (_) {}
     cleanupVisuals();
     syncHoldingUI();
   };
@@ -63128,6 +63271,8 @@ try {
     if (!S || !THREE) return;
     heldKind = kind;
     heldScene = S;
+    window.__TS_HOLDING_NADE = true;
+    try { if (typeof window.__gearSync === 'function') window.__gearSync(); } catch (_) {}
     const info = KIND_INFO[kind];
 
     heldMesh = window.__tsMakeNadeMesh(THREE, kind);
@@ -63253,7 +63398,9 @@ try {
           if (arcLine && arcLine.geometry && arcLine.geometry.attributes && arcLine.geometry.attributes.position) {
             const posAttr = arcLine.geometry.attributes.position;
             let sx = P.x + fx * 0.72, sy = (P.y || 0) + 1.48, sz = P.z + fz * 0.72;
-            let vx = fx * info.spdH, vy = fy * info.spdV, vz = fz * info.spdH;
+            const _np = (typeof window.__TS_NADE_POWER === 'number' && isFinite(window.__TS_NADE_POWER)) ? window.__TS_NADE_POWER : 1.25;
+            const _npV = Math.min(1.45, 0.45 + 0.55 * _np);
+            let vx = fx * info.spdH * _np, vy = fy * info.spdV * _npV, vz = fz * info.spdH * _np;
             let landX = sx, landZ = sz;
             let hitGround = false;
             const stepDt = 0.045;
@@ -63434,6 +63581,9 @@ try {
   let hmAc = null;
   const playHitTick = (hd, killed) => {
     if (window.__tsMuted) return;
+    const _cfg = window.__TS_HM_CFG || {};
+    const _snd = _cfg.sound || 'classic';
+    if (_snd === 'mute') return;
     try {
       const _AC = window.AudioContext || window.webkitAudioContext;
       if (!_AC) return;
@@ -63441,14 +63591,43 @@ try {
       if (hmAc.state === 'suspended') hmAc.resume().catch(() => {});
       const now = hmAc.currentTime;
       const o = hmAc.createOscillator(), g = hmAc.createGain();
-      o.type = killed ? 'triangle' : 'sine';
-      o.frequency.setValueAtTime(killed ? 980 : (hd ? 1420 : 1080), now);
-      o.frequency.exponentialRampToValueAtTime(killed ? 420 : (hd ? 680 : 520), now + (killed ? 0.12 : 0.055));
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(killed ? 0.16 : 0.10, now + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + (killed ? 0.13 : 0.06));
-      o.connect(g); g.connect(hmAc.destination);
-      o.start(now); o.stop(now + 0.14);
+      if (_snd === 'crisp') {
+        o.type = 'square';
+        o.frequency.setValueAtTime(killed ? 1560 : (hd ? 2100 : 1720), now);
+        o.frequency.exponentialRampToValueAtTime(killed ? 560 : (hd ? 880 : 690), now + (killed ? 0.075 : 0.032));
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(killed ? 0.095 : 0.058, now + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + (killed ? 0.08 : 0.038));
+        o.connect(g); g.connect(hmAc.destination);
+        o.start(now); o.stop(now + 0.09);
+      } else if (_snd === 'bass') {
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(killed ? 280 : (hd ? 420 : 220), now);
+        o.frequency.exponentialRampToValueAtTime(killed ? 72 : (hd ? 110 : 88), now + (killed ? 0.16 : 0.075));
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(killed ? 0.24 : 0.16, now + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + (killed ? 0.17 : 0.085));
+        o.connect(g); g.connect(hmAc.destination);
+        o.start(now); o.stop(now + 0.18);
+      } else if (_snd === 'laser') {
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(killed ? 1320 : (hd ? 1850 : 1480), now);
+        o.frequency.exponentialRampToValueAtTime(killed ? 180 : (hd ? 340 : 290), now + (killed ? 0.14 : 0.065));
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(killed ? 0.08 : 0.05, now + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + (killed ? 0.15 : 0.07));
+        o.connect(g); g.connect(hmAc.destination);
+        o.start(now); o.stop(now + 0.16);
+      } else {
+        o.type = killed ? 'triangle' : 'sine';
+        o.frequency.setValueAtTime(killed ? 980 : (hd ? 1420 : 1080), now);
+        o.frequency.exponentialRampToValueAtTime(killed ? 420 : (hd ? 680 : 520), now + (killed ? 0.12 : 0.055));
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(killed ? 0.16 : 0.10, now + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + (killed ? 0.13 : 0.06));
+        o.connect(g); g.connect(hmAc.destination);
+        o.start(now); o.stop(now + 0.14);
+      }
     } catch (_) {}
   };
   window.__tsTriggerHitmarker = (hd, killed) => {
@@ -64325,6 +64504,9 @@ try {
   const inspSec   = document.getElementById('set-inspect-sec') || null;
   const kfSec     = document.getElementById('set-kf-sec') || null;
   const trSec     = document.getElementById('set-tracer-sec') || null;
+  const chSec     = document.getElementById('set-ch-sec') || null;
+  const hmSec     = document.getElementById('set-hm-sec') || null;
+  const asSec     = document.getElementById('set-autosprint-sec') || null;
   const exitSec   = document.getElementById('set-exit-sec') || null;
 
   // Move Footstep Indicator row cleanly into its own Gameplay section
@@ -64351,8 +64533,8 @@ try {
   // Reorganize into 5 clean, logical tabs — similar things grouped together!
   const tabDefs = [
     { key: 'ctrl',    ar: '🎮 التحكم',          en: '🎮 Controls',         secs: [ctrlSec, gyroSec].filter(Boolean) },
-    { key: 'hud',     ar: '🛠️ الأزرار والواجهة', en: '🛠️ HUD & Layout',     secs: [bedSec, inspSec, kfSec].filter(Boolean) },
-    { key: 'play',    ar: '⚔️ أسلوب اللعب',      en: '⚔️ Gameplay',         secs: [fsiSec, trSec].filter(Boolean) },
+    { key: 'hud',     ar: '🛠️ الأزرار والواجهة', en: '🛠️ HUD & Layout',     secs: [bedSec, chSec, inspSec, kfSec].filter(Boolean) },
+    { key: 'play',    ar: '⚔️ أسلوب اللعب',      en: '⚔️ Gameplay',         secs: [asSec, fsiSec, hmSec, trSec].filter(Boolean) },
     { key: 'gfx',     ar: '🖥️ الجرافيكس',       en: '🖥️ Graphics',         secs: [gfxSec].filter(Boolean) },
     { key: 'account', ar: '☁️ الحساب والسيرفر', en: '☁️ Account & Server', secs: [regSec, accSec].filter(Boolean) }
   ].filter(d => d.secs.length > 0);
@@ -67690,17 +67872,24 @@ try {
     else buildUI();
   })();
 
-  /* === TS UNIFIED ABILITY COMBO BUTTON (Dash + Grapple in 1 button, Solo + Multiplayer) === */
+  /* === TS UNIFIED ABILITY BUTTON (Matches Equipped Loadout, NO swap button, Multi-Touch Safe while moving!) === */
   (function () {
     if (window.__TS_AB_COMBO_INIT) return;
     window.__TS_AB_COMBO_INIT = true;
 
-    const STORE_KEY = 'ts_ab_sel_v1';
-    let sel = 'dash'; // 'dash' | 'grapple'
-    try {
-      const s = localStorage.getItem(STORE_KEY);
-      if (s === 'dash' || s === 'grapple') sel = s;
-    } catch (_) {}
+    function getEquippedAbility() {
+      try {
+        if (typeof window.__tsGetLoadout === 'function') {
+          const lo = window.__tsGetLoadout();
+          if (lo && (lo.ability === 'grapple' || lo.ability === 'dash')) return lo.ability;
+        }
+      } catch (_) {}
+      try {
+        const s = localStorage.getItem('ts_ab_sel_v1');
+        if (s === 'grapple' || s === 'dash') return s;
+      } catch (_) {}
+      return 'dash';
+    }
 
     const css = document.createElement('style');
     css.id = 'ts-ability-combo-style';
@@ -67721,7 +67910,8 @@ try {
         align-items: center;
         justify-content: center;
         user-select: none;
-        touch-action: manipulation;
+        -webkit-user-select: none;
+        touch-action: none;
       }
       body.in-match:not(.lb):not(.kc-on):not(.settings-open) #ts-ability-combo {
         display: flex;
@@ -67734,14 +67924,15 @@ try {
         border: 2px solid rgba(56, 189, 248, 0.9);
         background: radial-gradient(circle at 30% 30%, rgba(14, 165, 233, 0.34), rgba(15, 23, 42, 0.86));
         color: #f8fafc;
-        font-size: 23px;
+        font-size: 24px;
         line-height: 1;
         display: flex;
         align-items: center;
         justify-content: center;
         box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 12px rgba(56, 189, 248, 0.32);
         cursor: pointer;
-        transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+        touch-action: none;
+        transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
       }
       #ts-ab-main:active { transform: scale(0.92); }
       #ts-ability-combo.is-grapple #ts-ab-main {
@@ -67767,90 +67958,63 @@ try {
         pointer-events: none;
       }
       #ts-ab-main.on-cd #ts-ab-cd { display: flex; }
-      #ts-ab-swap {
-        position: absolute;
-        left: -12px;
-        bottom: -2px;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        border: 1.5px solid rgba(250, 204, 21, 0.88);
-        background: rgba(15, 23, 42, 0.94);
-        color: #fde047;
-        font-size: 12px;
-        font-weight: 900;
-        line-height: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
-        cursor: pointer;
-        padding: 0;
-      }
-      #ts-ab-swap:active { transform: scale(0.88); }
+      #ts-ab-swap { display: none !important; }
     `;
     document.head.appendChild(css);
+
+    let lastFire = 0;
+    function fireEquipped(e) {
+      if (e) {
+        try { e.preventDefault(); e.stopPropagation(); } catch (_) {}
+      }
+      const now = Date.now();
+      if (now - lastFire < 250) return;
+      lastFire = now;
+      if (window.__TS_SPECTATING) return;
+      const sel = getEquippedAbility();
+      const targetId = sel === 'grapple' ? 'ts-grapple-btn' : 'ts-dash-btn';
+      const target = document.getElementById(targetId);
+      if (target) {
+        try {
+          target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: false, cancelable: true }));
+        } catch (_) {
+          target.click();
+        }
+      }
+      syncUI();
+    }
 
     function ensureUI() {
       let wrap = document.getElementById('ts-ability-combo');
       if (wrap) return wrap;
       wrap = document.createElement('div');
       wrap.id = 'ts-ability-combo';
-      wrap.setAttribute('aria-label', 'القدرات');
+      wrap.setAttribute('aria-label', 'القدرة');
       wrap.innerHTML =
-        '<button id="ts-ab-main" type="button" aria-label="استخدام القدرة المحددة">' +
+        '<button id="ts-ab-main" type="button" aria-label="استخدام القدرة">' +
           '<span id="ts-ab-ico">💨</span>' +
           '<span id="ts-ab-cd"></span>' +
-        '</button>' +
-        '<button id="ts-ab-swap" type="button" title="تبديل القدرة" aria-label="تبديل القدرة">⇄</button>';
+        '</button>';
       document.body.appendChild(wrap);
 
       const mainBtn = wrap.querySelector('#ts-ab-main');
-      const swapBtn = wrap.querySelector('#ts-ab-swap');
+      // Fire instantly on pointerdown/touchstart so multi-touch joystick walking NEVER cancels it!
+      mainBtn.addEventListener('pointerdown', fireEquipped, { passive: false });
+      mainBtn.addEventListener('click', (e) => { try { e.stopPropagation(); } catch (_) {} });
 
-      mainBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-      swapBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-
-      mainBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (window.__TS_SPECTATING) return;
-        const targetId = sel === 'grapple' ? 'ts-grapple-btn' : 'ts-dash-btn';
-        const target = document.getElementById(targetId);
-        if (target) target.click();
-        syncCD();
-      });
-
-      swapBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        sel = (sel === 'dash') ? 'grapple' : 'dash';
-        try { localStorage.setItem(STORE_KEY, sel); } catch (_) {}
-        render();
-        syncCD();
-        try {
-          if (typeof toast === 'function') {
-            toast(sel === 'grapple' ? '🪝 القدرة: الخطاف (الهوك)' : '💨 القدرة: الاندفاع (الداش)');
-          }
-        } catch (_) {}
-      });
-
-      render();
-      syncCD();
+      syncUI();
       return wrap;
     }
 
-    function render() {
+    function syncUI() {
       const wrap = document.getElementById('ts-ability-combo');
       if (!wrap) return;
+      const sel = getEquippedAbility();
       const ico = wrap.querySelector('#ts-ab-ico');
-      wrap.classList.toggle('is-grapple', sel === 'grapple');
-      if (ico) ico.textContent = sel === 'grapple' ? '🪝' : '💨';
-    }
-
-    function syncCD() {
-      const wrap = document.getElementById('ts-ability-combo');
-      if (!wrap) return;
       const mainBtn = wrap.querySelector('#ts-ab-main');
       const cdEl = wrap.querySelector('#ts-ab-cd');
+      wrap.classList.toggle('is-grapple', sel === 'grapple');
+      if (ico) ico.textContent = sel === 'grapple' ? '🪝' : '💨';
       const srcBtn = document.getElementById(sel === 'grapple' ? 'ts-grapple-btn' : 'ts-dash-btn');
       if (!mainBtn || !cdEl || !srcBtn) return;
       const rawTxt = (srcBtn.textContent || '').replace(/[💨🪝]/g, '').trim();
@@ -67861,12 +68025,244 @@ try {
 
     function boot() {
       ensureUI();
-      setInterval(syncCD, 180);
+      setInterval(syncUI, 160);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
   })();
   </script>
+
+<script id="ts-crosshair-editor-v51">
+(function () {
+  const KEY = 'ts_crosshair_cfg_v1';
+  const DEF = { style: 'classic', color: '#4ade80', scale: 100, opacity: 100 };
+  const STYLES = ['classic', 'dot', 'circle', 'tshape'];
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!raw || typeof raw !== 'object') return Object.assign({}, DEF);
+      return {
+        style: STYLES.includes(raw.style) ? raw.style : DEF.style,
+        color: /^#[0-9a-f]{6}$/i.test(raw.color || '') ? raw.color : DEF.color,
+        scale: Math.max(60, Math.min(180, Number(raw.scale) || 100)),
+        opacity: Math.max(30, Math.min(100, Number(raw.opacity) || 100))
+      };
+    } catch (_) { return Object.assign({}, DEF); }
+  }
+  function save(cfg) {
+    try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (_) {}
+  }
+  function apply(cfg) {
+    const cross = document.getElementById('cross');
+    const prev = document.getElementById('ts-ch-prev');
+    [cross, prev].forEach(el => {
+      if (!el) return;
+      STYLES.forEach(s => el.classList.remove('ts-ch-' + s));
+      el.classList.add('ts-ch-' + cfg.style);
+      el.style.setProperty('--ts-ch-col', cfg.color);
+      el.style.setProperty('--ts-ch-scale', String(cfg.scale / 100));
+      el.style.setProperty('--ts-ch-opacity', String(cfg.opacity / 100));
+    });
+    document.querySelectorAll('#ts-ch-styles .ts-ch-style-btn').forEach(b => {
+      b.classList.toggle('on', b.dataset.chStyle === cfg.style);
+    });
+    document.querySelectorAll('#ts-ch-colors .ts-ch-col-btn').forEach(b => {
+      b.classList.toggle('on', (b.dataset.chCol || '').toLowerCase() === cfg.color.toLowerCase());
+    });
+    const sc = document.getElementById('ts-ch-scale');
+    const scV = document.getElementById('ts-ch-scale-v');
+    const op = document.getElementById('ts-ch-op');
+    const opV = document.getElementById('ts-ch-op-v');
+    if (sc) sc.value = String(cfg.scale);
+    if (scV) scV.textContent = cfg.scale + '%';
+    if (op) op.value = String(cfg.opacity);
+    if (opV) opV.textContent = cfg.opacity + '%';
+  }
+  function init() {
+    let cfg = load();
+    apply(cfg);
+    const stWrap = document.getElementById('ts-ch-styles');
+    if (stWrap) stWrap.addEventListener('click', e => {
+      const btn = e.target.closest('[data-ch-style]');
+      if (!btn) return;
+      cfg.style = btn.dataset.chStyle;
+      save(cfg); apply(cfg);
+    });
+    const colWrap = document.getElementById('ts-ch-colors');
+    if (colWrap) colWrap.addEventListener('click', e => {
+      const btn = e.target.closest('[data-ch-col]');
+      if (!btn) return;
+      cfg.color = btn.dataset.chCol;
+      save(cfg); apply(cfg);
+    });
+    const sc = document.getElementById('ts-ch-scale');
+    if (sc) sc.addEventListener('input', () => {
+      cfg.scale = Math.max(60, Math.min(180, Number(sc.value) || 100));
+      save(cfg); apply(cfg);
+    });
+    const op = document.getElementById('ts-ch-op');
+    if (op) op.addEventListener('input', () => {
+      cfg.opacity = Math.max(30, Math.min(100, Number(op.value) || 100));
+      save(cfg); apply(cfg);
+    });
+    const rs = document.getElementById('ts-ch-reset');
+    if (rs) rs.addEventListener('click', () => {
+      cfg = Object.assign({}, DEF);
+      save(cfg); apply(cfg);
+    });
+    // Re-apply cleanly whenever a match starts or cross class resets
+    const cross = document.getElementById('cross');
+    if (cross && typeof MutationObserver !== 'undefined') {
+      let busy = false;
+      new MutationObserver(() => {
+        if (busy) return;
+        const hasWanted = cross.classList.contains('ts-ch-' + cfg.style);
+        if (!hasWanted) {
+          busy = true;
+          apply(cfg);
+          busy = false;
+        }
+      }).observe(cross, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+
+<script id="ts-hitmarker-editor-v52">
+(function () {
+  const KEY = 'ts_hitmarker_cfg_v1';
+  const DEF = { sound: 'classic', hitColor: '#f8fafc', hsColor: '#fde047', killColor: '#ef4444' };
+  const SOUNDS = ['classic', 'crisp', 'bass', 'laser', 'mute'];
+  function validHex(v, fb) { return /^#[0-9a-f]{6}$/i.test(v || '') ? v : fb; }
+  function load() {
+    try {
+      const r = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!r || typeof r !== 'object') return Object.assign({}, DEF);
+      return {
+        sound: SOUNDS.includes(r.sound) ? r.sound : DEF.sound,
+        hitColor: validHex(r.hitColor, DEF.hitColor),
+        hsColor: validHex(r.hsColor, DEF.hsColor),
+        killColor: validHex(r.killColor, DEF.killColor)
+      };
+    } catch (_) { return Object.assign({}, DEF); }
+  }
+  function save(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (_) {} }
+  function apply(c) {
+    window.__TS_HM_CFG = c;
+    document.documentElement.style.setProperty('--ts-hm-hit', c.hitColor);
+    document.documentElement.style.setProperty('--ts-hm-hs', c.hsColor);
+    document.documentElement.style.setProperty('--ts-hm-kill', c.killColor);
+    document.querySelectorAll('#ts-hm-sounds .ts-hm-snd-btn').forEach(b => {
+      b.classList.toggle('on', b.dataset.hmSnd === c.sound);
+    });
+    const ih = document.getElementById('ts-hm-hit-col');
+    const is = document.getElementById('ts-hm-hs-col');
+    const ik = document.getElementById('ts-hm-kill-col');
+    if (ih) ih.value = c.hitColor;
+    if (is) is.value = c.hsColor;
+    if (ik) ik.value = c.killColor;
+  }
+  function init() {
+    let cfg = load();
+    apply(cfg);
+    const sw = document.getElementById('ts-hm-sounds');
+    if (sw) sw.addEventListener('click', e => {
+      const b = e.target.closest('[data-hm-snd]');
+      if (!b) return;
+      cfg.sound = b.dataset.hmSnd;
+      save(cfg); apply(cfg);
+      if (cfg.sound !== 'mute' && typeof window.__tsTriggerHitmarker === 'function') {
+        window.__tsTriggerHitmarker(false, false);
+      }
+    });
+    [['ts-hm-hit-col', 'hitColor'], ['ts-hm-hs-col', 'hsColor'], ['ts-hm-kill-col', 'killColor']].forEach(([id, prop]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        cfg[prop] = validHex(el.value, DEF[prop]);
+        save(cfg); apply(cfg);
+      });
+    });
+    const testBtn = document.getElementById('ts-hm-test');
+    if (testBtn) testBtn.addEventListener('click', () => {
+      if (typeof window.__tsTriggerHitmarker === 'function') window.__tsTriggerHitmarker(true, true);
+    });
+    const resetBtn = document.getElementById('ts-hm-reset');
+    if (resetBtn) resetBtn.addEventListener('click', () => {
+      cfg = Object.assign({}, DEF);
+      save(cfg); apply(cfg);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+
+<script id="ts-autosprint-v53">
+(function () {
+  const KEY = 'ts_auto_sprint_v1';
+  function load() {
+    try { return localStorage.getItem(KEY) === '1'; } catch (_) { return false; }
+  }
+  function save(v) {
+    try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (_) {}
+  }
+  function apply(v) {
+    window.__TS_AUTO_SPRINT = !!v;
+    const tgl = document.getElementById('ts-autosprint-tgl');
+    if (tgl) tgl.checked = !!v;
+  }
+  function init() {
+    const v = load();
+    apply(v);
+    const tgl = document.getElementById('ts-autosprint-tgl');
+    if (tgl) tgl.addEventListener('change', () => {
+      const nv = !!tgl.checked;
+      save(nv); apply(nv);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+
+<script id="ts-nade-power-v56">
+(function () {
+  const KEY = 'ts_nade_power_v1';
+  function loadPct() {
+    try {
+      const v = Number(localStorage.getItem(KEY));
+      if (isFinite(v) && v >= 60 && v <= 180) return Math.round(v);
+    } catch (_) {}
+    return 125;
+  }
+  function savePct(v) { try { localStorage.setItem(KEY, String(v)); } catch (_) {} }
+  function applyPct(v) {
+    const clamped = Math.max(60, Math.min(180, Math.round(Number(v) || 125)));
+    window.__TS_NADE_POWER = clamped / 100;
+    const sl = document.getElementById('ts-nade-pwr');
+    const lbl = document.getElementById('ts-nade-pwr-v');
+    if (sl) sl.value = String(clamped);
+    if (lbl) lbl.textContent = clamped + '%';
+  }
+  function init() {
+    applyPct(loadPct());
+    const sl = document.getElementById('ts-nade-pwr');
+    if (!sl) return;
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => {
+      sl.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+    });
+    sl.addEventListener('input', () => {
+      const v = Number(sl.value) || 125;
+      savePct(v); applyPct(v);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
 </body>
 </html>
