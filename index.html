@@ -18335,6 +18335,21 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
         <div class="set-row"><span>الشفافية</span><input id="ts-ch-op" type="range" min="30" max="100" step="5" value="100"><span id="ts-ch-op-v">100%</span></div>
         <div class="set-btns" style="margin-top:8px"><button class="btn" id="ts-ch-reset" type="button" style="width:100%">↺ إعادة التصويب للافتراضي</button></div>
       </div>
+      <div class="set-sec" id="set-gear-sec">
+        <div class="set-h">🎒 تغيير العتاد والقدرة</div>
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:6px">القدرة المجهّزة (تتحدث فوراً):</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px" id="ts-set-ab-row">
+          <button type="button" class="btn" id="ts-set-ab-dash" data-ab="dash">💨 الاندفاع (الداش)</button>
+          <button type="button" class="btn" id="ts-set-ab-grapple" data-ab="grapple">🪝 الخطاف (الهوك)</button>
+        </div>
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:6px">القنابل المجهّزة (اختر نوعاً أو أكثر):</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px" id="ts-set-nade-row">
+          <button type="button" class="btn" data-nd="frag">💣 فراج</button>
+          <button type="button" class="btn" data-nd="smoke">🌫️ دخان</button>
+          <button type="button" class="btn" data-nd="flash">⚡ وميض</button>
+        </div>
+        <button type="button" class="btn" id="ts-set-open-gear" style="width:100%">🎒 فتح شاشة العتاد الكاملة</button>
+      </div>
       <div class="set-sec" id="set-autosprint-sec">
         <div class="set-h">🏃 الجري التلقائي (الفردي والجماعي)</div>
         <div class="set-row" style="justify-content:space-between;align-items:center">
@@ -62428,6 +62443,7 @@ try {
   };
   const saveLO = (lo) => { try { localStorage.setItem(LO_KEY, JSON.stringify(lo)); if (typeof window.__tsResetNadeCharges === 'function') window.__tsResetNadeCharges(); } catch (_) {} };
   window.__tsGetLoadout = loadLO;
+  window.__tsSaveLoadout = saveLO;
 
   // Per-weapon kill tracker
   const loadWK = () => { try { return JSON.parse(localStorage.getItem(WK_KEY) || '{}') || {}; } catch (_) { return {}; } };
@@ -64508,6 +64524,7 @@ try {
   const chSec     = document.getElementById('set-ch-sec') || null;
   const hmSec     = document.getElementById('set-hm-sec') || null;
   const asSec     = document.getElementById('set-autosprint-sec') || null;
+  const gearSec   = document.getElementById('set-gear-sec') || null;
   const exitSec   = document.getElementById('set-exit-sec') || null;
 
   // Move Footstep Indicator row cleanly into its own Gameplay section
@@ -64535,7 +64552,7 @@ try {
   const tabDefs = [
     { key: 'ctrl',    ar: '🎮 التحكم',          en: '🎮 Controls',         secs: [ctrlSec, gyroSec].filter(Boolean) },
     { key: 'hud',     ar: '🛠️ الأزرار والواجهة', en: '🛠️ HUD & Layout',     secs: [bedSec, chSec, inspSec, kfSec].filter(Boolean) },
-    { key: 'play',    ar: '⚔️ أسلوب اللعب',      en: '⚔️ Gameplay',         secs: [asSec, fsiSec, hmSec, trSec].filter(Boolean) },
+    { key: 'play',    ar: '⚔️ أسلوب اللعب',      en: '⚔️ Gameplay',         secs: [gearSec, asSec, fsiSec, hmSec, trSec].filter(Boolean) },
     { key: 'gfx',     ar: '🖥️ الجرافيكس',       en: '🖥️ Graphics',         secs: [gfxSec].filter(Boolean) },
     { key: 'account', ar: '☁️ الحساب والسيرفر', en: '☁️ Account & Server', secs: [regSec, accSec].filter(Boolean) }
   ].filter(d => d.secs.length > 0);
@@ -68260,6 +68277,99 @@ try {
       const v = Number(sl.value) || 125;
       savePct(v); applyPct(v);
     });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+
+<script id="ts-set-gear-v60">
+(function () {
+  function getLO() {
+    try {
+      if (typeof window.__tsGetLoadout === 'function') {
+        const lo = window.__tsGetLoadout();
+        if (lo && typeof lo === 'object') {
+          return {
+            ability: (lo.ability === 'grapple' ? 'grapple' : 'dash'),
+            grenades: (Array.isArray(lo.grenades) && lo.grenades.length) ? lo.grenades.slice() : ['frag', 'flash']
+          };
+        }
+      }
+    } catch (_) {}
+    return { ability: 'dash', grenades: ['frag', 'flash'] };
+  }
+  function saveLO(lo) {
+    try {
+      if (typeof window.__tsSaveLoadout === 'function') {
+        window.__tsSaveLoadout(lo);
+      } else {
+        localStorage.setItem('ts_loadout_v1', JSON.stringify(lo));
+      }
+    } catch (_) {}
+  }
+  function render() {
+    const lo = getLO();
+    document.querySelectorAll('#ts-set-ab-row [data-ab]').forEach(b => {
+      const on = b.dataset.ab === lo.ability;
+      b.classList.toggle('on', on);
+      b.style.borderColor = on ? '#38bdf8' : 'rgba(148,163,184,0.3)';
+      b.style.background = on ? 'rgba(56,189,248,0.22)' : 'rgba(15,23,42,0.72)';
+    });
+    document.querySelectorAll('#ts-set-nade-row [data-nd]').forEach(b => {
+      const on = lo.grenades.includes(b.dataset.nd);
+      b.classList.toggle('on', on);
+      b.style.borderColor = on ? '#f59e0b' : 'rgba(148,163,184,0.3)';
+      b.style.background = on ? 'rgba(245,158,11,0.22)' : 'rgba(15,23,42,0.72)';
+    });
+    const openBtn = document.getElementById('ts-set-open-gear');
+    if (openBtn) {
+      const inLobby = document.body.classList.contains('lb');
+      openBtn.style.display = inLobby ? 'block' : 'none';
+    }
+  }
+  function init() {
+    render();
+    const abRow = document.getElementById('ts-set-ab-row');
+    if (abRow) abRow.addEventListener('click', e => {
+      const b = e.target.closest('[data-ab]');
+      if (!b) return;
+      const lo = getLO();
+      lo.ability = b.dataset.ab === 'grapple' ? 'grapple' : 'dash';
+      try { localStorage.setItem('ts_ab_sel_v1', lo.ability); } catch (_) {}
+      saveLO(lo);
+      render();
+      try { if (typeof toast === 'function') toast(lo.ability === 'grapple' ? '🪝 تم تجهيز الخطاف (الهوك)' : '💨 تم تجهيز الاندفاع (الداش)'); } catch (_) {}
+    });
+    const ndRow = document.getElementById('ts-set-nade-row');
+    if (ndRow) ndRow.addEventListener('click', e => {
+      const b = e.target.closest('[data-nd]');
+      if (!b) return;
+      const id = b.dataset.nd;
+      const lo = getLO();
+      if (lo.grenades.includes(id)) {
+        if (lo.grenades.length <= 1) return; // keep at least 1 grenade type
+        lo.grenades = lo.grenades.filter(x => x !== id);
+      } else {
+        lo.grenades.push(id);
+      }
+      saveLO(lo);
+      render();
+    });
+    const openBtn = document.getElementById('ts-set-open-gear');
+    if (openBtn) openBtn.addEventListener('click', () => {
+      const closeBtn = document.getElementById('set-close-x');
+      if (closeBtn) closeBtn.click();
+      document.body.classList.remove('settings-open');
+      const gearNav = document.querySelector('[data-page="gear"], #lmenu [data-t="gear"], #gear-nav-btn, #btn-gear');
+      if (gearNav) { gearNav.click(); return; }
+      document.body.classList.add('gear-open');
+    });
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(() => {
+        if (document.body.classList.contains('settings-open')) render();
+      }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
