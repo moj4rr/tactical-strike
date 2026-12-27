@@ -482,13 +482,20 @@
     }
 
     #cd {
-      left: 0;
-      right: 0;
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      width: auto;
+      max-width: 90vw;
       top: 20%;
       text-align: center;
       font-size: 60px;
       font-weight: 900;
       text-shadow: 0 3px 12px #000;
+      background: transparent !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
     }
 
     #cd small {
@@ -18224,6 +18231,11 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
         <button id="ts-kf-reset" type="button" style="margin-top:8px;width:100%;padding:7px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.75);color:#e2e8f0;font-size:11.5px;font-weight:700;cursor:pointer;">↺ إعادة إشعارات القتل للافتراضي</button>
       </div>
 
+      <div class="set-sec" id="set-tracer-sec">
+        <div class="set-hdr">✨ لون الطلقات (Tracer Color)</div>
+        <div id="ts-tracer-swatches" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:6px;"></div>
+      </div>
+
       <div class="set-sec" id="set-exit-sec">
         <div class="r2">
           <button id="b-exit-lobby" type="button" style="width:100%;background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;border:1px solid rgba(248,113,113,0.65);font-weight:900;padding:11px 14px;border-radius:10px;">🚪 الخروج من المباراة والعودة إلى اللوبي</button>
@@ -22775,6 +22787,8 @@ try {
         const _inTpp = (typeof matchEmoteType !== 'undefined' && !!matchEmoteType) || (typeof cfg !== 'undefined' && cfg && cfg.camMode === 'tpp' && !(typeof scoped !== 'undefined' && scoped) && P.alive);
         Object.keys(GEAR_MODELS).forEach(k => { GEAR_MODELS[k].g.visible = false; GEAR_MODELS[k].fl.visible = false; });
         gun = m.g; fl = m.fl; gun.visible = !_inTpp && !P.unarmed;
+        if (window.__fpHandR && window.__fpHandR.parent !== gun) gun.add(window.__fpHandR);
+        if (window.__fpHandL && window.__fpHandL.parent !== gun) gun.add(window.__fpHandL);
         Object.keys(GEAR_MELEE).forEach(k => { GEAR_MELEE[k].visible = !_inTpp && !!P.unarmed && k === GEAR.melee; });
         if (fists) fists.visible = !_inTpp && !!P.unarmed && GEAR.melee === 'fists';
         return true;
@@ -22785,8 +22799,97 @@ try {
           return;
         }
         const g = GEAR_MELEE[GEAR.melee]; if (!g || !g.visible) return;
-        const M = MELEE[GEAR.melee], sw = P.punchCd > 0 ? Math.sin((1 - P.punchCd / M.cd) * Math.PI) : 0;
-        g.position.set(.3, -.3 + Math.sin(t / 700) * .004, -.5 - sw * .25); g.rotation.set(-.55 - sw * 1.3, 0, -sw * .5);
+        const M = MELEE[GEAR.melee] || MELEE.fists;
+        const cd = Math.max(0.18, M.cd || 0.45);
+        const side = (P._meleeSlashSide === -1) ? -1 : 1; // alternates L->R and R->L each strike
+        // Exact local handle (مقبض) Z-coordinate & upright straight-held pose per melee weapon
+        const _mid = String(GEAR.melee || '');
+        const _isKnife = _mid === 'knife';
+        const _isAxe = (_mid === 'axe' || _mid === 'leg_scythe');
+        const _gripZ = _isKnife ? 0.08 : (_isAxe ? 0.16 : 0.13);
+
+        // Attach sleek, chunky matte-black tactical glove gripping the handle tightly (NO skinny tube arm!)
+        if (!g.userData._tsMeleeHandV47 && typeof THREE !== 'undefined') {
+          if (g.userData._tsMeleeHandNode && g.userData._tsMeleeHandNode.parent === g) {
+            g.remove(g.userData._tsMeleeHandNode);
+          }
+          g.userData._tsMeleeHandAttached = true;
+          g.userData._tsMeleeHandV47 = true;
+          try {
+            const hg = new THREE.Group();
+            const sleeveM = new THREE.MeshStandardMaterial({ color: 0x0b101b, roughness: 0.88, metalness: 0.08 });
+            const gloveM  = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.72, metalness: 0.16 });
+            const guardM  = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.50, metalness: 0.38 });
+
+            // Solid compact fist wrapping cleanly all the way around the handle
+            const fist = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.086, 0.116), gloveM);
+            fist.position.set(0.012, 0.0, 0.0);
+            const kn = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.072, 0.096), guardM);
+            kn.position.set(0.052, 0.0, -0.004);
+            // Solid dark sleeve cuff & thick forearm angled STRAIGHT BACK downward into bottom-right corner
+            const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.058, 12), guardM);
+            cuff.rotation.set(Math.PI * 0.42, 0.0, 0.0);
+            cuff.position.set(0.028, -0.024, 0.082);
+            const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.074, 0.34, 12), sleeveM);
+            arm.rotation.set(Math.PI * 0.42, 0.0, 0.0);
+            arm.position.set(0.044, -0.068, 0.242);
+
+            hg.add(fist, kn, cuff, arm);
+            hg.position.set(0.0, 0.0, _gripZ);
+            hg.rotation.set(0.0, 0.0, 0.0);
+            g.add(hg);
+            g.userData._tsMeleeHandNode = hg;
+          } catch (_) {}
+        }
+
+        const mv = Math.min(1, Math.hypot(P.vx || 0, P.vz || 0) / 5.4);
+        const stepP = t / 145;
+        const bobX = mv > 0.04 ? Math.sin(stepP) * 0.036 * mv : Math.sin(t / 1100) * 0.003;
+        const bobY = mv > 0.04 ? Math.abs(Math.cos(stepP)) * 0.034 * mv : Math.sin(t / 650) * 0.005;
+
+        // Straight upright heroic carry: compact black glove locked on handle at bottom-right, blade rising tall & straight
+        let px = (_isKnife ? 0.28 : 0.31) + bobX * 0.85;
+        let py = (_isKnife ? -0.22 : -0.22) + bobY;
+        let pz = (_isKnife ? -0.56 : (_isAxe ? -0.70 : -0.72)) + (mv > 0.04 ? Math.sin(stepP * 2) * 0.012 * mv : 0);
+        let rx = (_isKnife ? 1.08 : (_isAxe ? 1.16 : 1.18)) + (mv > 0.04 ? Math.sin(stepP * 2) * 0.03 * mv : 0);
+        let ry = (_isKnife ? 0.12 : 0.08) - bobX * 1.4;
+        let rz = (_isKnife ? -0.10 : -0.08) + bobX * 2.4;
+
+        // Smooth 3-phase high-raised combo slash (lift high -> crisp diagonal cleave -> return straight upright)
+        if (P.punchCd > 0) {
+          const pNorm = Math.max(0, Math.min(1, 1 - (P.punchCd / cd)));
+          const eOut = (v) => 1 - Math.pow(1 - v, 3);
+          const eInOut = (v) => v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
+
+          if (pNorm < 0.22) {
+            const a = eOut(pNorm / 0.22);
+            px += side * 0.08 * a;
+            py += 0.12 * a;
+            pz += 0.04 * a;
+            rx += 0.22 * a;
+            ry += side * 0.25 * a;
+            rz += side * 0.38 * a;
+          } else if (pNorm < 0.58) {
+            const a = eInOut((pNorm - 0.22) / 0.36);
+            px += side * (0.08 - 0.42 * a);
+            py += 0.12 - 0.16 * a;
+            pz += 0.04 - 0.18 * Math.sin(a * Math.PI);
+            rx += 0.22 - 1.18 * a;
+            ry += side * (0.25 - 1.05 * a);
+            rz += side * (0.38 - 1.55 * a);
+          } else {
+            const a = eInOut((pNorm - 0.58) / 0.42);
+            const inv = 1 - a;
+            px += side * (-0.34 * inv);
+            py += -0.04 * inv;
+            pz += 0.04 * inv;
+            rx += -0.96 * inv;
+            ry += side * (-0.80 * inv);
+            rz += side * (-1.17 * inv);
+          }
+        }
+        g.position.set(px, py, pz);
+        g.rotation.set(rx, ry, rz);
       };
 
       // ----- سحب التمرير (اللعبة تمنع اللمس الافتراضي، فنتحكم بالتمرير يدويًا) -----
@@ -36925,43 +37028,49 @@ try {
           if (window.__bpApplySkin) window.__bpApplySkin(window.__bpEq || '');
           gun.scale.setScalar(.66);
           gun.position.set(.22, -.2, -.35);
-          // First-person sculpted two-handed tactical grip gloves (pose adapts per weapon class!)
+          // First-person sleek thick matte-black tactical FPS gloves (zero skinny broomstick arms or pale wrist rings)
           const _mkFpGripHand = (isLeft) => {
             const h = new THREE.Group();
-            const gMat = new THREE.MeshPhysicalMaterial({ color: 0x1d2430, roughness: 0.48, metalness: 0.25, clearcoat: 0.28 });
-            const kMat = new THREE.MeshStandardMaterial({ color: 0x2f394a, roughness: 0.38, metalness: 0.55 });
-            const sMat = new THREE.MeshStandardMaterial({ color: 0x141a24, roughness: 0.72, metalness: 0.12 });
-            // Palm
-            const palm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.12), gMat);
+            const gloveM  = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.72, metalness: 0.16 });
+            const guardM  = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.50, metalness: 0.38 });
+            const sleeveM = new THREE.MeshStandardMaterial({ color: 0x0b101b, roughness: 0.88, metalness: 0.08 });
+
+            // Compact, strong gloved palm tucked tightly around the weapon grip
+            const palm = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.072, 0.105), gloveM);
+            palm.position.set(0, -0.004, 0.0);
             palm.userData.noHit = true; h.add(palm);
-            // Armored knuckle plate
-            const kn = new THREE.Mesh(new THREE.BoxGeometry(0.114, 0.03, 0.055), kMat);
-            kn.position.set(0, 0.046, -0.025); kn.userData.noHit = true; h.add(kn);
-            // Curled gripping fingers
-            for (let fi = 0; fi < 4; fi++) {
-              const fg = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.068, 0.048), gMat);
-              fg.position.set(-0.036 + fi * 0.024, -0.02, -0.062);
-              fg.rotation.x = 0.55; fg.userData.noHit = true; h.add(fg);
-            }
-            // Thumb wrapping side
-            const th = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.058, 0.042), gMat);
-            th.position.set(isLeft ? 0.062 : -0.062, 0.015, -0.02);
-            th.rotation.z = isLeft ? -0.42 : 0.42; th.userData.noHit = true; h.add(th);
-            // Tactical cuff + forearm sleeve
-            const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.118, 0.102, 0.055), kMat);
-            cuff.position.set(0, -0.015, 0.088); cuff.userData.noHit = true; h.add(cuff);
-            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.116, 0.098, 0.28), sMat);
-            arm.position.set(isLeft ? -0.045 : 0.035, -0.055, 0.24);
-            arm.rotation.set(0.24, isLeft ? -0.22 : 0.16, 0); arm.userData.noHit = true; h.add(arm);
+
+            // Low-profile matte knuckle plate
+            const kn = new THREE.Mesh(new THREE.BoxGeometry(0.090, 0.022, 0.048), guardM);
+            kn.position.set(0, 0.028, -0.018);
+            kn.userData.noHit = true; h.add(kn);
+
+            // Solid curled finger block wrapping snugly (never splayed or thin)
+            const fWrap = new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.050, 0.044), gloveM);
+            fWrap.position.set(0, -0.014, -0.048);
+            fWrap.rotation.x = 0.42;
+            fWrap.userData.noHit = true; h.add(fWrap);
+
+            // Thick seamless wrist cuff + chunky forearm angled cleanly off the bottom corner of screen
+            const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.060, 12), guardM);
+            cuff.rotation.x = Math.PI / 2;
+            cuff.position.set(0, -0.012, 0.072);
+            cuff.userData.noHit = true; h.add(cuff);
+
+            const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.074, 0.34, 12), sleeveM);
+            arm.rotation.set(Math.PI / 2 + 0.32, 0, isLeft ? 0.24 : -0.18);
+            arm.position.set(isLeft ? -0.052 : 0.038, -0.074, 0.232);
+            arm.userData.noHit = true; h.add(arm);
+
             return h;
           };
           window.__fpHandR = _mkFpGripHand(false);
           window.__fpHandL = _mkFpGripHand(true);
           window.__fpHandPoses = {
-            smg:     { r:[0.01,-0.11,0.16, 0.12,0.0,0.0],    l:[-0.08,-0.08,-0.16, -0.18,0.42,-0.25] },
-            pistol:  { r:[0.00,-0.09,0.10, 0.16,0.0,0.0],    l:[-0.065,-0.10,0.10, 0.12,0.48,-0.28] },
-            shotgun: { r:[0.01,-0.11,0.22, 0.14,0.0,0.0],    l:[-0.075,-0.08,-0.22, -0.16,0.36,-0.22] },
-            sniper:  { r:[0.01,-0.12,0.24, 0.10,0.0,0.0],    l:[-0.085,-0.09,-0.28, -0.20,0.38,-0.20] }
+            smg:     { r:[0.008,-0.125,0.135, 0.12,0.0,0.0],    l:[-0.028,-0.088,-0.165, -0.10,0.32,-0.16] },
+            pistol:  { r:[0.000,-0.115,0.095, 0.14,0.0,0.0],    l:[-0.038,-0.120, 0.088,  0.12,0.38,-0.18] },
+            shotgun: { r:[0.008,-0.128,0.165, 0.12,0.0,0.0],    l:[-0.028,-0.090,-0.220, -0.10,0.28,-0.14] },
+            sniper:  { r:[0.008,-0.128,0.165, 0.10,0.0,0.0],    l:[-0.030,-0.090,-0.255, -0.12,0.28,-0.14] }
           };
           gun.add(window.__fpHandR);
           gun.add(window.__fpHandL);
@@ -46117,7 +46226,8 @@ try {
         if (!S || !hasThree || !boltGeo) return;
         boltDir.subVectors(endPos, startPos);
         const len = Math.max(0.1, boltDir.length());
-        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92 });
+        const _tc = (typeof window.__TS_TRACER_COLOR === 'number') ? window.__TS_TRACER_COLOR : colorHex;
+        const mat = new THREE.MeshBasicMaterial({ color: _tc, transparent: true, opacity: 0.92 });
         const bolt = new THREE.Mesh(boltGeo, mat);
         bolt.scale.set(1, 1, len);
         bolt.position.copy(startPos).addScaledVector(boltDir, 0.5);
@@ -47442,6 +47552,11 @@ try {
         try {
           const vs = (typeof vaultState === 'object' && vaultState) ? vaultState : {};
           const cs = (typeof charState === 'object' && charState) ? charState : {};
+          const _skObj = (typeof SKIN_TONES !== 'undefined' && Array.isArray(SKIN_TONES) && typeof cs.skinIdx === 'number' && SKIN_TONES[cs.skinIdx]) ? SKIN_TONES[cs.skinIdx] : null;
+          const _skHexStr = (_skObj && typeof _skObj.hex === 'number') ? ('#' + _skObj.hex.toString(16).padStart(6, '0')) : (typeof cs.skin === 'string' ? cs.skin : '');
+          const _hrObj = (typeof HAIR_COLORS !== 'undefined' && Array.isArray(HAIR_COLORS) && typeof cs.hairIdx === 'number' && HAIR_COLORS[cs.hairIdx]) ? HAIR_COLORS[cs.hairIdx] : null;
+          const _hrHexStr = (_hrObj && typeof _hrObj.hex === 'number') ? ('#' + _hrObj.hex.toString(16).padStart(6, '0')) : (typeof cs.hairCol === 'string' ? cs.hairCol : '');
+          const _propScale = Number.isFinite(Number(cs.propPct)) ? (Number(cs.propPct) / 100) : (Number.isFinite(Number(cs.propScale)) ? Number(cs.propScale) : 1.06);
           return {
             top: vs.top || 'none',
             bottom: vs.bottom || 'none',
@@ -47451,11 +47566,11 @@ try {
             mask: vs.mask || 'none',
             charSpec: {
               gender: cs.gender || 'male',
-              skin: cs.skin || '',
+              skin: _skHexStr,
               legoHair: cs.legoHair || '',
               legoFace: cs.legoFace || '',
-              hairCol: cs.hairCol || '',
-              propScale: cs.propScale || 1.04,
+              hairCol: _hrHexStr,
+              propScale: _propScale,
               preset: cs.preset || 'custom_62868'
             }
           };
@@ -47474,12 +47589,16 @@ try {
           legoFace: specIn.legoFace || presetSet.face,
           propScale: specIn.propScale || 1.04
         };
-        if (specIn.skin) charSpec.skin = specIn.skin;
-        if (specIn.hairCol) charSpec.hairCol = specIn.hairCol;
+        let _sqSkinHex = 0xe8be9e;
+        if (specIn.skin && /^#[0-9a-f]{6}$/i.test(specIn.skin)) _sqSkinHex = parseInt(specIn.skin.slice(1), 16);
+        else if (typeof specIn.skin === 'number' && isFinite(specIn.skin)) _sqSkinHex = specIn.skin;
+        charSpec.skin = _sqSkinHex;
+        if (specIn.hairCol && /^#[0-9a-f]{6}$/i.test(specIn.hairCol)) charSpec.hairCol = parseInt(specIn.hairCol.slice(1), 16);
+        else if (specIn.hairCol) charSpec.hairCol = specIn.hairCol;
         const tCol = m.team === 'r' ? (TC.r || 0xef4444) : (TC.b || 0x3b82f6);
         let ch = null;
         try {
-          ch = buildChar(specIn.preset || 'custom_62868', tCol, 0xe8be9e, {
+          ch = buildChar(specIn.preset || 'custom_62868', tCol, _sqSkinHex, {
             bot: true,
             charSpec
           });
@@ -47790,9 +47909,10 @@ try {
           else if (typeof cs.skin === 'number' && isFinite(cs.skin)) skinHex = cs.skin;
           const spec = {
             gender: cs.gender === 'female' ? 'female' : 'male',
+            skin: skinHex,
             legoHair: cs.legoHair || 'none',
             legoFace: cs.legoFace || '',
-            hairCol: cs.hairCol || '',
+            hairCol: (cs.hairCol && /^#[0-9a-f]{6}$/i.test(cs.hairCol)) ? parseInt(cs.hairCol.slice(1), 16) : (cs.hairCol || ''),
             propScale: Number.isFinite(Number(cs.propScale)) ? Number(cs.propScale) : 1.04
           };
           let newG = null;
@@ -49508,7 +49628,7 @@ try {
             sw.innerHTML =
               `<span class="cr-skin-circle" style="background:${sk.css}">${isOn ? '<i>✓</i>' : ''}</span>` +
               `<span class="cr-skin-name">${sk.name}</span>`;
-            sw.onclick = () => { charState.skinIdx = idx; applyChar(charState.preset, true); };
+            sw.onclick = () => { charState.skinIdx = idx; applyChar(charState.preset, true); try { if (typeof window.__TS_SYNC_OUTFIT === 'function') window.__TS_SYNC_OUTFIT(); else if (typeof window.__TS_PUSH_OUTFIT === 'function') window.__TS_PUSH_OUTFIT(); } catch (_) {} };
             sRow.appendChild(sw);
           });
           secSkin.appendChild(sRow);
@@ -53112,12 +53232,19 @@ try {
                   _iRotZ = 0.42 * _roll;
                 }
               }
-              gun.position.x = (scoped ? 0 : 0.22) + swayX + leanAmt * 0.045 + _rPosX + _iPosX;
-              gun.position.y = (scoped ? -.34 : -.2) + movingBob + swayY + _breath + _rPosY + _iPosY;
+              const _wActive = (!scoped && moveSpeed > 0.04) ? moveSpeed : 0;
+              const _wP = t / 150;
+              const _wStepX = _wActive ? Math.sin(_wP) * 0.026 * _wActive : 0;
+              const _wStepY = _wActive ? Math.abs(Math.cos(_wP)) * 0.022 * _wActive : 0;
+              const _wRollZ = _wActive ? Math.sin(_wP) * 0.062 * _wActive : 0;
+              const _wYawY  = _wActive ? Math.cos(_wP) * 0.032 * _wActive : 0;
+              const _wPitchX = _wActive ? Math.sin(_wP * 2) * 0.020 * _wActive : 0;
+              gun.position.x = (scoped ? 0 : 0.24) + swayX + leanAmt * 0.045 + _rPosX + _iPosX + _wStepX;
+              gun.position.y = (scoped ? -.34 : -.175) + movingBob + swayY + _breath + _rPosY + _iPosY - _wStepY;
               gun.position.z = gunBaseZ + kick * .06 + _rPosZ + _iPosZ;
-              gun.rotation.x = (scoped ? -.015 : 0) + movingBob * 1.8 + swayY * 1.15 + (P.rel > 0 ? _rRotX : kick * .10 + weaponRecoil * .32) + _iRotX;
-              gun.rotation.y = weaponYawRecoil * 1.8 + swayX * 1.35 + (moveSpeed > .04 ? Math.sin(t / 190) * .008 * moveSpeed : 0) + _rRotY + _iRotY;
-              gun.rotation.z = (P.rel > 0 ? _rRotZ : (weaponYawRecoil * 1.2 - swayX * 1.6 - leanAmt * 0.08)) + _iRotZ;
+              gun.rotation.x = (scoped ? -.015 : 0) + movingBob * 1.8 + swayY * 1.15 + (P.rel > 0 ? _rRotX : kick * .10 + weaponRecoil * .32) + _iRotX + _wPitchX;
+              gun.rotation.y = weaponYawRecoil * 1.8 + swayX * 1.35 + _wYawY + _rRotY + _iRotY;
+              gun.rotation.z = (P.rel > 0 ? _rRotZ : (weaponYawRecoil * 1.2 - swayX * 1.6 - leanAmt * 0.08)) + _iRotZ + _wRollZ;
               // Apply per-weapon two-handed gloved grip poses + shotgun pump recoil
               if (window.__fpHandR && window.__fpHandL && window.__fpHandPoses) {
                 const _pose = window.__fpHandPoses[_wb] || window.__fpHandPoses.smg;
@@ -57189,6 +57316,22 @@ try {
   let friends = loadFriends();
   let pendingRequests = []; // [{ fromId, fromName, ts }]
   let partyPlayers = [];
+  function isInMyParty(fid) {
+    if (!fid || !Array.isArray(partyPlayers)) return false;
+    return partyPlayers.some(p => p && (p.playerId || p.id) === fid);
+  }
+  function dismissInviteFrom(fid) {
+    if (Array.isArray(deferredInvites) && deferredInvites.length) {
+      deferredInvites = deferredInvites.filter(x => x && x.fromId !== fid);
+    }
+    if (pendingInvite && (!fid || pendingInvite.fromId === fid)) {
+      pendingInvite = null;
+      const toastEl = $('ts-invite-toast');
+      if (toastEl) toastEl.classList.remove('show');
+      clearTimeout(inviteHideTimer);
+    }
+  }
+  window.__TS_IS_IN_MY_PARTY = isInMyParty;
   let myPartyReady = false;
   const partyReadyMap = new Map();
   let activeTab = 'friends';
@@ -57323,7 +57466,9 @@ try {
         '</div>' +
         '<div class="ts-fr-card-acts">' +
           ((f.online && f.status === 'in_match') ? ('<button class="ts-fs-btn invite-only" data-act="spectate" data-id="' + fid + '" type="button" style="background:rgba(56,189,248,0.22);border-color:rgba(56,189,248,0.65);color:#bae6fd">👁 مشاهدة</button>') : '') +
-          '<button class="ts-fs-btn invite-only" data-act="invite" data-id="' + fid + '" type="button">➕ دعوة</button>' +
+          (isInMyParty(f.playerId)
+            ? '<button class="ts-fs-btn invite-only" type="button" disabled style="opacity:0.62;cursor:default;background:rgba(16,185,129,0.22);border-color:rgba(16,185,129,0.6);color:#a7f3d0">✓ في فريقك</button>'
+            : '<button class="ts-fs-btn invite-only" data-act="invite" data-id="' + fid + '" type="button">➕ دعوة</button>') +
           '<button class="ts-fs-btn del" data-act="del" data-id="' + fid + '" type="button">✕</button>' +
         '</div>' +
       '</div>';
@@ -57382,7 +57527,9 @@ try {
           '</div>' +
         '</div>' +
         ((f.online && f.status === 'in_match') ? ('<button type="button" class="ts-lfd-inv" data-lfd-spec="' + fid + '" title="مشاهدة المباراة" style="background:rgba(56,189,248,0.25);border-color:rgba(56,189,248,0.65);margin-inline-end:4px">👁</button>') : '') +
-        '<button type="button" class="ts-lfd-inv" data-lfd-inv="' + fid + '" title="دعوة للفريق">+</button>' +
+        (isInMyParty(f.playerId)
+          ? '<span class="ts-lfd-inv" title="في فريقك بالفعل" style="opacity:0.7;cursor:default;background:rgba(16,185,129,0.28);border-color:rgba(16,185,129,0.65);color:#a7f3d0">✓</span>'
+          : '<button type="button" class="ts-lfd-inv" data-lfd-inv="' + fid + '" title="دعوة للفريق">+</button>') +
       '</div>';
     }).join('');
     dl.querySelectorAll('[data-lfd-inv]').forEach(btn => {
@@ -57390,6 +57537,7 @@ try {
         ev.stopPropagation();
         const tid = btn.getAttribute('data-lfd-inv');
         if (!tid) return;
+        if (isInMyParty(tid)) { showToast('هذا اللاعب موجود في فريقك بالفعل ✓'); return; }
         sendWS({ type: 'invite_friend', targetId: tid, relation: 'ally', roomMode: (window.__tsMode || 'team'), map: (window.__selectedMap || 'port') });
         if (typeof window.__TS_ENTER_SQUAD_VIEW === 'function') window.__TS_ENTER_SQUAD_VIEW('تم إرسال دعوة للفريق بنجاح');
         else showToast('تم إرسال الدعوة ✓');
@@ -58241,6 +58389,10 @@ try {
 
   function showInvitePopup(inv) {
     if (!inv) return;
+    if (inv.fromId && isInMyParty(inv.fromId)) {
+      dismissInviteFrom(inv.fromId);
+      return;
+    }
     if (isLocalPlayerInMatch()) {
       deferredInvites = deferredInvites.filter(x => x && x.fromId !== inv.fromId);
       deferredInvites.push(inv);
@@ -58358,6 +58510,10 @@ try {
         }
         if (data.type === 'invite_declined') {
           showToast((data.byName || 'صاحبك') + ' رفض الدعوة');
+          return;
+        }
+        if (data.type === 'invite_cancelled') {
+          dismissInviteFrom(data.fromId || '');
           return;
         }
         if (data.type === 'party_emote' && data.fromId && data.fromId !== MY_ID) {
@@ -58539,6 +58695,8 @@ try {
           if (window.__TS_ONLINE) window.__TS_ONLINE.simId = data.simId || null;
           const _before = partyPlayers.length;
           partyPlayers = Array.isArray(data.players) ? data.players : [];
+          partyPlayers.forEach(p => { if (p) dismissInviteFrom(p.playerId || p.id); });
+          try { renderFriends(); } catch (_) {}
           if (_before < 2 && partyPlayers.length >= 2 && !data.inMatch && sidebar) { sidebar.classList.add('open'); setTab('friends'); }
           partyPlayers.forEach(p => {
             const pid = p.playerId || p.id;
@@ -58579,7 +58737,11 @@ try {
           clearTimeout(window.__TS_ONL_START_FALLBACK);
           myPartyReady = false;
           partyReadyMap.clear();
-          if (Array.isArray(data.players)) partyPlayers = data.players;
+          if (Array.isArray(data.players)) {
+            partyPlayers = data.players;
+            partyPlayers.forEach(p => { if (p) dismissInviteFrom(p.playerId || p.id); });
+            try { renderFriends(); } catch (_) {}
+          }
           const _srvMatchId = data.matchId ? String(data.matchId) : null;
           const _alreadyIn = !document.body.classList.contains('lb') && (document.body.classList.contains('ts-match-focus') || document.body.classList.contains('in-match'));
           const _onlPrev = window.__TS_ONLINE;
@@ -58768,6 +58930,7 @@ try {
       return;
     }
     if (act === 'invite' || act === 'ally' || act === 'enemy') {
+      if (isInMyParty(fid)) { showToast('هذا اللاعب موجود في فريقك بالفعل ✓'); return; }
       if (!sendWS({ type: 'invite_friend', targetId: fid, relation: 'ally', roomMode: (window.__tsMode || '4v4'), map: (typeof window.selectedMap !== 'undefined' ? window.selectedMap : 'port') })) {
         showToast('غير متصل بالسيرفر حالياً');
       } else {
@@ -60595,36 +60758,32 @@ try {
 
 // === 22-ts-hud-studio-v10-js.js ===
 (function () {
-  const PROFS_KEY = 'ts_hud_clean_v10';
-  const ACT_KEY = 'ts_hud_clean_act_v10';
+  const PROFS_KEY = 'ts_hud_clean_v11';
+  const ACT_KEY = 'ts_hud_clean_act_v11';
   const BAR_KEY = 'ts_hud_bar_v10';
 
   const ITEMS = [
-    { id: 'fire',            name: 'زر النار',            text: 'نار',        cls: 'round fire',  w: 88,  h: 88,  def: { x: 0.78, y: 0.56, s: 1, o: 0.9 } },
-    { id: 'scope',           name: 'زر السكوب',           text: 'سكوب',       cls: 'round',       w: 72,  h: 72,  def: { x: 0.89, y: 0.34, s: 1, o: 0.9 } },
-    { id: 'jump',            name: 'زر القفز',            text: 'قفز',        cls: 'round',       w: 58,  h: 58,  def: { x: 0.93, y: 0.62, s: 1, o: 0.9 } },
-    { id: 'slide',           name: 'زر الجلوس / التزحلق', text: 'جلوس',       cls: 'round',       w: 60,  h: 60,  def: { x: 0.88, y: 0.83, s: 1, o: 0.9 } },
-    { id: 'rel',             name: 'زر التعبئة',          text: 'تعبئة',      cls: 'round',       w: 60,  h: 60,  def: { x: 0.72, y: 0.83, s: 1, o: 0.9 } },
-    { id: 'swap',            name: 'زر التبديل السريع',   text: 'تبديل',      cls: 'round',       w: 54,  h: 54,  def: { x: 0.62, y: 0.68, s: 1, o: 0.9 } },
-    { id: 'stick',           name: 'عصا الحركة',          text: 'الحركة',     cls: 'round stick', w: 124, h: 124, def: { x: 0.14, y: 0.70, s: 1, o: 0.9 } },
-    { id: 'match-emote-btn', name: 'زر الرقصات',          text: '💃',         cls: 'round emote', w: 46,  h: 46,  def: { x: 0.82, y: 0.16, s: 1, o: 0.95 } },
-    { id: 'mm',              name: 'الخريطة المصغّرة',     text: 'الخريطة',    cls: 'round',       w: 84,  h: 84,  def: { x: 0.06, y: 0.12, s: 1, o: 1 } },
-    { id: 'gear',            name: 'زر الإعدادات',        text: '⚙',          cls: 'round',       w: 38,  h: 38,  def: { x: 0.16, y: 0.06, s: 1, o: 0.95 } },
-    { id: 'fsb',             name: 'زر ملء الشاشة',       text: '⛶',          cls: 'round',       w: 38,  h: 38,  def: { x: 0.20, y: 0.06, s: 1, o: 0.95 } },
-    { id: 'sys-status-pill', name: 'البينق والشبكة',      text: '📶 90 ms',   cls: 'pill',        w: 96,  h: 30,  def: { x: 0.27, y: 0.06, s: 1, o: 0.95 } },
+    { id: 'fire',            name: 'زر النار',            text: 'نار',        cls: 'round fire',  w: 88,  h: 88,  def: { x: 0.83, y: 0.56, s: 1, o: 0.92 } },
+    { id: 'scope',           name: 'زر السكوب',           text: 'سكوب',       cls: 'round',       w: 70,  h: 70,  def: { x: 0.89, y: 0.29, s: 1, o: 0.92 } },
+    { id: 'jump',            name: 'زر القفز',            text: 'قفز',        cls: 'round',       w: 58,  h: 58,  def: { x: 0.94, y: 0.53, s: 1, o: 0.92 } },
+    { id: 'slide',           name: 'زر الجلوس / التزحلق', text: 'جلوس',       cls: 'round',       w: 60,  h: 60,  def: { x: 0.91, y: 0.78, s: 1, o: 0.92 } },
+    { id: 'rel',             name: 'زر التعبئة',          text: 'تعبئة',      cls: 'round',       w: 58,  h: 58,  def: { x: 0.76, y: 0.82, s: 1, o: 0.92 } },
+    { id: 'swap',            name: 'زر التبديل السريع',   text: 'تبديل',      cls: 'round',       w: 52,  h: 52,  def: { x: 0.67, y: 0.68, s: 1, o: 0.92 } },
+    { id: 'stick',           name: 'عصا الحركة',          text: 'الحركة',     cls: 'round stick', w: 124, h: 124, def: { x: 0.13, y: 0.73, s: 1, o: 0.92 } },
+    { id: 'match-emote-btn', name: 'زر الرقصات',          text: '💃',         cls: 'round emote', w: 44,  h: 44,  def: { x: 0.05, y: 0.48, s: 1, o: 0.95 } },
+    { id: 'mm',              name: 'الخريطة المصغّرة',     text: 'الخريطة',    cls: 'round',       w: 84,  h: 84,  def: { x: 0.06, y: 0.13, s: 1, o: 1 } },
+    { id: 'gear',            name: 'زر الإعدادات',        text: '⚙',          cls: 'round',       w: 38,  h: 38,  def: { x: 0.14, y: 0.06, s: 1, o: 0.95 } },
+    { id: 'fsb',             name: 'زر ملء الشاشة',       text: '⛶',          cls: 'round',       w: 38,  h: 38,  def: { x: 0.19, y: 0.06, s: 1, o: 0.95 } },
+    { id: 'sys-status-pill', name: 'البينق والشبكة',      text: '📶 90 ms',   cls: 'pill',        w: 96,  h: 30,  def: { x: 0.28, y: 0.06, s: 1, o: 0.95 } },
     { id: 'sc',              name: 'لوحة النتيجة',        text: '0 / 40 / 0', cls: 'pill',        w: 120, h: 36,  def: { x: 0.50, y: 0.06, s: 1, o: 0.95 } },
-    { id: 'fps',             name: 'عدّاد الفريمات',      text: 'FPS 120',    cls: 'pill',        w: 92,  h: 24,  def: { x: 0.78, y: 0.05, s: 1, o: 0.9 } },
-    { id: 'ff-ak-pill',      name: 'الأحياء والقتلات',    text: '👤 8  💀 0', cls: 'pill',        w: 88,  h: 30,  def: { x: 0.94, y: 0.06, s: 1, o: 0.95 } },
-    { id: 'cam-toggle-btn',  name: 'زر المنظور FPP/TPP',  text: 'FPP 👁',     cls: 'pill',        w: 72,  h: 30,  def: { x: 0.08, y: 0.36, s: 1, o: 0.95 } },
-    { id: 'tpp-sh-btn',      name: 'تبديل الكتف (يمين/يسار)', text: 'يمين ⇄',  cls: 'pill tpp',     w: 76,  h: 30,  def: { x: 0.41, y: 0.06, s: 1, o: 0.95 } },
-    { id: 'onl-hud-mic',     name: 'زر المايك (أونلاين)',     text: '🎤',      cls: 'round',        w: 44,  h: 44,  def: { x: 0.14, y: 0.50, s: 1, o: 0.95 } },
-    { id: 'ts-dash-btn',     name: 'قدرة الاندفاع (الداش)',   text: '💨',      cls: 'round ability',w: 50,  h: 50,  def: { x: 0.86, y: 0.49, s: 1, o: 0.95 } },
-    { id: 'ts-grapple-btn',  name: 'قدرة الخطاف (الهوك)',     text: '🪝',      cls: 'round ability',w: 54,  h: 54,  def: { x: 0.94, y: 0.50, s: 1, o: 0.95 } },
-    { id: 'ts-frag-btn',     name: 'قنبلة يدوية (فراج)',      text: '💣',      cls: 'round nade',   w: 46,  h: 46,  def: { x: 0.94, y: 0.39, s: 1, o: 0.95 } },
-    { id: 'ts-smoke-btn',    name: 'قنبلة الدخان',            text: '🌫️',     cls: 'round nade',   w: 46,  h: 46,  def: { x: 0.94, y: 0.28, s: 1, o: 0.95 } },
-    { id: 'ts-flash-btn',    name: 'قنبلة الوميض (الفلاش)',   text: '✨',      cls: 'round nade',   w: 46,  h: 46,  def: { x: 0.86, y: 0.28, s: 1, o: 0.95 } },
-    { id: 'ts-nade-combo',   name: 'زر القنابل المدمج',   text: '💣 ⇄',           cls: 'round nade', w: 54, h: 54, def: { x: 0.67, y: 0.89, s: 1, o: 0.95 } },
-    { id: 'bar',             name: 'خانة الأسلحة + الدم', text: '🔫 1 | 🗡 2  HP', cls: 'pill hp', w: 206, h: 52,  def: { x: 0.50, y: 0.89, s: 1, o: 0.95 } }
+    { id: 'fps',             name: 'عدّاد الفريمات',      text: 'FPS 120',    cls: 'pill',        w: 92,  h: 24,  def: { x: 0.78, y: 0.06, s: 1, o: 0.9 } },
+    { id: 'ff-ak-pill',      name: 'الأحياء والقتلات',    text: '👤 8  💀 0', cls: 'pill',        w: 88,  h: 30,  def: { x: 0.92, y: 0.06, s: 1, o: 0.95 } },
+    { id: 'cam-toggle-btn',  name: 'زر المنظور FPP/TPP',  text: 'FPP 👁',     cls: 'pill',        w: 72,  h: 30,  def: { x: 0.07, y: 0.32, s: 1, o: 0.95 } },
+    { id: 'tpp-sh-btn',      name: 'تبديل الكتف (يمين/يسار)', text: 'يمين ⇄',  cls: 'pill tpp',     w: 76,  h: 30,  def: { x: 0.07, y: 0.40, s: 1, o: 0.95 } },
+    { id: 'onl-hud-mic',     name: 'زر المايك (أونلاين)',     text: '🎤',      cls: 'round',        w: 44,  h: 44,  def: { x: 0.16, y: 0.32, s: 1, o: 0.95 } },
+    { id: 'ts-ability-combo', name: 'زر القدرات المدمج',      text: '💨 ⇄',    cls: 'round ability',w: 56,  h: 56,  def: { x: 0.72, y: 0.48, s: 1, o: 0.95 } },
+    { id: 'ts-nade-combo',   name: 'زر القنابل المدمج',   text: '💣 ⇄',           cls: 'round nade', w: 54, h: 54, def: { x: 0.65, y: 0.89, s: 1, o: 0.95 } },
+    { id: 'bar',             name: 'خانة الأسلحة + الدم', text: '🔫 1 | 🗡 2  HP', cls: 'pill hp', w: 206, h: 52,  def: { x: 0.48, y: 0.89, s: 1, o: 0.95 } }
   ];
   const BY_ID = Object.fromEntries(ITEMS.map(it => [it.id, it]));
 
@@ -64017,15 +64176,186 @@ try {
     } catch (_) { return false; }
   };
 
-  const _bedSec = (document.getElementById('bed') && document.getElementById('bed').closest('.set-sec')) || secs[4] || secs[3];
-  const _regSec = document.getElementById('set-region-sec') || null;
+  // Inject crisp modern styling for the reorganized 5-tab Settings UI
+  if (!document.getElementById('ts-set-reorg-style')) {
+    const st = document.createElement('style');
+    st.id = 'ts-set-reorg-style';
+    st.textContent = `
+      #set .card {
+        display: flex !important;
+        flex-direction: column !important;
+        max-height: 92vh !important;
+        overflow: hidden !important;
+        background: linear-gradient(180deg, rgba(11, 17, 30, 0.97), rgba(7, 11, 20, 0.98)) !important;
+        border: 1px solid rgba(148, 163, 184, 0.25) !important;
+        border-radius: 18px !important;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65) !important;
+        padding: 12px !important;
+      }
+      #set .ts-set-shell {
+        display: grid !important;
+        grid-template-columns: 168px 1fr !important;
+        gap: 12px !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: hidden !important;
+      }
+      @media (max-width: 680px) {
+        #set .ts-set-shell {
+          grid-template-columns: 1fr !important;
+          grid-template-rows: auto 1fr !important;
+          max-height: 82vh !important;
+        }
+        #set .ts-set-nav {
+          flex-direction: row !important;
+          overflow-x: auto !important;
+          padding-bottom: 4px !important;
+          border-left: none !important;
+          border-bottom: 1px solid rgba(148, 163, 184, 0.18) !important;
+        }
+        #set .ts-set-tab {
+          white-space: nowrap !important;
+          flex: 0 0 auto !important;
+        }
+      }
+      #set .ts-set-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        padding-inline-end: 8px;
+        padding-bottom: 12px;
+        border-inline-end: 1px solid rgba(148, 163, 184, 0.18);
+      }
+      #set .ts-set-tab {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 11px;
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        background: rgba(15, 23, 42, 0.55);
+        color: #cbd5e1;
+        font-size: 12.5px;
+        font-weight: 800;
+        cursor: pointer;
+        text-align: start;
+        transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      }
+      #set .ts-set-tab.on {
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(217, 119, 6, 0.12));
+        border-color: rgba(251, 191, 36, 0.65);
+        color: #fef3c7;
+        box-shadow: 0 4px 14px rgba(245, 158, 11, 0.18);
+      }
+      #set .ts-set-main {
+        min-height: 0 !important;
+        height: 100% !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior: contain !important;
+        padding-inline-end: 4px;
+        padding-bottom: 42px !important;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #set .set-sec {
+        display: none;
+        background: rgba(15, 23, 42, 0.68) !important;
+        border: 1px solid rgba(148, 163, 184, 0.16) !important;
+        border-radius: 14px !important;
+        padding: 12px !important;
+        margin: 0 !important;
+      }
+      #set .set-sec.ts-tab-show {
+        display: block !important;
+      }
+      #set .set-hdr {
+        font-size: 12.5px !important;
+        font-weight: 900 !important;
+        color: #fde68a !important;
+        margin-bottom: 8px !important;
+        padding-bottom: 5px !important;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+      }
+      #set #set-exit-sec.ts-exit-pinned {
+        display: none !important;
+        flex: 0 0 auto !important;
+        margin-top: 8px !important;
+        padding: 8px 10px !important;
+        background: rgba(127, 29, 29, 0.24) !important;
+        border: 1px solid rgba(248, 113, 113, 0.42) !important;
+        border-radius: 12px !important;
+      }
+      body.in-match #set #set-exit-sec.ts-exit-pinned,
+      body:not(.lb) #set #set-exit-sec.ts-exit-pinned {
+        display: block !important;
+      }
+      body.lb #set #set-exit-sec.ts-exit-pinned {
+        display: none !important;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  // Build dedicated clean "Gameplay & Combat" section by grouping similar existing controls (zero ID changes!)
+  const makeSec = (id, title) => {
+    const d = document.createElement('div');
+    d.className = 'set-sec';
+    d.id = id;
+    if (title) {
+      const h = document.createElement('div');
+      h.className = 'set-hdr';
+      h.textContent = title;
+      d.appendChild(h);
+    }
+    return d;
+  };
+
+  const ctrlSec   = secs[0] || null;
+  const gyroSec   = secs[1] || null;
+  const gfxSec    = secs[2] || null;
+  const bedSec    = (document.getElementById('bed') && document.getElementById('bed').closest('.set-sec')) || null;
+  const regSec    = document.getElementById('set-region-sec') || null;
+  const accSec    = document.getElementById('set-account-sec') || null;
+  const inspSec   = document.getElementById('set-inspect-sec') || null;
+  const kfSec     = document.getElementById('set-kf-sec') || null;
+  const trSec     = document.getElementById('set-tracer-sec') || null;
+  const exitSec   = document.getElementById('set-exit-sec') || null;
+
+  // Move Footstep Indicator row cleanly into its own Gameplay section
+  const fsiSec = makeSec('set-gameplay-sec', isEn() ? '⚔️ Gameplay & Combat' : '⚔️ أسلوب اللعب والقتال');
+  const camRow = document.getElementById('cammoderow');
+  if (camRow) {
+    const camLbl = camRow.previousElementSibling;
+    if (camLbl && camLbl.classList.contains('set-hdr')) fsiSec.appendChild(camLbl);
+    fsiSec.appendChild(camRow);
+  }
+  const bdiffBtn = document.getElementById('bdiff');
+  if (bdiffBtn && bdiffBtn.parentElement) {
+    fsiSec.appendChild(bdiffBtn.parentElement);
+  }
+  const fsiCb = document.getElementById('ts-fsi-enabled');
+  if (fsiCb && fsiCb.parentElement) {
+    const fsiRow = fsiCb.parentElement;
+    fsiRow.style.marginTop = '10px';
+    fsiRow.style.paddingTop = '8px';
+    fsiRow.style.borderTop = '1px solid rgba(148,163,184,0.18)';
+    fsiSec.appendChild(fsiRow);
+  }
+
+  // Reorganize into 5 clean, logical tabs — similar things grouped together!
   const tabDefs = [
-    { key: 'ctrl',   ar: '🎛️ التحكم والصوت', en: '🎛️ Controls & Audio', sec: secs[0] },
-    { key: 'gyro',   ar: '🎯 الجيروسكوب',    en: '🎯 Gyroscope',        sec: secs[1] },
-    { key: 'gfx',    ar: '🖥️ الجرافيكس',     en: '🖥️ Graphics & FPS',   sec: secs[2] },
-    { key: 'hud',    ar: '🛠️ الأزرار',       en: '🛠️ HUD Buttons',      sec: _bedSec },
-    { key: 'server', ar: '🌍 السيرفر',       en: '🌍 Server / Ping',    sec: _regSec }
-  ].filter(d => !!d.sec);
+    { key: 'ctrl',    ar: '🎮 التحكم',          en: '🎮 Controls',         secs: [ctrlSec, gyroSec].filter(Boolean) },
+    { key: 'hud',     ar: '🛠️ الأزرار والواجهة', en: '🛠️ HUD & Layout',     secs: [bedSec, inspSec, kfSec].filter(Boolean) },
+    { key: 'play',    ar: '⚔️ أسلوب اللعب',      en: '⚔️ Gameplay',         secs: [fsiSec, trSec].filter(Boolean) },
+    { key: 'gfx',     ar: '🖥️ الجرافيكس',       en: '🖥️ Graphics',         secs: [gfxSec].filter(Boolean) },
+    { key: 'account', ar: '☁️ الحساب والسيرفر', en: '☁️ Account & Server', secs: [regSec, accSec].filter(Boolean) }
+  ].filter(d => d.secs.length > 0);
 
   const shell = document.createElement('div');
   shell.className = 'ts-set-shell';
@@ -64037,19 +64367,19 @@ try {
   main.className = 'ts-set-main';
 
   const buttons = [];
-  let activeKey = 'ctrl';
+  let activeKey = tabDefs[0].key;
 
   const activate = (key) => {
     activeKey = key;
     buttons.forEach(b => b.classList.toggle('on', b.dataset.setKey === key));
     tabDefs.forEach(d => {
-      if (d.sec) d.sec.classList.toggle('ts-tab-show', d.key === key);
+      const show = d.key === key;
+      d.secs.forEach(s => s.classList.toggle('ts-tab-show', show));
     });
     main.scrollTop = 0;
   };
 
   tabDefs.forEach(d => {
-    if (!d.sec) return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ts-set-tab';
@@ -64058,96 +64388,17 @@ try {
     btn.addEventListener('click', () => activate(d.key));
     nav.appendChild(btn);
     buttons.push(btn);
-    main.appendChild(d.sec);
+    d.secs.forEach(s => main.appendChild(s));
   });
-
-  // Add «🎒 العتاد» quick button in Settings sidebar during matches
-  const loBtn = document.createElement('button');
-  loBtn.type = 'button';
-  loBtn.id = 'ts-set-loadout-btn';
-  loBtn.className = 'ts-set-tab';
-  loBtn.style.cssText = 'border-color:rgba(250,204,21,0.55)!important;background:linear-gradient(135deg,rgba(234,179,8,0.22),rgba(15,23,42,0.92))!important;color:#fde047!important;display:none;';
-  loBtn.textContent = isEn() ? '🎒 Loadout' : '🎒 العتاد';
-  loBtn.addEventListener('click', () => {
-    const bcl = document.getElementById('bcl');
-    if (bcl) bcl.click();
-    else {
-      setModal.style.display = 'none';
-      document.body.classList.remove('settings-open');
-    }
-    if (typeof window.__tsOpenCdPresetBar === 'function') {
-      window.__tsOpenCdPresetBar(true);
-    } else {
-      const lb = document.getElementById('ts-cd-loadout');
-      if (lb) lb.classList.add('show');
-    }
-  });
-  nav.appendChild(loBtn);
-
-  // Move exit-to-lobby section cleanly into sidebar bottom
-  const exitSec = document.getElementById('set-exit-sec');
-  if (exitSec) {
-    nav.appendChild(exitSec);
-    const syncExit = () => {
-      const inMatch = document.body.classList.contains('in-match');
-      exitSec.classList.toggle('ts-has-exit', inMatch);
-      loBtn.style.display = inMatch ? 'flex' : 'none';
-    };
-    const obs = new MutationObserver(syncExit);
-    obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    syncExit();
-  }
 
   shell.appendChild(nav);
   shell.appendChild(main);
   card.appendChild(shell);
-
-  // Move #set-close-x inside the card header so it stays perfectly aligned
-  const closeXBtn = document.getElementById('set-close-x');
-  if (closeXBtn && closeXBtn.parentElement === setModal) {
-    closeXBtn.style.setProperty('position', 'absolute', 'important');
-    closeXBtn.style.setProperty('top', '8px', 'important');
-    closeXBtn.style.setProperty('left', '12px', 'important');
-    closeXBtn.style.setProperty('right', 'auto', 'important');
-    card.appendChild(closeXBtn);
+  if (exitSec) {
+    exitSec.classList.add('ts-exit-pinned');
+    card.appendChild(exitSec);
   }
-
-  // Relocate any injected #ts-sens-extra rows into their proper tab sections
-  const relocateExtraSens = () => {
-    const panel = document.getElementById('ts-sens-extra');
-    if (!panel) return;
-    const rows = Array.from(panel.querySelectorAll(':scope > .ts-se-row'));
-    rows.forEach(row => {
-      if (row.querySelector('#ts-se-tpp') || row.querySelector('#ts-se-scp')) {
-        if (secs[0]) secs[0].appendChild(row);
-      } else if (row.querySelector('#ts-se-gads')) {
-        if (secs[1]) secs[1].appendChild(row);
-      } else if (row.querySelector('.ts-se-qgroup')) {
-        if (secs[2]) secs[2].appendChild(row);
-      }
-    });
-    if (panel.children.length === 0) panel.style.display = 'none';
-  };
-  relocateExtraSens();
-  setTimeout(relocateExtraSens, 750);
-  setTimeout(relocateExtraSens, 1500);
-  const sensObs = new MutationObserver(relocateExtraSens);
-  sensObs.observe(card, { childList: true, subtree: true });
-
-  activate('ctrl');
-
-  // Keep labels synced if language toggles
-  const syncTabLang = () => {
-    const en = isEn();
-    buttons.forEach((b, i) => {
-      if (tabDefs[i]) b.textContent = en ? tabDefs[i].en : tabDefs[i].ar;
-    });
-    loBtn.textContent = en ? '🎒 Loadout' : '🎒 العتاد';
-  };
-  const langObs = new MutationObserver(syncTabLang);
-  langObs.observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] });
-
-  // Close X button uses the game's original closeS handler (which properly sets paused = false)
+  activate(activeKey);
 })();;
 
 // === 33-ts-career-v2-js.js ===
@@ -65024,6 +65275,11 @@ try {
     if (fpInv) {
       fpInv.onclick = () => {
         if (!curFpId) return;
+        if (typeof window.__TS_IS_IN_MY_PARTY === 'function' && window.__TS_IS_IN_MY_PARTY(curFpId)) {
+          try { if (typeof toast === 'function') toast('هذا اللاعب موجود في فريقك بالفعل ✓'); } catch (_) {}
+          if (fpModal) fpModal.classList.remove('open');
+          return;
+        }
         if (window.__TS_FRIENDS_API && typeof window.__TS_FRIENDS_API.sendWS === 'function') {
           window.__TS_FRIENDS_API.sendWS({ type: 'invite_friend', targetId: curFpId });
           if (typeof window.__TS_ENTER_SQUAD_VIEW === 'function') window.__TS_ENTER_SQUAD_VIEW('تم إرسال دعوة للفريق بنجاح');
@@ -67366,6 +67622,246 @@ try {
     function boot() {
       applyKF();
       bindSettings();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  })();
+
+  /* === TS BULLET TRACER COLOR PICKER (Solo + Multiplayer) === */
+  (function () {
+    if (window.__TS_TRACER_INIT) return;
+    window.__TS_TRACER_INIT = true;
+
+    const STORE_KEY = 'ts_tracer_color_v1';
+    const PALETTE = [
+      { id: 'default', label: 'افتراضي', hex: null,    css: 'linear-gradient(135deg,#fde047,#38bdf8)' },
+      { id: 'gold',    label: 'ذهبي',    hex: 0xffd700, css: '#ffd700' },
+      { id: 'cyan',    label: 'أزرق نيون', hex: 0x00e5ff, css: '#00e5ff' },
+      { id: 'red',     label: 'أحمر',    hex: 0xff3b3b, css: '#ff3b3b' },
+      { id: 'green',   label: 'أخضر',    hex: 0x22ff66, css: '#22ff66' },
+      { id: 'purple',  label: 'بنفسجي',  hex: 0xb44cff, css: '#b44cff' },
+      { id: 'pink',    label: 'وردي',    hex: 0xff4da6, css: '#ff4da6' },
+      { id: 'white',   label: 'أبيض',    hex: 0xffffff, css: '#ffffff' }
+    ];
+
+    let curId = 'default';
+    try {
+      const saved = localStorage.getItem(STORE_KEY);
+      if (saved && PALETTE.some(x => x.id === saved)) curId = saved;
+    } catch (_) {}
+
+    function applyColor(id) {
+      curId = id;
+      const item = PALETTE.find(x => x.id === id) || PALETTE[0];
+      window.__TS_TRACER_COLOR = item.hex;
+      try { localStorage.setItem(STORE_KEY, id); } catch (_) {}
+      const wrap = document.getElementById('ts-tracer-swatches');
+      if (wrap) {
+        wrap.querySelectorAll('button[data-tc]').forEach(btn => {
+          const active = btn.getAttribute('data-tc') === id;
+          btn.style.borderColor = active ? '#fff' : 'rgba(148,163,184,0.35)';
+          btn.style.boxShadow = active ? '0 0 0 2px rgba(251,191,36,0.75)' : 'none';
+          btn.style.transform = active ? 'scale(1.06)' : 'scale(1)';
+        });
+      }
+    }
+
+    function buildUI() {
+      const wrap = document.getElementById('ts-tracer-swatches');
+      if (!wrap || wrap.dataset.bound) return;
+      wrap.dataset.bound = '1';
+      wrap.innerHTML = PALETTE.map(p =>
+        '<button type="button" data-tc="' + p.id + '" title="' + p.label + '" ' +
+        'style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;' +
+        'border:1.5px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.82);color:#f1f5f9;' +
+        'font-size:11.5px;font-weight:700;cursor:pointer;transition:transform 0.14s ease;">' +
+        '<span style="width:13px;height:13px;border-radius:50%;background:' + p.css + ';border:1px solid rgba(255,255,255,0.4);"></span>' +
+        '<span>' + p.label + '</span></button>'
+      ).join('');
+      wrap.querySelectorAll('button[data-tc]').forEach(btn => {
+        btn.addEventListener('click', () => applyColor(btn.getAttribute('data-tc')));
+      });
+      applyColor(curId);
+    }
+
+    applyColor(curId);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildUI);
+    else buildUI();
+  })();
+
+  /* === TS UNIFIED ABILITY COMBO BUTTON (Dash + Grapple in 1 button, Solo + Multiplayer) === */
+  (function () {
+    if (window.__TS_AB_COMBO_INIT) return;
+    window.__TS_AB_COMBO_INIT = true;
+
+    const STORE_KEY = 'ts_ab_sel_v1';
+    let sel = 'dash'; // 'dash' | 'grapple'
+    try {
+      const s = localStorage.getItem(STORE_KEY);
+      if (s === 'dash' || s === 'grapple') sel = s;
+    } catch (_) {}
+
+    const css = document.createElement('style');
+    css.id = 'ts-ability-combo-style';
+    css.textContent = `
+      /* Hide the two old separate ability buttons while keeping their JS logic intact */
+      #ts-dash-btn, #ts-grapple-btn {
+        display: none !important;
+        pointer-events: none !important;
+        opacity: 0 !important;
+      }
+      #ts-ability-combo {
+        position: fixed;
+        left: 72vw;
+        top: 48vh;
+        transform: translate(-50%, -50%);
+        z-index: 62;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        user-select: none;
+        touch-action: manipulation;
+      }
+      body.in-match:not(.lb):not(.kc-on):not(.settings-open) #ts-ability-combo {
+        display: flex;
+      }
+      #ts-ab-main {
+        position: relative;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        border: 2px solid rgba(56, 189, 248, 0.9);
+        background: radial-gradient(circle at 30% 30%, rgba(14, 165, 233, 0.34), rgba(15, 23, 42, 0.86));
+        color: #f8fafc;
+        font-size: 23px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 12px rgba(56, 189, 248, 0.32);
+        cursor: pointer;
+        transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+      }
+      #ts-ab-main:active { transform: scale(0.92); }
+      #ts-ability-combo.is-grapple #ts-ab-main {
+        border-color: rgba(251, 191, 36, 0.92);
+        background: radial-gradient(circle at 30% 30%, rgba(245, 158, 11, 0.36), rgba(15, 23, 42, 0.86));
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 12px rgba(251, 191, 36, 0.34);
+      }
+      #ts-ab-main.on-cd {
+        opacity: 0.56;
+        filter: grayscale(0.35);
+      }
+      #ts-ab-cd {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: rgba(2, 6, 23, 0.62);
+        color: #fde68a;
+        font-size: 13px;
+        font-weight: 900;
+        pointer-events: none;
+      }
+      #ts-ab-main.on-cd #ts-ab-cd { display: flex; }
+      #ts-ab-swap {
+        position: absolute;
+        left: -12px;
+        bottom: -2px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(250, 204, 21, 0.88);
+        background: rgba(15, 23, 42, 0.94);
+        color: #fde047;
+        font-size: 12px;
+        font-weight: 900;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+        cursor: pointer;
+        padding: 0;
+      }
+      #ts-ab-swap:active { transform: scale(0.88); }
+    `;
+    document.head.appendChild(css);
+
+    function ensureUI() {
+      let wrap = document.getElementById('ts-ability-combo');
+      if (wrap) return wrap;
+      wrap = document.createElement('div');
+      wrap.id = 'ts-ability-combo';
+      wrap.setAttribute('aria-label', 'القدرات');
+      wrap.innerHTML =
+        '<button id="ts-ab-main" type="button" aria-label="استخدام القدرة المحددة">' +
+          '<span id="ts-ab-ico">💨</span>' +
+          '<span id="ts-ab-cd"></span>' +
+        '</button>' +
+        '<button id="ts-ab-swap" type="button" title="تبديل القدرة" aria-label="تبديل القدرة">⇄</button>';
+      document.body.appendChild(wrap);
+
+      const mainBtn = wrap.querySelector('#ts-ab-main');
+      const swapBtn = wrap.querySelector('#ts-ab-swap');
+
+      mainBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      swapBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+      mainBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (window.__TS_SPECTATING) return;
+        const targetId = sel === 'grapple' ? 'ts-grapple-btn' : 'ts-dash-btn';
+        const target = document.getElementById(targetId);
+        if (target) target.click();
+        syncCD();
+      });
+
+      swapBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sel = (sel === 'dash') ? 'grapple' : 'dash';
+        try { localStorage.setItem(STORE_KEY, sel); } catch (_) {}
+        render();
+        syncCD();
+        try {
+          if (typeof toast === 'function') {
+            toast(sel === 'grapple' ? '🪝 القدرة: الخطاف (الهوك)' : '💨 القدرة: الاندفاع (الداش)');
+          }
+        } catch (_) {}
+      });
+
+      render();
+      syncCD();
+      return wrap;
+    }
+
+    function render() {
+      const wrap = document.getElementById('ts-ability-combo');
+      if (!wrap) return;
+      const ico = wrap.querySelector('#ts-ab-ico');
+      wrap.classList.toggle('is-grapple', sel === 'grapple');
+      if (ico) ico.textContent = sel === 'grapple' ? '🪝' : '💨';
+    }
+
+    function syncCD() {
+      const wrap = document.getElementById('ts-ability-combo');
+      if (!wrap) return;
+      const mainBtn = wrap.querySelector('#ts-ab-main');
+      const cdEl = wrap.querySelector('#ts-ab-cd');
+      const srcBtn = document.getElementById(sel === 'grapple' ? 'ts-grapple-btn' : 'ts-dash-btn');
+      if (!mainBtn || !cdEl || !srcBtn) return;
+      const rawTxt = (srcBtn.textContent || '').replace(/[💨🪝]/g, '').trim();
+      const onCd = !!srcBtn.disabled || srcBtn.classList.contains('cd') || /^\d/.test(rawTxt);
+      mainBtn.classList.toggle('on-cd', onCd);
+      cdEl.textContent = onCd && rawTxt ? rawTxt : '';
+    }
+
+    function boot() {
+      ensureUI();
+      setInterval(syncCD, 180);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
