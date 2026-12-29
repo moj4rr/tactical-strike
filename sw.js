@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tactical-strike-v113-freezefix';
+const CACHE_NAME = 'tactical-strike-v94-portrealcolors';
 const STATIC_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {

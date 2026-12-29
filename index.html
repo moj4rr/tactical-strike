@@ -18564,24 +18564,6 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
   transition: background 0.12s, box-shadow 0.12s, transform 0.12s;
 }
 </style>
-<style id="ts-nade-clean-v102">
-#ts-nade-aim-hud {
-  padding: 4px 8px !important;
-  background: rgba(15, 23, 42, 0.55) !important;
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
-  border-radius: 999px !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
-  top: 66px !important;
-  bottom: auto !important;
-  width: auto !important;
-  min-width: 0 !important;
-}
-#ts-nade-aim-hud #ts-nade-aim-lbl,
-#ts-nade-aim-hud #ts-nade-pwr,
-#ts-nade-aim-hud #ts-nade-pwr-v {
-  display: none !important;
-}
-</style>
 </head>
 <body class="lb">
 <div id="ts-loader" role="status" aria-live="polite">
@@ -19817,11 +19799,14 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
   </div>
 </div>
 
-<div id="ts-nade-aim-hud" aria-live="polite" style="padding:4px 8px;gap:6px;border-radius:999px;background:rgba(15,23,42,.58);border:1px solid rgba(255,255,255,.22);width:auto;max-width:none;bottom:auto;top:64px;left:50%;transform:translateX(-50%)">
-  <span id="ts-nade-aim-lbl" style="display:none"></span>
-  <input id="ts-nade-pwr" type="range" min="60" max="180" step="5" value="125" style="display:none">
-  <span id="ts-nade-pwr-v" style="display:none"></span>
-  <button type="button" id="ts-nade-aim-cancel" style="padding:4px 12px;font-size:12px">إلغاء الرمي</button>
+<div id="ts-nade-aim-hud" aria-live="polite" style="flex-wrap:wrap;gap:6px;max-width:92vw">
+  <span id="ts-nade-aim-lbl">💣 جاهز للرمي • اضغط زر النار للرمي</span>
+  <div style="display:flex;align-items:center;gap:6px;width:100%;justify-content:center;padding-top:2px">
+    <span style="font-size:11px;font-weight:800;color:#bae6fd;white-space:nowrap">المدى</span>
+    <input id="ts-nade-pwr" type="range" min="60" max="180" step="5" value="125" style="width:130px;accent-color:#38bdf8;touch-action:none;cursor:pointer">
+    <span id="ts-nade-pwr-v" style="font-size:11px;font-weight:900;color:#fde047;min-width:34px;text-align:center">125%</span>
+  </div>
+  <button type="button" id="ts-nade-aim-cancel">إلغاء</button>
 </div>
 <div id="ts-nade-combo" aria-label="القنابل">
   <div id="ts-nade-picker" role="menu"></div>
@@ -37641,14 +37626,12 @@ try {
             [-4.0, 4.0].forEach(pz => {
               block(sign * 38.4, PORT_DECK_Y, pz, 0.85, 5.4, 1.4, 0x9098a0, true, true);
             });
-            // SOLID Roof slab covering the walk-in spawn house (cannot pass/shoot through, walkable on top!)
-            block(sign * 42.6, PORT_DECK_Y + 5.2, 0, 9.8, 0.55, 22.0, 0x7d858e, true, true);
-            obs.push({ x: sign * 42.6, z: 0, hw: 4.9, hd: 11.0, y0: PORT_DECK_Y + 5.2, y1: PORT_DECK_Y + 5.75 });
+            // Roof slab covering the walk-in spawn house
+            block(sign * 42.6, PORT_DECK_Y + 5.2, 0, 9.8, 0.55, 22.0, 0x7d858e, false, true);
             // Team-colored harbor stripe across roofline
-            block(sign * 42.6, PORT_DECK_Y + 4.45, 0, 9.95, 0.72, 22.2, trimCol, true, true);
-            // SOLID Elevated harbor control tower cab perched on the roof
-            block(sign * 43.2, PORT_DECK_Y + 5.75, -5.2 * sign, 5.6, 3.0, 6.4, 0x8a929a, true, true);
-            obs.push({ x: sign * 43.2, z: -5.2 * sign, hw: 2.8, hd: 3.2, y0: PORT_DECK_Y + 5.75, y1: PORT_DECK_Y + 8.75 });
+            block(sign * 42.6, PORT_DECK_Y + 4.45, 0, 9.95, 0.72, 22.2, trimCol, false, true);
+            // Elevated harbor control tower cab perched on the roof
+            block(sign * 43.2, PORT_DECK_Y + 5.75, -5.2 * sign, 5.6, 3.0, 6.4, 0x8a929a, false, true);
             block(sign * 43.2, PORT_DECK_Y + 6.85, -5.2 * sign, 5.8, 1.05, 6.6, 0x1e293b, false, true);
             block(sign * 43.2, PORT_DECK_Y + 8.75, -5.2 * sign, 6.0, 0.35, 6.8, trimCol, false, true);
             // Roof radio antenna mast
@@ -46016,9 +45999,9 @@ try {
         if (typeof P === 'undefined' || !P || !P.alive || paused || matchEmoteType || P._climb) return null;
         if (typeof _getObsCandidates !== 'function') return null;
         const baseY = _tsPlayerFloorY(P.x, P.z, P.y);
-        const refY = Math.max(baseY, P.y || 0);
+        if (P.y > baseY + 0.65) return null;
         const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
-        const probeDists = [0.62, 0.96, 1.35];
+        const probeDists = [0.62, 0.92, 1.22];
         let best = null;
         for (let di = 0; di < probeDists.length; di++) {
           const qx = P.x + fx * probeDists[di], qz = P.z + fz * probeDists[di];
@@ -46026,9 +46009,9 @@ try {
           for (let i = 0; i < list.length; i++) {
             const o = list[i];
             if (!o || o.y1 == null || !isFinite(o.y1)) continue;
-            const dh = o.y1 - refY;
-            // Allow climbing onto ANY object / container / pillar / stacked roof (including while airborne beside a ledge!)
-            if (dh < 0.25 || dh > 12.0) continue;
+            const dh = o.y1 - baseY;
+            // Allow climbing onto ANY object / container / stacked roof (0.35m up to 12m above current floor)
+            if (dh < 0.35 || dh > 12.0) continue;
             const pad = 0.28;
             if (qx < o.x - o.hw - pad || qx > o.x + o.hw + pad || qz < o.z - o.hd - pad || qz > o.z + o.hd + pad) continue;
             // Choose a landing spot on top of the obstacle near the player's entry edge
@@ -46045,8 +46028,8 @@ try {
               }
             }
             if (blocked(lx, lz, 0.26, topY + 0.15)) continue;
-            const effDh = topY - refY;
-            if (effDh < 0.25 || effDh > 12.0) continue;
+            const effDh = topY - baseY;
+            if (effDh < 0.35 || effDh > 12.0) continue;
             const d = Math.hypot(lx - P.x, lz - P.z);
             if (!best || d < best.d) best = { topY, lx, lz, dh: effDh, d };
           }
@@ -46075,18 +46058,7 @@ try {
           try { snd('jump'); } catch (_) {}
           return;
         }
-        if (P.y <= _jFlY + 0.16) {
-          P.stance = 'stand';
-          P._airJumps = 1;
-          P.vy = 7.2;
-          snd('jump');
-        } else if ((P._airJumps || 0) > 0) {
-          // Mid-air double jump so the player can reach pillars, ledges, and container tops
-          P.stance = 'stand';
-          P._airJumps = Math.max(0, (P._airJumps || 0) - 1);
-          P.vy = 7.4;
-          try { snd('jump'); } catch (_) {}
-        }
+        if (P.y <= _jFlY + 0.14) { P.stance = 'stand'; P.vy = 7.0; snd('jump'); }
       }
       function slide() {
         const _sFlY = _tsPlayerFloorY(P.x, P.z, P.y); if (matchEmoteType || !P.alive || paused || P.sl > 0 || P.y > _sFlY + .08) return;
@@ -47479,7 +47451,7 @@ try {
           if (p.tag) p.tag.style.display = 'none';
           return;
         }
-        if (p.human) { p._climb = null; p._grappling = false; p.vy = 0; p.vx = 0; p.vz = 0; if (typeof _tsUpdateClimbUi === 'function') _tsUpdateClimbUi(false); endKillcam(); KCH.frames.length = 0; KCH.shots.length = 0; KCH.hits.length = 0; KCH.time = 0; clearDmgDir(); snd('spawn', .6); }
+        if (p.human) { p._climb = null; p.vy = 0; p.vx = 0; p.vz = 0; if (typeof _tsUpdateClimbUi === 'function') _tsUpdateClimbUi(false); endKillcam(); KCH.frames.length = 0; KCH.shots.length = 0; KCH.hits.length = 0; KCH.time = 0; clearDmgDir(); snd('spawn', .6); }
         if (p.human) { const el = $('respawn-countdown'); if (el) { el.style.display = 'none'; el.classList.remove('show'); } }
         // A respawn must never inherit a fading/squashed mesh from the previous life.
         finishDeathSinkFxFor(p);
@@ -48542,12 +48514,7 @@ try {
         b.cd -= dt;
         const bw = botProfile(b);
         const _snReact = G.sniper ? 0.62 : 0.14;
-        const _tgBaseY = tg ? ((typeof tg._netY === 'number' && !tg.human) ? tg._netY : (tg.y || 0)) : 0;
-        const _tgStH = (tg && tg.stance === 'prone') ? 0.36 : ((tg && tg.stance === 'crouch') ? 0.85 : 1.30);
-        const _tgAimY = _tgBaseY + _tgStH;
-        const _botEyeY = (b.y || 0) + 1.45;
-        const _botTrue3dVis = (!tg || !vis || !play) ? false : ((!RC || typeof seeRay !== 'function') ? true : seeRay(LA.set(b.x, _botEyeY, b.z), V.set(tg.x, _tgAimY, tg.z)));
-        if (play && tg && (!window.__TS_BOT_CTRL || window.__TS_BOT_CTRL.fire !== false) && vis && _botTrue3dVis && d < bw.range && b.seen > _snReact * dfx().react && b.cd <= 0 && los(b.x, b.z, tg.x, tg.z, _tgAimY)) {
+        if (play && (!window.__TS_BOT_CTRL || window.__TS_BOT_CTRL.fire !== false) && vis && d < bw.range && b.seen > _snReact * dfx().react && b.cd <= 0 && los(b.x, b.z, tg.x, tg.z, 1.3 + ((typeof tg._netY === 'number' && !tg.human) ? tg._netY : (tg.y || 0)))) {
             // توقيت إطلاق متباين (أبطأ وأعدل في مود القنص فقط!)
             b.cd = G.sniper
               ? (1.65 + Math.random() * 1.15 + ((b.slot || 0) % 3) * 0.18) * dfx().cd
@@ -52399,7 +52366,7 @@ try {
         const rifle = new THREE.Group();
         rifle.name = 'BotMythicEnergyRifle';
         // Character faces +Z. Pose both arms forward so the hands visibly hold the rifle.
-        rifle.position.set(0.18, 1.04, 0.56);
+        rifle.position.set(0, 1.00, 0.42);
         rifle.rotation.x = -0.05;
         if (character.userData && character.userData.sa) {
           character.userData.sa.forEach((shoulder, index) => {
@@ -52467,12 +52434,12 @@ try {
         const bx = (grp, w,h,d,x,y,z,mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; grp.add(m); };
         const pistolG = mk();
         bx(pistolG, .07,.10,.24, 0,0,.12, dark); bx(pistolG, .06,.045,.26, 0,.07,.13, steel); bx(pistolG, .06,.17,.07, 0,-.11,.04, dark); bx(pistolG, .05,.05,.04, 0,.03,.27, gold);
-        const shotG = mk(); shotG.position.z += 0.16;
+        const shotG = mk();
         bx(shotG, .11,.12,.55, 0,0,.14, dark); bx(shotG, .07,.07,.95, 0,.035,.68, steel); bx(shotG, .1,.08,.28, 0,-.07,.5, gold); bx(shotG, .09,.14,.32, 0,-.02,-.22, dark); bx(shotG, .012,.025,.5, .06,.0,.25, glow);
-        const sniperG = mk(); sniperG.position.x = 0.20; sniperG.position.z += 0.24;
+        const sniperG = mk();
         bx(sniperG, .1,.12,.65, 0,0,.1, dark); bx(sniperG, .045,.045,1.2, 0,.03,.85, steel); bx(sniperG, .075,.075,.38, 0,.14,.14, dark); bx(sniperG, .02,.02,.4, 0,.14,.14, glow); bx(sniperG, .09,.15,.36, 0,-.02,-.3, dark); bx(sniperG, .06,.2,.08, 0,-.13,.06, dark);
         const knifeG = mk();
-        knifeG.position.set(0.22, 1.02, 0.58); knifeG.rotation.x = -0.35;
+        knifeG.position.set(0, 1.0, .5); knifeG.rotation.x = -0.35;
         bx(knifeG, .05,.05,.2, 0,0,.0, dark); bx(knifeG, .13,.035,.035, 0,0,.11, gold); bx(knifeG, .028,.07,.46, 0,0,.36, steel); bx(knifeG, .012,.012,.44, 0,.038,.36, glow);
         [pistolG, shotG, sniperG, knifeG].forEach(g => { character.add(g); g.traverse(m => { m.userData.noHit = true; }); });
         character.userData.botGuns = { smg: rifle, pistol: pistolG, shotgun: shotG, sniper: sniperG, melee: knifeG };
@@ -52637,7 +52604,7 @@ try {
           }
           const _zClasses = ['brute', 'runner', 'normal', 'brute', 'runner', 'normal'];
           const _zc = (G.zombies && i > 0) ? _zClasses[(i - 1) % _zClasses.length] : null;
-          const _zName = _zc === 'brute' ? 'زومبي عملاق' : _zc === 'runner' ? 'زومبي سريع' : _zc === 'normal' ? 'زومبي زاحف' : ('لاعب ' + ((G.mode === 'ffa') ? (i + 1) : ((i % 4) + 1)));
+          const _zName = _zc === 'brute' ? 'زومبي عملاق' : _zc === 'runner' ? 'زومبي سريع' : _zc === 'normal' ? 'زومبي زاحف' : ('لاعب ' + (i + 1));
           const p = i === 0 ? P : { human: false, name: _zName, x: 0, z: 0, yaw: 0, cd: 1, ph: rnd() * 9 };
           const _zInitHp = _zc === 'brute' ? 338 : _zc === 'runner' ? 117 : _zc === 'normal' ? 167 : 100;
           Object.assign(p, { i, team, slot: i % 4, alive: true, inv: 0, rt: 0, hp: _zInitHp, maxHp: _zInitHp, gl: 0, killStreak: 0, isZombie: !!(G.zombies && i > 0), zClass: _zc, _blindT: 0 });
@@ -53236,26 +53203,6 @@ try {
         }
 
         G.spawnInit = false;
-        window.__TS_RENUMBER_BOT_NAMES = function () {
-          if (!Array.isArray(pl) || (typeof G !== 'undefined' && G && G.zombies)) return;
-          if (typeof G !== 'undefined' && G && G.mode === 'ffa') return;
-          const _tc = { b: 0, r: 0 };
-          for (let _ri = 0; _ri < pl.length; _ri++) {
-            const _rp = pl[_ri];
-            if (!_rp || _rp.isDisabledSlot) continue;
-            const _tk = (_rp.team === 'r') ? 'r' : 'b';
-            _tc[_tk]++;
-            if (!_rp.human && !_rp.isRemote && !_rp.isZombie) {
-              _rp.name = 'لاعب ' + _tc[_tk];
-            }
-            if (_rp.tag && _rp.tag.querySelector) {
-              const _nmEl = _rp.tag.querySelector('span');
-              if (_nmEl && _rp.name && _nmEl.textContent !== _rp.name) _nmEl.textContent = _rp.name;
-            }
-          }
-        };
-        try { window.__TS_RENUMBER_BOT_NAMES(); } catch (_) {}
-
         try { _rebuildSpawnSafeRings(); } catch (_) {}
         const _onlPlayersCnt = (window.__TS_ONLINE && Array.isArray(window.__TS_ONLINE.players)) ? window.__TS_ONLINE.players.length : 0;
         const _isMultiParty = !!(window.__TS_ONLINE && window.__TS_ONLINE.active && _onlPlayersCnt > 1);
@@ -54109,14 +54056,13 @@ try {
             if (!movingInput && P.sl <= 0 && Math.hypot(P.vx, P.vz) < .08) P.vx = P.vz = 0;
             const dx = P.vx * dt, dz = P.vz * dt;
             const _maxXLim = 47.4, _maxZLim = 31.4;
-            const _pRad = (P.stance === 'prone') ? 0.80 : (P.stance === 'crouch' ? 0.54 : 0.42);
             const nextX = P.x + dx;
-            if (!blocked(nextX, P.z, _pRad, P.y) && Math.abs(nextX) < _maxXLim) P.x = nextX;
+            if (!blocked(nextX, P.z, .42, P.y) && Math.abs(nextX) < _maxXLim) P.x = nextX;
             else P.vx = 0;
             const nextZ = P.z + dz;
-            if (!blocked(P.x, nextZ, _pRad, P.y) && Math.abs(nextZ) < _maxZLim) P.z = nextZ;
+            if (!blocked(P.x, nextZ, .42, P.y) && Math.abs(nextZ) < _maxZLim) P.z = nextZ;
             else P.vz = 0;
-            const settled = freePlayerPosition(P.x, P.z, _pRad, P.y);
+            const settled = freePlayerPosition(P.x, P.z, .42, P.y);
             P.x = settled.x; P.z = settled.z;
 
             if (G.phase === 'cd') {
@@ -54140,16 +54086,14 @@ try {
                 P._climb = null;
               }
             }
-            if (selectedMap === 'port' && Math.abs(P.x) >= 37.5 && Math.abs(P.x) <= 47.6 && Math.abs(P.z) <= 11.2 && P.y < 6.7 && P.y > 5.05 && P.vy > 0) { P.vy = 0; P.y = 5.05; }
             const _curFlY = _tsPlayerFloorY(P.x, P.z, P.y);
             const wasAirborne = P.y > (_curFlY + .08);
-            if (!P._climb && !P._grappling) {
+            if (!P._climb) {
               P.vy -= 18 * dt;
               P.y = Math.max(_curFlY, P.y + P.vy * dt);
               if (P.y <= _curFlY + 0.001 && P.vy < 0) { if (wasAirborne) P.landing = Math.min(1, Math.abs(P.vy) / 9); P.vy = 0; }
             }
             const _onGround = P.y <= (_curFlY + .08);
-            if (_onGround) P._airJumps = 1;
             _tsUpdateClimbUi(!!_tsFindClimbTarget());
 
             P.landing = Math.max(0, P.landing - dt * 2.8);
@@ -54362,8 +54306,7 @@ try {
                   } catch (_) {}
                 }
                 if (P.g) {
-                  // Hide local player body when scoped or when camera is pulled close against a wall so head/hair/backpacks never block the screen
-                  P.g.visible = (!scoped && _safeD >= 1.25);
+                  P.g.visible = true;
                   // Keep weapon mesh in player's hand synced with equipped weapon
                   const _wantWp = P.unarmed ? '' : (P.wp || 'smg');
                   const _curSkinId = (typeof window.__tsGetWpSkin === 'function') ? window.__tsGetWpSkin(_wantWp) : ((typeof bp !== 'undefined' && bp && bp.wEq) ? bp.wEq : '');
@@ -55000,71 +54943,33 @@ try {
         if (typeof window.__TS_ONLINE_APPLY_TICK === 'function') { try { window.__TS_ONLINE_APPLY_TICK(); } catch (_) {} }
         try { if (R && S && cam) { if (LS && LS.visible) LS.visible = false; if (!S.visible) S.visible = true; R.render(S, cam); } } catch (e) { if (window.__TS_REPORT_ERR) window.__TS_REPORT_ERR('renderS', e); }
 
-        const _cRect = (R && R.domElement && R.domElement.getBoundingClientRect) ? R.domElement.getBoundingClientRect() : null;
-        const _cLeft = (_cRect && _cRect.width > 10) ? _cRect.left : 0;
-        const _cTop = (_cRect && _cRect.height > 10) ? _cRect.top : 0;
-        const vw = (_cRect && _cRect.width > 10) ? _cRect.width : (window.innerWidth || 800);
-        const vh = (_cRect && _cRect.height > 10) ? _cRect.height : (window.innerHeight || 600);
+        const vw = window.innerWidth || 800;
+        const vh = window.innerHeight || 600;
         if (cam && V) {
           pl.forEach(p => {
             if (p.human || !p.tag) return;
             if (selectedMap === 'port' && typeof window.__TS_PORT_FLOOR_Y === 'function') { const _fy = window.__TS_PORT_FLOOR_Y(p.x, p.z); if ((p.y || 0) < _fy) { p.y = _fy; if (p.g && p.g.position.y < _fy) p.g.position.y = _fy; } }
-            if (p.isRemote && p.alive && p.g && !p.g.visible) p.g.visible = true;
-            // Project directly from the actual rendered 3D mesh position so the name tag stays locked dead-center above the head
-            const _px = p.g ? p.g.position.x : p.x;
-            const _py0 = p.g ? p.g.position.y : (p.y || 0);
-            const _pz = p.g ? p.g.position.z : p.z;
-            V.set(_px, 2.08 + _py0, _pz).project(cam);
-            const d = Math.hypot(_px - P.x, _pz - P.z);
+            V.set(p.x, 2.05 + (p.y || 0), p.z).project(cam);
+            const d = Math.hypot(p.x - P.x, p.z - P.z);
             const _isAlly = (G.mode !== 'ffa' && !G.zombies && typeof foe === 'function') ? !foe(p, P) : false;
-            let shown = !KC && p.alive && V.z >= -1 && V.z <= 1 && Math.abs(V.x) <= 1.08 && d <= (_isAlly ? 220 : 110);
-            // فحص الجدار بدقة أعلى للأعداء حتى لا يبقى الاسم ظاهراً بعد اختفاء اللاعب خلف الحاوية/الجدار
+            let shown = !KC && p.alive && V.z <= 1 && Math.abs(V.x) <= 1.1 && d <= (_isAlly ? 220 : 110);
+            // فحص الجدار: إخفاء الأعداء خلف الجدران، وإبقاء الزملاء ظاهرين دائماً مع شبح أزرق خفيف خلف الجدران
             if (shown && RC) {
               p._vt = (p._vt || 0) - dt;
               if (p._vt <= 0 || p._vis === undefined) {
-                p._vt = (!_isAlly && p.isRemote) ? 0.05 : ((d > 45 ? .18 : .08) + Math.random() * .04);
-                p._vis = seeRay(cam.position, LA.set(_px, 1.65 + _py0, _pz)) || seeRay(cam.position, LA.set(_px, 1.05 + _py0, _pz)) || (p.isRemote && seeRay(cam.position, LA.set(_px, 0.55 + _py0, _pz)));
+                p._vt = (d > 45 ? .30 : .16) + Math.random() * .08;
+                const _pyOff = p.y || 0; p._vis = seeRay(cam.position, LA.set(p.x, 1.6 + _pyOff, p.z)) || seeRay(cam.position, LA.set(p.x, 1.0 + _pyOff, p.z));
               }
               if (!_isAlly) shown = p._vis;
             }
-            // حواف لامعة واضحة حول الجسد (Outline BackSide): الزملاء أزرق غامق لامع، الأعداء أحمر غامق لامع (فردي وجماعي)
-            const _isZombieUnit = !!(G && G.zombies && p.isZombie);
-            let _wantGlow = 'none';
-            if (p.alive && !KC && p.g && hasThree && !_isZombieUnit && !p.isRemote) {
-              if (_isAlly) _wantGlow = (p._vis === false) ? 'ally-wall' : 'ally-vis';
-              else _wantGlow = 'enemy-vis';
-            }
-            if (p.g && hasThree && !p._allyMatsCloned && !_isZombieUnit && !p.isRemote) {
+            // إظهار الزميل الحقيقي بكل تفاصيله (الجسم، الملابس، الشعر، الرقصات) بلون أزرق فاتح شفاف خلف الجدران فقط
+            const _wantAllyXray = !!(_isAlly && p.alive && !KC && p.g && hasThree && p._vis === false);
+            if (_isAlly && p.g && hasThree && !p._allyMatsCloned) {
               try {
                 p._allyMats = [];
-                p._outlineMeshes = [];
-                const _toWrap = [];
                 p.g.traverse(o => {
                   if (!o.isMesh || !o.material) return;
-                  if (o.userData && (o.userData.noHit || o.userData.isTeamOutline || o.userData.isAura || o.userData.isVfx || o.userData.isFx)) return;
-                  // Skip transparent / additive / non-depth-writing aura, lightning, energy, and VFX meshes so only the solid body gets the outline
-                  const _matsCheck = Array.isArray(o.material) ? o.material : [o.material];
-                  let _isVfxMat = false;
-                  for (let _ci = 0; _ci < _matsCheck.length; _ci++) {
-                    const _cm = _matsCheck[_ci];
-                    if (!_cm) { _isVfxMat = true; break; }
-                    if (_cm.transparent === true || (typeof _cm.opacity === 'number' && _cm.opacity < 0.98) || _cm.depthWrite === false || (_cm.blending != null && _cm.blending !== THREE.NormalBlending)) {
-                      _isVfxMat = true; break;
-                    }
-                  }
-                  if (_isVfxMat) return;
-                  _toWrap.push(o);
-                });
-                const _outlineMat = new THREE.MeshBasicMaterial({
-                  color: _isAlly ? 0x0066ff : 0xd90429,
-                  side: THREE.BackSide,
-                  depthTest: true,
-                  depthWrite: false,
-                  toneMapped: false
-                });
-                p._outlineMat = _outlineMat;
-                for (let _wi = 0; _wi < _toWrap.length; _wi++) {
-                  const o = _toWrap[_wi];
+                  if (o.userData && o.userData.noHit) return;
                   const origArr = Array.isArray(o.material) ? o.material : [o.material];
                   const clonedArr = origArr.map(mat => {
                     if (!mat || typeof mat.clone !== 'function') return mat;
@@ -55083,53 +54988,30 @@ try {
                   o.material = Array.isArray(o.material) ? clonedArr : clonedArr[0];
                   o.userData = Object.assign({}, o.userData, { __origRenderOrder: o.renderOrder || 0 });
                   p._allyMats.push({ mesh: o, mats: clonedArr });
-                  // Add crisp glossy inverted-hull outline child mesh hugging this body part
-                  if (o.geometry) {
-                    const _ol = new THREE.Mesh(o.geometry, _outlineMat);
-                    _ol.scale.set(1.06, 1.045, 1.06);
-                    _ol.castShadow = false;
-                    _ol.receiveShadow = false;
-                    _ol.frustumCulled = false;
-                    _ol.userData = { noHit: true, isTeamOutline: true };
-                    o.add(_ol);
-                    p._outlineMeshes.push(_ol);
-                  }
-                }
+                });
                 p._allyMatsCloned = true;
               } catch (_) {}
             }
-            if (p._allyMats && p._allyXrayActive !== _wantGlow) {
-              p._allyXrayActive = _wantGlow;
-              const _isWallX = (_wantGlow === 'ally-wall');
-              const _isAllyV = (_wantGlow === 'ally-vis');
-              const _isEnemyV = (_wantGlow === 'enemy-vis');
-              const _showOutline = (_isAllyV || _isEnemyV);
-              if (p._outlineMat) {
-                p._outlineMat.color.setHex(_isAlly ? 0x0066ff : 0xd90429);
-              }
-              if (p._outlineMeshes) {
-                for (let _oi = 0; _oi < p._outlineMeshes.length; _oi++) {
-                  if (p._outlineMeshes[_oi]) p._outlineMeshes[_oi].visible = _showOutline;
-                }
-              }
+            if (p._allyMats && p._allyXrayActive !== _wantAllyXray) {
+              p._allyXrayActive = _wantAllyXray;
               for (let _mi = 0; _mi < p._allyMats.length; _mi++) {
                 const entry = p._allyMats[_mi];
                 const o = entry.mesh;
                 if (!o) continue;
-                o.renderOrder = _isWallX ? 995 : (o.userData && o.userData.__origRenderOrder || 0);
+                o.renderOrder = _wantAllyXray ? 995 : (o.userData && o.userData.__origRenderOrder || 0);
                 for (let _mj = 0; _mj < entry.mats.length; _mj++) {
                   const mat = entry.mats[_mj];
                   if (!mat) continue;
                   const u = mat.userData || {};
-                  if (_isWallX) {
+                  if (_wantAllyXray) {
                     mat.depthTest = false;
                     mat.depthWrite = false;
                     mat.transparent = true;
-                    mat.opacity = 0.72;
-                    if (mat.color) mat.color.setHex(0x0088ff);
+                    mat.opacity = 0.68;
+                    if (mat.color) mat.color.setHex(0x38bdf8);
                     if (mat.emissive) {
-                      mat.emissive.setHex(0x0088ff);
-                      mat.emissiveIntensity = 0.85;
+                      mat.emissive.setHex(0x38bdf8);
+                      mat.emissiveIntensity = 0.65;
                     }
                   } else {
                     mat.depthTest = u.__origDepthTest !== false;
@@ -55153,8 +55035,8 @@ try {
               if (p._tagShown !== false) { p._tagShown = false; p.tag.style.display = 'none'; }
             } else {
               if (p._tagShown !== true) { p._tagShown = true; p.tag.style.display = 'block'; }
-              const _lx = Math.round(_cLeft + Math.max(38, Math.min(vw - 38, (V.x + 1) / 2 * vw)));
-              const _ty = Math.round(_cTop + (1 - V.y) / 2 * vh);
+              const _lx = Math.round(Math.max(38, Math.min(vw - 38, (V.x + 1) / 2 * vw)));
+              const _ty = Math.round((1 - V.y) / 2 * vh);
               if (p._lastLx !== _lx) { p._lastLx = _lx; p.tag.style.left = _lx + 'px'; }
               if (p._lastTy !== _ty) { p._lastTy = _ty; p.tag.style.top = _ty + 'px'; }
               const _hbw = Math.round(Math.max(0, p.hp));
@@ -56105,7 +55987,6 @@ try {
               try { botApplyWeapon(slotObj); } catch (_) {}
             }
           }
-          try { if (typeof window.__TS_RENUMBER_BOT_NAMES === 'function') window.__TS_RENUMBER_BOT_NAMES(); } catch (_) {}
           const noBots = (window.__tsMode === 'room' || (_isRealMulti && ONL.fillBots === false));
           // In Custom Room ('room'): ZERO bots on both teams (real players only: 1v1, 1v2, 1v3, 2v2, 4v4)
           // In Team modes: cap 4 per team (2 humans -> 2 bots, 3 humans -> 1 bot, 4 humans -> 0 bots)
@@ -56663,7 +56544,6 @@ try {
               slotObj.remoteId = rp.id;
               slotObj.name = rp.name;
             }
-            try { if (typeof window.__TS_RENUMBER_BOT_NAMES === 'function') window.__TS_RENUMBER_BOT_NAMES(); } catch (_) {}
             const rm = ROOM_MODES[ONL.roomMode] || ROOM_MODES['4v4'];
             let cntB = 0, cntR = 0;
             pl.forEach((cand, idx) => {
@@ -62982,7 +62862,7 @@ try {
         );
     mesh.position.set(P.x + fx * 0.72, (P.y || 0) + 1.48, P.z + fz * 0.72);
     S.add(mesh);
-    const _np = (typeof window.__TS_GET_NADE_PWR === 'function') ? window.__TS_GET_NADE_PWR(pitch) : 1.15;
+    const _np = (typeof window.__TS_NADE_POWER === 'number' && isFinite(window.__TS_NADE_POWER)) ? window.__TS_NADE_POWER : 1.25;
     activeNades.push({ kind, mesh, vx: fx * 18.5 * _np, vy: fy * 11.5 * Math.min(1.45, 0.45 + 0.55 * _np), vz: fz * 18.5 * _np, fuse: kind === 'frag' ? 1.55 : 1.15 });
     if (typeof window.__TS_ONLINE_NOTIFY_GRENADE === 'function') {
       window.__TS_ONLINE_NOTIFY_GRENADE(P.x, (P.y || 0) + 1.48, P.z, yaw, pitch, kind, P.team, P.name);
@@ -64259,7 +64139,7 @@ try {
         );
     mesh.position.set(P.x + fx * 0.72, (P.y || 0) + 1.48, P.z + fz * 0.72);
     S.add(mesh);
-    const _np = (typeof window.__TS_GET_NADE_PWR === 'function') ? window.__TS_GET_NADE_PWR(pitch) : 1.15;
+    const _np = (typeof window.__TS_NADE_POWER === 'number' && isFinite(window.__TS_NADE_POWER)) ? window.__TS_NADE_POWER : 1.25;
     smokeNades.push({ mesh, vx: fx * 17.5 * _np, vy: fy * 10.5 * Math.min(1.45, 0.45 + 0.55 * _np), vz: fz * 17.5 * _np, fuse: 1.15 });
     if (typeof window.__TS_ONLINE_NOTIFY_GRENADE === 'function') {
       window.__TS_ONLINE_NOTIFY_GRENADE(P.x, (P.y || 0) + 1.48, P.z, yaw, pitch, 'smoke', P.team, P.name);
@@ -64324,53 +64204,21 @@ try {
     if (loadLO().ability !== 'grapple' || grappleCd > 0 || grappleState) return;
     const G = c.getGame(), P = c.getPlayer(), S = c.getMatchScene(), THREE = c.getThree();
     if (!G || !G.on || G.lobby || G.phase !== 'play' || !P || !P.alive || !S || !THREE) return;
-    const yaw = P.yaw || 0, pitch = Math.max(-1.25, Math.min(1.28, (typeof P.pit === 'number' ? P.pit : 0)));
-    const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
-    const fx = -Math.sin(yaw) * cosP, fy = sinP, fz = -Math.cos(yaw) * cosP;
-    const ox = P.x, oy = (P.y || 0) + 1.55, oz = P.z;
-    let tx = ox + fx * 24, ty = Math.max(1.0, Math.min(18.0, oy + fy * 24)), tz = oz + fz * 24;
-    let hitSolid = false;
-    for (let step = 1.5; step <= 45; step += 0.65) {
-      const nx = ox + fx * step, ny = oy + fy * step, nz = oz + fz * step;
-      if (Math.abs(nx) > 46 || Math.abs(nz) > 30) {
-        tx = Math.max(-45.5, Math.min(45.5, nx - fx * 1.1));
-        ty = Math.max(1.0, Math.min(18.0, ny - fy * 1.1));
-        tz = Math.max(-29.5, Math.min(29.5, nz - fz * 1.1));
-        hitSolid = true; break;
-      }
-      if (ny <= 0.15) {
-        tx = nx; ty = 0.35; tz = nz;
-        hitSolid = true; break;
-      }
-      if (c.isBlocked(nx, nz, 0.28, ny)) {
-        tx = nx - fx * 0.65; ty = Math.max(0.8, Math.min(18.0, ny)); tz = nz - fz * 0.65;
-        hitSolid = true; break;
-      }
-      tx = nx; ty = Math.max(0.8, Math.min(18.0, ny)); tz = nz;
+    const yaw = P.yaw || 0, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    let tx = P.x + fx * 18, tz = P.z + fz * 18;
+    for (let step = 3; step <= 32; step += 1.2) {
+      const nx = P.x + fx * step, nz = P.z + fz * step;
+      if (Math.abs(nx) > 45 || Math.abs(nz) > 29) { tx = nx - fx * 1.6; tz = nz - fz * 1.6; break; }
+      if (c.isBlocked(nx, nz, 0.35, 1.0)) { tx = nx - fx * 1.6; tz = nz - fz * 1.6; break; }
+      tx = nx; tz = nz;
     }
-    const maxDist = Math.hypot(tx - P.x, ty - ((P.y || 0) + 1.0), tz - P.z);
-    const dur = Math.max(0.28, Math.min(0.85, maxDist / 36));
     const geo = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(P.x, (P.y || 0) + 1.15, P.z),
-      new THREE.Vector3(tx, ty, tz)
+      new THREE.Vector3(tx, 1.35, tz)
     ]);
-    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.98 }));
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 }));
     S.add(line);
-    // Small glowing anchor sphere right where the grapple latched on aim
-    let anchor = null;
-    try {
-      anchor = new THREE.Mesh(
-        new THREE.SphereGeometry(0.18, 10, 10),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, toneMapped: false })
-      );
-      anchor.position.set(tx, ty, tz);
-      S.add(anchor);
-    } catch (_) {}
-    P._climb = null;
-    P._grappling = true;
-    P.stance = 'stand';
-    P.sl = 0;
-    grappleState = { tx, ty, tz, t: dur, startY: P.y || 0, line, anchor };
+    grappleState = { tx, tz, t: 0.38, line };
     grappleCd = 6.0;
     sfx('grapple');
   };
@@ -64490,8 +64338,19 @@ try {
     } else if (grappleBtn && grappleBtn.textContent !== '🪝') {
       grappleBtn.textContent = '🪝'; grappleBtn.style.opacity = '1';
     }
-    if (grappleState) {
-      const _cleanupGrapple = () => {
+    if (grappleState && P && P.alive) {
+      grappleState.t -= dt;
+      const dx = grappleState.tx - P.x, dz = grappleState.tz - P.z;
+      const d = Math.hypot(dx, dz) || 1;
+      const pull = Math.min(d, 34 * dt);
+      const nx = P.x + (dx / d) * pull, nz = P.z + (dz / d) * pull;
+      if (!c.isBlocked(nx, P.z, 0.42, P.y || 0)) P.x = nx;
+      if (!c.isBlocked(P.x, nz, 0.42, P.y || 0)) P.z = nz;
+      if (grappleState.line && grappleState.line.geometry) {
+        const pos = grappleState.line.geometry.attributes.position;
+        if (pos) { pos.setXYZ(0, P.x, (P.y || 0) + 1.15, P.z); pos.needsUpdate = true; }
+      }
+      if (grappleState.t <= 0 || d < 1.6) {
         if (grappleState.line) {
           try {
             if (grappleState.line.geometry && grappleState.line.geometry.dispose) grappleState.line.geometry.dispose();
@@ -64499,48 +64358,7 @@ try {
           } catch (_) {}
           if (S) S.remove(grappleState.line);
         }
-        if (grappleState.anchor) {
-          try {
-            if (grappleState.anchor.geometry && grappleState.anchor.geometry.dispose) grappleState.anchor.geometry.dispose();
-            if (grappleState.anchor.material && grappleState.anchor.material.dispose) grappleState.anchor.material.dispose();
-          } catch (_) {}
-          if (S) S.remove(grappleState.anchor);
-        }
-        if (P) { P._grappling = false; P._airJumps = 1; }
         grappleState = null;
-      };
-      if (!P || !P.alive) {
-        _cleanupGrapple();
-      } else {
-        grappleState.t -= dt;
-        const curY = P.y || 0;
-        const dx = grappleState.tx - P.x;
-        const dy = grappleState.ty - (curY + 0.65);
-        const dz = grappleState.tz - P.z;
-        const d3 = Math.hypot(dx, dy, dz) || 0.001;
-        const pull = Math.min(d3, 38 * dt);
-        const nx = P.x + (dx / d3) * pull;
-        const ny = Math.max(0, Math.min(20.0, curY + (dy / d3) * pull));
-        const nz = P.z + (dz / d3) * pull;
-        P.y = ny;
-        P.vy = 0;
-        if (!c.isBlocked(nx, P.z, 0.40, P.y)) P.x = nx;
-        else if (grappleState.ty > curY + 0.4) P.y = Math.min(20.0, P.y + 12 * dt);
-        if (!c.isBlocked(P.x, nz, 0.40, P.y)) P.z = nz;
-        else if (grappleState.ty > curY + 0.4) P.y = Math.min(20.0, P.y + 12 * dt);
-        if (grappleState.line && grappleState.line.geometry) {
-          const pos = grappleState.line.geometry.attributes.position;
-          if (pos) {
-            pos.setXYZ(0, P.x, (P.y || 0) + 1.15, P.z);
-            pos.setXYZ(1, grappleState.tx, grappleState.ty, grappleState.tz);
-            pos.needsUpdate = true;
-          }
-        }
-        if (grappleState.t <= 0 || d3 < 1.8) {
-          // Gentle upward vault boost when grappling upward so player lands cleanly over ledges/roofs
-          if (grappleState.ty > grappleState.startY + 1.0) P.vy = 4.6;
-          _cleanupGrapple();
-        }
       }
     }
 
@@ -64932,7 +64750,7 @@ try {
           if (arcLine && arcLine.geometry && arcLine.geometry.attributes && arcLine.geometry.attributes.position) {
             const posAttr = arcLine.geometry.attributes.position;
             let sx = P.x + fx * 0.72, sy = (P.y || 0) + 1.48, sz = P.z + fz * 0.72;
-            const _np = (typeof window.__TS_GET_NADE_PWR === 'function') ? window.__TS_GET_NADE_PWR(pitch) : 1.15;
+            const _np = (typeof window.__TS_NADE_POWER === 'number' && isFinite(window.__TS_NADE_POWER)) ? window.__TS_NADE_POWER : 1.25;
             const _npV = Math.min(1.45, 0.45 + 0.55 * _np);
             let vx = fx * info.spdH * _np, vy = fy * info.spdV * _npV, vz = fz * info.spdH * _np;
             let landX = sx, landZ = sz;
@@ -69766,14 +69584,6 @@ try {
 })();
 </script>
 
-<script id="ts-nade-aim-v102">
-  window.__TS_GET_NADE_PWR = function (pitch) {
-    const p = (typeof pitch === 'number' && isFinite(pitch)) ? pitch : 0;
-    // Map vertical aim [-0.6 .. +0.9] smoothly to throw power [0.70 .. 1.65]
-    const t = Math.max(0, Math.min(1, (p + 0.55) / 1.45));
-    return 0.70 + t * 0.95;
-  };
-</script>
 <script id="ts-nade-power-v56">
 (function () {
   const KEY = 'ts_nade_power_v1';
