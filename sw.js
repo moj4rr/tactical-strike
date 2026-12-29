@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tactical-strike-v101-bodyoutline';
+const CACHE_NAME = 'tactical-strike-v104-mprespawnvis';
 const STATIC_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {

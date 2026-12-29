@@ -18564,6 +18564,24 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
   transition: background 0.12s, box-shadow 0.12s, transform 0.12s;
 }
 </style>
+<style id="ts-nade-clean-v102">
+#ts-nade-aim-hud {
+  padding: 4px 8px !important;
+  background: rgba(15, 23, 42, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
+  top: 66px !important;
+  bottom: auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+#ts-nade-aim-hud #ts-nade-aim-lbl,
+#ts-nade-aim-hud #ts-nade-pwr,
+#ts-nade-aim-hud #ts-nade-pwr-v {
+  display: none !important;
+}
+</style>
 </head>
 <body class="lb">
 <div id="ts-loader" role="status" aria-live="polite">
@@ -19799,14 +19817,11 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
   </div>
 </div>
 
-<div id="ts-nade-aim-hud" aria-live="polite" style="flex-wrap:wrap;gap:6px;max-width:92vw">
-  <span id="ts-nade-aim-lbl">💣 جاهز للرمي • اضغط زر النار للرمي</span>
-  <div style="display:flex;align-items:center;gap:6px;width:100%;justify-content:center;padding-top:2px">
-    <span style="font-size:11px;font-weight:800;color:#bae6fd;white-space:nowrap">المدى</span>
-    <input id="ts-nade-pwr" type="range" min="60" max="180" step="5" value="125" style="width:130px;accent-color:#38bdf8;touch-action:none;cursor:pointer">
-    <span id="ts-nade-pwr-v" style="font-size:11px;font-weight:900;color:#fde047;min-width:34px;text-align:center">125%</span>
-  </div>
-  <button type="button" id="ts-nade-aim-cancel">إلغاء</button>
+<div id="ts-nade-aim-hud" aria-live="polite" style="padding:4px 8px;gap:6px;border-radius:999px;background:rgba(15,23,42,.58);border:1px solid rgba(255,255,255,.22);width:auto;max-width:none;bottom:auto;top:64px;left:50%;transform:translateX(-50%)">
+  <span id="ts-nade-aim-lbl" style="display:none"></span>
+  <input id="ts-nade-pwr" type="range" min="60" max="180" step="5" value="125" style="display:none">
+  <span id="ts-nade-pwr-v" style="display:none"></span>
+  <button type="button" id="ts-nade-aim-cancel" style="padding:4px 12px;font-size:12px">إلغاء الرمي</button>
 </div>
 <div id="ts-nade-combo" aria-label="القنابل">
   <div id="ts-nade-picker" role="menu"></div>
@@ -49296,6 +49311,7 @@ try {
           if (!slotObj || !outfit || typeof outfit !== 'object' || !hasThree || !S || typeof buildChar !== 'function') return;
           const ok = JSON.stringify(outfit);
           if (slotObj._remoteOutfitKey === ok) return;
+          if (typeof finishDeathSinkFxFor === 'function') { try { finishDeathSinkFxFor(slotObj); } catch (_) {} }
           const cs = (outfit.charSpec && typeof outfit.charSpec === 'object') ? outfit.charSpec : {};
           const tcHex = (typeof TC === 'object' && TC[slotObj.team]) ? TC[slotObj.team] : 0x3b82f6;
           let skinHex = 0xe8be9e;
@@ -54975,22 +54991,30 @@ try {
         if (typeof window.__TS_ONLINE_APPLY_TICK === 'function') { try { window.__TS_ONLINE_APPLY_TICK(); } catch (_) {} }
         try { if (R && S && cam) { if (LS && LS.visible) LS.visible = false; if (!S.visible) S.visible = true; R.render(S, cam); } } catch (e) { if (window.__TS_REPORT_ERR) window.__TS_REPORT_ERR('renderS', e); }
 
-        const vw = window.innerWidth || 800;
-        const vh = window.innerHeight || 600;
+        const _cRect = (R && R.domElement && R.domElement.getBoundingClientRect) ? R.domElement.getBoundingClientRect() : null;
+        const _cLeft = (_cRect && _cRect.width > 10) ? _cRect.left : 0;
+        const _cTop = (_cRect && _cRect.height > 10) ? _cRect.top : 0;
+        const vw = (_cRect && _cRect.width > 10) ? _cRect.width : (window.innerWidth || 800);
+        const vh = (_cRect && _cRect.height > 10) ? _cRect.height : (window.innerHeight || 600);
         if (cam && V) {
           pl.forEach(p => {
             if (p.human || !p.tag) return;
             if (selectedMap === 'port' && typeof window.__TS_PORT_FLOOR_Y === 'function') { const _fy = window.__TS_PORT_FLOOR_Y(p.x, p.z); if ((p.y || 0) < _fy) { p.y = _fy; if (p.g && p.g.position.y < _fy) p.g.position.y = _fy; } }
-            V.set(p.x, 2.05 + (p.y || 0), p.z).project(cam);
-            const d = Math.hypot(p.x - P.x, p.z - P.z);
+            if (p.isRemote && p.alive && p.g && !p.g.visible) p.g.visible = true;
+            // Project directly from the actual rendered 3D mesh position so the name tag stays locked dead-center above the head
+            const _px = p.g ? p.g.position.x : p.x;
+            const _py0 = p.g ? p.g.position.y : (p.y || 0);
+            const _pz = p.g ? p.g.position.z : p.z;
+            V.set(_px, 2.08 + _py0, _pz).project(cam);
+            const d = Math.hypot(_px - P.x, _pz - P.z);
             const _isAlly = (G.mode !== 'ffa' && !G.zombies && typeof foe === 'function') ? !foe(p, P) : false;
-            let shown = !KC && p.alive && V.z <= 1 && Math.abs(V.x) <= 1.1 && d <= (_isAlly ? 220 : 110);
-            // فحص الجدار: إخفاء الأعداء خلف الجدران، وإبقاء الزملاء ظاهرين دائماً مع شبح أزرق خفيف خلف الجدران
+            let shown = !KC && p.alive && V.z >= -1 && V.z <= 1 && Math.abs(V.x) <= 1.08 && d <= (_isAlly ? 220 : 110);
+            // فحص الجدار بدقة أعلى للأعداء حتى لا يبقى الاسم ظاهراً بعد اختفاء اللاعب خلف الحاوية/الجدار
             if (shown && RC) {
               p._vt = (p._vt || 0) - dt;
               if (p._vt <= 0 || p._vis === undefined) {
-                p._vt = (d > 45 ? .30 : .16) + Math.random() * .08;
-                const _pyOff = p.y || 0; p._vis = seeRay(cam.position, LA.set(p.x, 1.6 + _pyOff, p.z)) || seeRay(cam.position, LA.set(p.x, 1.0 + _pyOff, p.z));
+                p._vt = (!_isAlly && p.isRemote) ? 0.05 : ((d > 45 ? .18 : .08) + Math.random() * .04);
+                p._vis = seeRay(cam.position, LA.set(_px, 1.65 + _py0, _pz)) || seeRay(cam.position, LA.set(_px, 1.05 + _py0, _pz));
               }
               if (!_isAlly) shown = p._vis;
             }
@@ -55120,8 +55144,8 @@ try {
               if (p._tagShown !== false) { p._tagShown = false; p.tag.style.display = 'none'; }
             } else {
               if (p._tagShown !== true) { p._tagShown = true; p.tag.style.display = 'block'; }
-              const _lx = Math.round(Math.max(38, Math.min(vw - 38, (V.x + 1) / 2 * vw)));
-              const _ty = Math.round((1 - V.y) / 2 * vh);
+              const _lx = Math.round(_cLeft + Math.max(38, Math.min(vw - 38, (V.x + 1) / 2 * vw)));
+              const _ty = Math.round(_cTop + (1 - V.y) / 2 * vh);
               if (p._lastLx !== _lx) { p._lastLx = _lx; p.tag.style.left = _lx + 'px'; }
               if (p._lastTy !== _ty) { p._lastTy = _ty; p.tag.style.top = _ty + 'px'; }
               const _hbw = Math.round(Math.max(0, p.hp));
@@ -55924,7 +55948,7 @@ try {
                 window.__TS_PUSH_KILL_FEED((_killObj && _killObj.name) || 'لاعب', (_vicObj && _vicObj.name) || 'لاعب', _kRole, _vRole, !!msg.hd, (_killObj && _killObj.wp) || '');
               }
             } catch (_) {}
-            setTimeout(() => { try { if (_vicObj.g && !_vicObj.alive) _vicObj.g.visible = false; } catch (_) {} }, 900);
+            setTimeout(() => { try { if (_vicObj.g && !_vicObj.alive) _vicObj.g.visible = false; else if (_vicObj.g && _vicObj.alive) { _vicObj.g.visible = true; if (typeof finishDeathSinkFxFor === 'function') finishDeathSinkFxFor(_vicObj); } } catch (_) {} }, 900);
           }
           if (msg.victimId === ONL.myId && _core) {
             const _selfP = typeof _core.getPlayer === 'function' ? _core.getPlayer() : null;
@@ -56364,7 +56388,13 @@ try {
               }
             } catch (_) {}
             if (p.alive) {
-              if (p._prevNetAlive === false) { p.g.scale.set(1, 1, 1); p.g.position.y = Math.max(p._netY || 0, ((typeof window.__TS_PORT_FLOOR_Y === 'function' && selectedMap === 'port') ? window.__TS_PORT_FLOOR_Y(p.x, p.z) : 0)); }
+              if (p._prevNetAlive === false) {
+                if (typeof finishDeathSinkFxFor === 'function') { try { finishDeathSinkFxFor(p); } catch (_) {} }
+                p._allyMatsCloned = false; p._allyMats = null; p._outlineMeshes = null; p._outlineMat = null; p._allyXrayActive = '';
+                p.g.scale.set(1, 1, 1);
+                p.g.traverse(ch => { if (ch && ch.isMesh && !(ch.userData && ch.userData.isTeamOutline)) ch.visible = true; });
+                p.g.position.y = Math.max(p._netY || 0, ((typeof window.__TS_PORT_FLOOR_Y === 'function' && selectedMap === 'port') ? window.__TS_PORT_FLOOR_Y(p.x, p.z) : 0));
+              }
               p._prevNetAlive = true;
               p.g.visible = true;
             } else {
@@ -56373,6 +56403,7 @@ try {
                 p._prevNetAlive = false;
                 if (!p._deathFxPlayedAt || (_nowD - p._deathFxPlayedAt) > 1200) {
                   p._deathFxPlayedAt = _nowD;
+                  if (p._outlineMeshes) { for (let _oi = 0; _oi < p._outlineMeshes.length; _oi++) { if (p._outlineMeshes[_oi]) p._outlineMeshes[_oi].visible = false; } }
                   if (typeof createDeathSinkFx === 'function') createDeathSinkFx(p);
                 }
               }
@@ -62949,7 +62980,7 @@ try {
         );
     mesh.position.set(P.x + fx * 0.72, (P.y || 0) + 1.48, P.z + fz * 0.72);
     S.add(mesh);
-    const _np = (typeof window.__TS_NADE_POWER === 'number' && isFinite(window.__TS_NADE_POWER)) ? window.__TS_NADE_POWER : 1.25;
+    const _np = (typeof window.__TS_GET_NADE_PWR === 'function') ? window.__TS_GET_NADE_PWR(pitch) : 1.15;
     activeNades.push({ kind, mesh, vx: fx * 18.5 * _np, vy: fy * 11.5 * Math.min(1.45, 0.45 + 0.55 * _np), vz: fz * 18.5 * _np, fuse: kind === 'frag' ? 1.55 : 1.15 });
     if (typeof window.__TS_ONLINE_NOTIFY_GRENADE === 'function') {
       window.__TS_ONLINE_NOTIFY_GRENADE(P.x, (P.y || 0) + 1.48, P.z, yaw, pitch, kind, P.team, P.name);
@@ -64226,7 +64257,7 @@ try {
         );
     mesh.position.set(P.x + fx * 0.72, (P.y || 0) + 1.48, P.z + fz * 0.72);
     S.add(mesh);
-    const _np = (typeof window.__TS_NADE_POWER === 'number' && isFinite(window.__TS_NADE_POWER)) ? window.__TS_NADE_POWER : 1.25;
+    const _np = (typeof window.__TS_GET_NADE_PWR === 'function') ? window.__TS_GET_NADE_PWR(pitch) : 1.15;
     smokeNades.push({ mesh, vx: fx * 17.5 * _np, vy: fy * 10.5 * Math.min(1.45, 0.45 + 0.55 * _np), vz: fz * 17.5 * _np, fuse: 1.15 });
     if (typeof window.__TS_ONLINE_NOTIFY_GRENADE === 'function') {
       window.__TS_ONLINE_NOTIFY_GRENADE(P.x, (P.y || 0) + 1.48, P.z, yaw, pitch, 'smoke', P.team, P.name);
@@ -64899,7 +64930,7 @@ try {
           if (arcLine && arcLine.geometry && arcLine.geometry.attributes && arcLine.geometry.attributes.position) {
             const posAttr = arcLine.geometry.attributes.position;
             let sx = P.x + fx * 0.72, sy = (P.y || 0) + 1.48, sz = P.z + fz * 0.72;
-            const _np = (typeof window.__TS_NADE_POWER === 'number' && isFinite(window.__TS_NADE_POWER)) ? window.__TS_NADE_POWER : 1.25;
+            const _np = (typeof window.__TS_GET_NADE_PWR === 'function') ? window.__TS_GET_NADE_PWR(pitch) : 1.15;
             const _npV = Math.min(1.45, 0.45 + 0.55 * _np);
             let vx = fx * info.spdH * _np, vy = fy * info.spdV * _npV, vz = fz * info.spdH * _np;
             let landX = sx, landZ = sz;
@@ -69733,6 +69764,14 @@ try {
 })();
 </script>
 
+<script id="ts-nade-aim-v102">
+  window.__TS_GET_NADE_PWR = function (pitch) {
+    const p = (typeof pitch === 'number' && isFinite(pitch)) ? pitch : 0;
+    // Map vertical aim [-0.6 .. +0.9] smoothly to throw power [0.70 .. 1.65]
+    const t = Math.max(0, Math.min(1, (p + 0.55) / 1.45));
+    return 0.70 + t * 0.95;
+  };
+</script>
 <script id="ts-nade-power-v56">
 (function () {
   const KEY = 'ts_nade_power_v1';
