@@ -49318,7 +49318,6 @@ try {
           if (!slotObj || !outfit || typeof outfit !== 'object' || !hasThree || !S || typeof buildChar !== 'function') return;
           const ok = JSON.stringify(outfit);
           if (slotObj._remoteOutfitKey === ok) return;
-          if (typeof finishDeathSinkFxFor === 'function') { try { finishDeathSinkFxFor(slotObj); } catch (_) {} }
           const cs = (outfit.charSpec && typeof outfit.charSpec === 'object') ? outfit.charSpec : {};
           const tcHex = (typeof TC === 'object' && TC[slotObj.team]) ? TC[slotObj.team] : 0x3b82f6;
           let skinHex = 0xe8be9e;
@@ -49356,27 +49355,15 @@ try {
             newG.add(_cSh);
           }
           if (slotObj.g && S) {
-            const _keepX = Number.isFinite(slotObj.x) ? slotObj.x : (slotObj.g.position.x || 0);
-            const _keepZ = Number.isFinite(slotObj.z) ? slotObj.z : (slotObj.g.position.z || 0);
-            const _keepY = Number.isFinite(slotObj._netY) ? slotObj._netY : (Number.isFinite(slotObj.y) ? slotObj.y : (slotObj.g.position.y || 0));
-            newG.position.set(_keepX, _keepY, _keepZ);
+            newG.position.set(slotObj.g.position.x || 0, 0, slotObj.g.position.z || 0);
             newG.rotation.order = 'YXZ';
             newG.rotation.set(0, slotObj.g.rotation.y || 0, 0);
-            newG.visible = !!slotObj.alive;
-            if (slotObj._outlineMeshes) {
-              for (let _oi = 0; _oi < slotObj._outlineMeshes.length; _oi++) {
-                const _om = slotObj._outlineMeshes[_oi];
-                if (_om && _om.parent) _om.parent.remove(_om);
-              }
-            }
-            slotObj._allyMatsCloned = false; slotObj._allyMats = null; slotObj._outlineMeshes = null; slotObj._outlineMat = null; slotObj._allyXrayActive = '';
+            newG.visible = slotObj.g.visible;
             try { S.remove(slotObj.g); if (typeof disposeTree === 'function') disposeTree(slotObj.g); } catch (_) {}
           }
           slotObj.g = newG;
           slotObj.parts = [];
-          newG.frustumCulled = false;
           newG.traverse(o => {
-            if (o.isMesh) o.frustumCulled = false;
             if (o.isMesh && o.visible && !o.userData.noHit) {
               o.userData.p = slotObj;
               slotObj.parts.push(o);
@@ -49458,22 +49445,17 @@ try {
             p._netYOff = (typeof p._netYOff === 'number' ? p._netYOff : 0) + (targetYOff - (typeof p._netYOff === 'number' ? p._netYOff : 0)) * 0.35;
           }
           ch.rotation.x = p._netRx;
-          const _poseFlY = ((typeof window.__TS_PORT_FLOOR_Y === 'function' && typeof selectedMap !== 'undefined' && selectedMap === 'port') ? window.__TS_PORT_FLOOR_Y(p.x, p.z) : 0);
-          ch.position.y = Math.max(Number.isFinite(p._netY) ? p._netY : 0, _poseFlY) + p._netYOff;
+          ch.position.y = (p._netY || 0) + p._netYOff;
           if (ch.userData && ch.userData.lg && ch.userData.lg.length >= 2) {
             if (sliding) {
               ch.userData.lg[0].rotation.x = 0.85;
               ch.userData.lg[1].rotation.x = 0.35;
             } else if (stance === 'crouch') {
-              const _cMv = (typeof p._netMv === 'number') ? p._netMv : 0;
-              const _cSa = _cMv > 0.04 ? Math.sin(p._netAnimPh || 0) * 0.42 * _cMv : 0;
-              ch.userData.lg[0].rotation.x = -0.52 + _cSa;
-              ch.userData.lg[1].rotation.x = -0.52 - _cSa;
+              ch.userData.lg[0].rotation.x = -0.52;
+              ch.userData.lg[1].rotation.x = -0.52;
             } else if (stance === 'prone') {
-              const _pMv = (typeof p._netMv === 'number') ? p._netMv : 0;
-              const _pSa = _pMv > 0.04 ? Math.sin(p._netAnimPh || 0) * 0.16 * _pMv : 0;
-              ch.userData.lg[0].rotation.x = _pSa;
-              ch.userData.lg[1].rotation.x = -_pSa;
+              ch.userData.lg[0].rotation.x = 0;
+              ch.userData.lg[1].rotation.x = 0;
             }
           }
         } catch (_) {}
@@ -55027,62 +55009,27 @@ try {
           pl.forEach(p => {
             if (p.human || !p.tag) return;
             if (selectedMap === 'port' && typeof window.__TS_PORT_FLOOR_Y === 'function') { const _fy = window.__TS_PORT_FLOOR_Y(p.x, p.z); if ((p.y || 0) < _fy) { p.y = _fy; if (p.g && p.g.position.y < _fy) p.g.position.y = _fy; } }
-            if (p.isRemote && p.alive && p.g && !p.g.visible) p.g.visible = true;
-            // Project directly from the actual rendered 3D mesh position so the name tag stays locked dead-center above the head
-            const _px = p.g ? p.g.position.x : p.x;
-            const _py0 = p.g ? p.g.position.y : (p.y || 0);
-            const _pz = p.g ? p.g.position.z : p.z;
-            V.set(_px, 2.08 + _py0, _pz).project(cam);
-            const d = Math.hypot(_px - P.x, _pz - P.z);
+            V.set(p.x, 2.05 + (p.y || 0), p.z).project(cam);
+            const d = Math.hypot(p.x - P.x, p.z - P.z);
             const _isAlly = (G.mode !== 'ffa' && !G.zombies && typeof foe === 'function') ? !foe(p, P) : false;
-            let shown = !KC && p.alive && V.z >= -1 && V.z <= 1 && Math.abs(V.x) <= 1.08 && d <= (_isAlly ? 220 : 110);
-            // فحص الجدار بدقة أعلى للأعداء حتى لا يبقى الاسم ظاهراً بعد اختفاء اللاعب خلف الحاوية/الجدار
+            let shown = !KC && p.alive && V.z <= 1 && Math.abs(V.x) <= 1.1 && d <= (_isAlly ? 220 : 110);
+            // فحص الجدار: إخفاء الأعداء خلف الجدران، وإبقاء الزملاء ظاهرين دائماً مع شبح أزرق خفيف خلف الجدران
             if (shown && RC) {
               p._vt = (p._vt || 0) - dt;
               if (p._vt <= 0 || p._vis === undefined) {
-                p._vt = (!_isAlly && p.isRemote) ? 0.05 : ((d > 45 ? .18 : .08) + Math.random() * .04);
-                p._vis = seeRay(cam.position, LA.set(_px, 1.65 + _py0, _pz)) || seeRay(cam.position, LA.set(_px, 1.05 + _py0, _pz)) || (p.isRemote && seeRay(cam.position, LA.set(_px, 0.55 + _py0, _pz)));
+                p._vt = (d > 45 ? .30 : .16) + Math.random() * .08;
+                const _pyOff = p.y || 0; p._vis = seeRay(cam.position, LA.set(p.x, 1.6 + _pyOff, p.z)) || seeRay(cam.position, LA.set(p.x, 1.0 + _pyOff, p.z));
               }
               if (!_isAlly) shown = p._vis;
             }
-            // حواف لامعة واضحة حول الجسد (Outline BackSide): الزملاء أزرق غامق لامع، الأعداء أحمر غامق لامع (فردي وجماعي)
-            const _isZombieUnit = !!(G && G.zombies && p.isZombie);
-            let _wantGlow = 'none';
-            if (p.alive && !KC && p.g && hasThree && !_isZombieUnit) {
-              if (_isAlly) _wantGlow = (p._vis === false) ? 'ally-wall' : 'ally-vis';
-              else _wantGlow = 'enemy-vis';
-            }
-            if (p.g && hasThree && !p._allyMatsCloned && !_isZombieUnit) {
+            // إظهار الزميل الحقيقي بكل تفاصيله (الجسم، الملابس، الشعر، الرقصات) بلون أزرق فاتح شفاف خلف الجدران فقط
+            const _wantAllyXray = !!(_isAlly && p.alive && !KC && p.g && hasThree && p._vis === false);
+            if (_isAlly && p.g && hasThree && !p._allyMatsCloned) {
               try {
                 p._allyMats = [];
-                p._outlineMeshes = [];
-                const _toWrap = [];
                 p.g.traverse(o => {
                   if (!o.isMesh || !o.material) return;
-                  if (o.userData && (o.userData.noHit || o.userData.isTeamOutline || o.userData.isAura || o.userData.isVfx || o.userData.isFx)) return;
-                  // Skip transparent / additive / non-depth-writing aura, lightning, energy, and VFX meshes so only the solid body gets the outline
-                  const _matsCheck = Array.isArray(o.material) ? o.material : [o.material];
-                  let _isVfxMat = false;
-                  for (let _ci = 0; _ci < _matsCheck.length; _ci++) {
-                    const _cm = _matsCheck[_ci];
-                    if (!_cm) { _isVfxMat = true; break; }
-                    if (_cm.transparent === true || (typeof _cm.opacity === 'number' && _cm.opacity < 0.98) || _cm.depthWrite === false || (_cm.blending != null && _cm.blending !== THREE.NormalBlending)) {
-                      _isVfxMat = true; break;
-                    }
-                  }
-                  if (_isVfxMat) return;
-                  _toWrap.push(o);
-                });
-                const _outlineMat = new THREE.MeshBasicMaterial({
-                  color: _isAlly ? 0x0066ff : 0xd90429,
-                  side: THREE.BackSide,
-                  depthTest: true,
-                  depthWrite: false,
-                  toneMapped: false
-                });
-                p._outlineMat = _outlineMat;
-                for (let _wi = 0; _wi < _toWrap.length; _wi++) {
-                  const o = _toWrap[_wi];
+                  if (o.userData && o.userData.noHit) return;
                   const origArr = Array.isArray(o.material) ? o.material : [o.material];
                   const clonedArr = origArr.map(mat => {
                     if (!mat || typeof mat.clone !== 'function') return mat;
@@ -55101,53 +55048,30 @@ try {
                   o.material = Array.isArray(o.material) ? clonedArr : clonedArr[0];
                   o.userData = Object.assign({}, o.userData, { __origRenderOrder: o.renderOrder || 0 });
                   p._allyMats.push({ mesh: o, mats: clonedArr });
-                  // Add crisp glossy inverted-hull outline child mesh hugging this body part
-                  if (o.geometry) {
-                    const _ol = new THREE.Mesh(o.geometry, _outlineMat);
-                    _ol.scale.set(1.06, 1.045, 1.06);
-                    _ol.castShadow = false;
-                    _ol.receiveShadow = false;
-                    _ol.frustumCulled = false;
-                    _ol.userData = { noHit: true, isTeamOutline: true };
-                    o.add(_ol);
-                    p._outlineMeshes.push(_ol);
-                  }
-                }
+                });
                 p._allyMatsCloned = true;
               } catch (_) {}
             }
-            if (p._allyMats && p._allyXrayActive !== _wantGlow) {
-              p._allyXrayActive = _wantGlow;
-              const _isWallX = (_wantGlow === 'ally-wall');
-              const _isAllyV = (_wantGlow === 'ally-vis');
-              const _isEnemyV = (_wantGlow === 'enemy-vis');
-              const _showOutline = (_isAllyV || _isEnemyV);
-              if (p._outlineMat) {
-                p._outlineMat.color.setHex(_isAlly ? 0x0066ff : 0xd90429);
-              }
-              if (p._outlineMeshes) {
-                for (let _oi = 0; _oi < p._outlineMeshes.length; _oi++) {
-                  if (p._outlineMeshes[_oi]) p._outlineMeshes[_oi].visible = _showOutline;
-                }
-              }
+            if (p._allyMats && p._allyXrayActive !== _wantAllyXray) {
+              p._allyXrayActive = _wantAllyXray;
               for (let _mi = 0; _mi < p._allyMats.length; _mi++) {
                 const entry = p._allyMats[_mi];
                 const o = entry.mesh;
                 if (!o) continue;
-                o.renderOrder = _isWallX ? 995 : (o.userData && o.userData.__origRenderOrder || 0);
+                o.renderOrder = _wantAllyXray ? 995 : (o.userData && o.userData.__origRenderOrder || 0);
                 for (let _mj = 0; _mj < entry.mats.length; _mj++) {
                   const mat = entry.mats[_mj];
                   if (!mat) continue;
                   const u = mat.userData || {};
-                  if (_isWallX) {
+                  if (_wantAllyXray) {
                     mat.depthTest = false;
                     mat.depthWrite = false;
                     mat.transparent = true;
-                    mat.opacity = 0.72;
-                    if (mat.color) mat.color.setHex(0x0088ff);
+                    mat.opacity = 0.68;
+                    if (mat.color) mat.color.setHex(0x38bdf8);
                     if (mat.emissive) {
-                      mat.emissive.setHex(0x0088ff);
-                      mat.emissiveIntensity = 0.85;
+                      mat.emissive.setHex(0x38bdf8);
+                      mat.emissiveIntensity = 0.65;
                     }
                   } else {
                     mat.depthTest = u.__origDepthTest !== false;
@@ -55171,8 +55095,8 @@ try {
               if (p._tagShown !== false) { p._tagShown = false; p.tag.style.display = 'none'; }
             } else {
               if (p._tagShown !== true) { p._tagShown = true; p.tag.style.display = 'block'; }
-              const _lx = Math.round(_cLeft + Math.max(38, Math.min(vw - 38, (V.x + 1) / 2 * vw)));
-              const _ty = Math.round(_cTop + (1 - V.y) / 2 * vh);
+              const _lx = Math.round(Math.max(38, Math.min(vw - 38, (V.x + 1) / 2 * vw)));
+              const _ty = Math.round((1 - V.y) / 2 * vh);
               if (p._lastLx !== _lx) { p._lastLx = _lx; p.tag.style.left = _lx + 'px'; }
               if (p._lastTy !== _ty) { p._lastTy = _ty; p.tag.style.top = _ty + 'px'; }
               const _hbw = Math.round(Math.max(0, p.hp));
@@ -55975,7 +55899,7 @@ try {
                 window.__TS_PUSH_KILL_FEED((_killObj && _killObj.name) || 'لاعب', (_vicObj && _vicObj.name) || 'لاعب', _kRole, _vRole, !!msg.hd, (_killObj && _killObj.wp) || '');
               }
             } catch (_) {}
-            setTimeout(() => { try { if (_vicObj.g && !_vicObj.alive) _vicObj.g.visible = false; else if (_vicObj.g && _vicObj.alive) { _vicObj.g.visible = true; if (typeof finishDeathSinkFxFor === 'function') finishDeathSinkFxFor(_vicObj); } } catch (_) {} }, 900);
+            setTimeout(() => { try { if (_vicObj.g && !_vicObj.alive) _vicObj.g.visible = false; } catch (_) {} }, 900);
           }
           if (msg.victimId === ONL.myId && _core) {
             const _selfP = typeof _core.getPlayer === 'function' ? _core.getPlayer() : null;
@@ -56085,7 +56009,7 @@ try {
           const _isRealMulti = !!(ONL.active && Array.isArray(ONL.players) && ONL.players.length > 1);
           const _roomAlwaysNoBots = (window.__tsMode === 'room' || (_isRealMulti && ONL.fillBots === false));
           if (!_roomAlwaysNoBots && !_isRealMulti) return;
-          if (ONL.remoteStates && typeof ONL.remoteStates.clear === 'function' && ONL._lastClearedMatchId !== (ONL.matchId || '')) { ONL._lastClearedMatchId = ONL.matchId || ''; ONL.remoteStates.clear(); }
+          if (ONL.remoteStates && typeof ONL.remoteStates.clear === 'function') ONL.remoteStates.clear();
           const pl = _getPl();
           if (!Array.isArray(pl) || !pl.length) return;
           const myEntry = ONL.players.find(x => (x.id || x.playerId) === ONL.myId);
@@ -56115,7 +56039,7 @@ try {
             slotObj.alive = true;
             if (slotObj.g) slotObj.g.visible = true;
             if (rp.outfit && typeof window.__TS_REBUILD_REMOTE_CHAR === 'function') {
-              window.__TS_REBUILD_REMOTE_CHAR(slotObj, rp.outfit); slotObj._allyMatsCloned = false; slotObj._allyMats = null; slotObj._allyXrayActive = '';
+              window.__TS_REBUILD_REMOTE_CHAR(slotObj, rp.outfit);
             }
             if (rp.loadout && rp.loadout.fire && typeof botApplyWeapon === 'function') {
               slotObj._netWp = rp.loadout.fire;
@@ -56329,18 +56253,16 @@ try {
         for (const p of pl) {
           if (!p || p.human || !p.isRemote || !p.remoteId) continue;
           const st = ONL.remoteStates.get(p.remoteId);
-          if (!st || !Number.isFinite(st.x) || !Number.isFinite(st.z)) continue;
-          const _stY = Number.isFinite(st.y) ? st.y : 0;
-          const _oldX = Number.isFinite(p.x) ? p.x : st.x, _oldZ = Number.isFinite(p.z) ? p.z : st.z;
-          if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) { p.x = st.x; p.z = st.z; p._netY = _stY; }
+          if (!st) continue;
+          const _oldX = p.x, _oldZ = p.z;
           const _distSnap = Math.hypot(st.x - p.x, st.z - p.z);
           if (_distSnap > 10) {
-            p.x = st.x; p.z = st.z; p._netY = _stY;
+            p.x = st.x; p.z = st.z; p._netY = st.y || 0;
           } else {
             p.x += (st.x - p.x) * _posAlpha;
             p.z += (st.z - p.z) * _posAlpha;
-            if (!Number.isFinite(p._netY)) p._netY = _stY;
-            p._netY += (_stY - p._netY) * _posAlpha;
+            if (typeof p._netY !== 'number') p._netY = st.y || 0;
+            p._netY += ((st.y || 0) - p._netY) * _posAlpha;
           }
           // Smooth camera yaw
           let _dyaw = (st.yaw || 0) - (p.yaw || 0);
@@ -56417,17 +56339,7 @@ try {
               }
             } catch (_) {}
             if (p.alive) {
-              if (p._prevNetAlive === false || p.g.scale.x < 0.5 || p.g.scale.y < 0.5 || p.g.scale.z < 0.5) {
-                if (typeof finishDeathSinkFxFor === 'function') { try { finishDeathSinkFxFor(p); } catch (_) {} }
-                if (p._outlineMeshes) { for (let _oi = 0; _oi < p._outlineMeshes.length; _oi++) { const _om = p._outlineMeshes[_oi]; if (_om && _om.parent) _om.parent.remove(_om); } }
-                p._allyMatsCloned = false; p._allyMats = null; p._outlineMeshes = null; p._outlineMat = null; p._allyXrayActive = '';
-                p.g.scale.set(1, 1, 1);
-                p.g.frustumCulled = false;
-                p.g.traverse(ch => { if (ch && ch.isMesh) ch.frustumCulled = false; });
-                p.g.position.y = Math.max(p._netY || 0, ((typeof window.__TS_PORT_FLOOR_Y === 'function' && selectedMap === 'port') ? window.__TS_PORT_FLOOR_Y(p.x, p.z) : 0));
-              }
-              if (typeof S !== 'undefined' && S && p.g.parent !== S) { try { S.add(p.g); } catch (_) {} }
-              if (p.g.frustumCulled !== false) { p.g.frustumCulled = false; p.g.traverse(ch => { if (ch && ch.isMesh) ch.frustumCulled = false; }); }
+              if (p._prevNetAlive === false) { p.g.scale.set(1, 1, 1); p.g.position.y = Math.max(p._netY || 0, ((typeof window.__TS_PORT_FLOOR_Y === 'function' && selectedMap === 'port') ? window.__TS_PORT_FLOOR_Y(p.x, p.z) : 0)); }
               p._prevNetAlive = true;
               p.g.visible = true;
             } else {
@@ -56436,7 +56348,6 @@ try {
                 p._prevNetAlive = false;
                 if (!p._deathFxPlayedAt || (_nowD - p._deathFxPlayedAt) > 1200) {
                   p._deathFxPlayedAt = _nowD;
-                  if (p._outlineMeshes) { for (let _oi = 0; _oi < p._outlineMeshes.length; _oi++) { if (p._outlineMeshes[_oi]) p._outlineMeshes[_oi].visible = false; } }
                   if (typeof createDeathSinkFx === 'function') createDeathSinkFx(p);
                 }
               }
@@ -56446,32 +56357,17 @@ try {
                 p.g.visible = true;
               }
             }
-            // FPS-independent remote walk/run stride (works at 30, 60, 90, 120+ FPS)
-            const _stepD = Math.hypot(p.x - _oldX, p.z - _oldZ);
-            const _vel = _stepD / Math.max(0.001, _dt);
-            const _remD = Math.hypot(st.x - p.x, st.z - p.z);
-            const _rawMv = ((_vel > 0.28) || (_remD > 0.045)) ? Math.min(1, Math.max(_vel / 5.5, _remD * 1.4)) : 0;
-            p._netMv = (typeof p._netMv === 'number' ? p._netMv : 0) + (_rawMv - (typeof p._netMv === 'number' ? p._netMv : 0)) * (1 - Math.exp(-(_rawMv > 0.05 ? 14 : 10) * _dt));
-            const _mvR = p._netMv;
+            const _spd = Math.hypot(p.x - _oldX, p.z - _oldZ);
             if (!st.em && !st.sl && st.st !== 'prone' && p.g.userData && p.g.userData.lg && p.g.userData.lg.length >= 2) {
-              if (_mvR > 0.04) {
-                p._netAnimPh = (p._netAnimPh || 0) + _dt * (6.8 + 4.4 * _mvR);
-                const _sa = Math.sin(p._netAnimPh);
-                const _lSwing = _sa * 0.82 * _mvR;
-                p.g.userData.lg[0].rotation.x = -0.05 * _mvR + _lSwing;
-                p.g.userData.lg[1].rotation.x = -0.05 * _mvR - _lSwing;
-                if (p.g.userData.kn && p.g.userData.kn.length >= 2) {
-                  p.g.userData.kn[0].rotation.x = 0.08 * _mvR + Math.pow(Math.max(0, -_sa), 1.15) * 0.88 * _mvR;
-                  p.g.userData.kn[1].rotation.x = 0.08 * _mvR + Math.pow(Math.max(0, _sa), 1.15) * 0.88 * _mvR;
-                }
+              if (_spd > 0.004) {
+                p._netAnimPh = (p._netAnimPh || 0) + Math.min(0.45, _spd * 2.4);
+                const _sw = Math.sin(p._netAnimPh) * 0.58;
+                p.g.userData.lg[0].rotation.x += (_sw - p.g.userData.lg[0].rotation.x) * _rotAlpha;
+                p.g.userData.lg[1].rotation.x += (-_sw - p.g.userData.lg[1].rotation.x) * _rotAlpha;
               } else {
                 const _idleAlpha = 1 - Math.exp(-12 * _dt);
                 p.g.userData.lg[0].rotation.x *= (1 - _idleAlpha);
                 p.g.userData.lg[1].rotation.x *= (1 - _idleAlpha);
-                if (p.g.userData.kn && p.g.userData.kn.length >= 2) {
-                  p.g.userData.kn[0].rotation.x *= (1 - _idleAlpha);
-                  p.g.userData.kn[1].rotation.x *= (1 - _idleAlpha);
-                }
               }
             }
             if (typeof window.__TS_APPLY_REMOTE_POSE === 'function') {
@@ -56518,19 +56414,12 @@ try {
               bp.g.rotation.y = bp.yaw;
               const _wantVis = !!bp.alive;
               if (bp.g.visible !== _wantVis) bp.g.visible = _wantVis;
-              const _bstep = Math.hypot(bp.x - _ox, bp.z - _oz);
-              const _bvel = _bstep / Math.max(0.001, _dt);
-              if (bp.g.userData && bp.g.userData.lg && bp.g.userData.lg.length >= 2) {
-                if (_bvel > 0.28) {
-                  bp._netAnimPh = (bp._netAnimPh || 0) + _dt * Math.min(11, 5.5 + _bvel * 0.8);
-                  const _sw = Math.sin(bp._netAnimPh) * 0.65;
-                  bp.g.userData.lg[0].rotation.x = _sw;
-                  bp.g.userData.lg[1].rotation.x = -_sw;
-                } else {
-                  const _bia = 1 - Math.exp(-12 * _dt);
-                  bp.g.userData.lg[0].rotation.x *= (1 - _bia);
-                  bp.g.userData.lg[1].rotation.x *= (1 - _bia);
-                }
+              const _bspd = Math.hypot(bp.x - _ox, bp.z - _oz);
+              if (_bspd > 0.005 && bp.g.userData && bp.g.userData.lg && bp.g.userData.lg.length >= 2) {
+                bp._netAnimPh = (bp._netAnimPh || 0) + Math.min(0.4, _bspd * 2.2);
+                const _sw = Math.sin(bp._netAnimPh) * 0.55;
+                bp.g.userData.lg[0].rotation.x = _sw;
+                bp.g.userData.lg[1].rotation.x = -_sw;
               }
             }
           }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tactical-strike-v110-mpwalk';
+const CACHE_NAME = 'tactical-strike-v111-mprevert';
 const STATIC_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
