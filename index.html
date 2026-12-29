@@ -48542,12 +48542,12 @@ try {
         b.cd -= dt;
         const bw = botProfile(b);
         const _snReact = G.sniper ? 0.62 : 0.14;
-        const _tgBaseY = (typeof tg._netY === 'number' && !tg.human) ? tg._netY : (tg.y || 0);
-        const _tgStH = (tg.stance === 'prone') ? 0.36 : (tg.stance === 'crouch' ? 0.85 : 1.30);
+        const _tgBaseY = tg ? ((typeof tg._netY === 'number' && !tg.human) ? tg._netY : (tg.y || 0)) : 0;
+        const _tgStH = (tg && tg.stance === 'prone') ? 0.36 : ((tg && tg.stance === 'crouch') ? 0.85 : 1.30);
         const _tgAimY = _tgBaseY + _tgStH;
         const _botEyeY = (b.y || 0) + 1.45;
-        const _botTrue3dVis = (!RC || typeof seeRay !== 'function') ? true : seeRay(LA.set(b.x, _botEyeY, b.z), V.set(tg.x, _tgAimY, tg.z));
-        if (play && (!window.__TS_BOT_CTRL || window.__TS_BOT_CTRL.fire !== false) && vis && _botTrue3dVis && d < bw.range && b.seen > _snReact * dfx().react && b.cd <= 0 && los(b.x, b.z, tg.x, tg.z, _tgAimY)) {
+        const _botTrue3dVis = (!tg || !vis || !play) ? false : ((!RC || typeof seeRay !== 'function') ? true : seeRay(LA.set(b.x, _botEyeY, b.z), V.set(tg.x, _tgAimY, tg.z)));
+        if (play && tg && (!window.__TS_BOT_CTRL || window.__TS_BOT_CTRL.fire !== false) && vis && _botTrue3dVis && d < bw.range && b.seen > _snReact * dfx().react && b.cd <= 0 && los(b.x, b.z, tg.x, tg.z, _tgAimY)) {
             // توقيت إطلاق متباين (أبطأ وأعدل في مود القنص فقط!)
             b.cd = G.sniper
               ? (1.65 + Math.random() * 1.15 + ((b.slot || 0) % 3) * 0.18) * dfx().cd
@@ -55009,27 +55009,62 @@ try {
           pl.forEach(p => {
             if (p.human || !p.tag) return;
             if (selectedMap === 'port' && typeof window.__TS_PORT_FLOOR_Y === 'function') { const _fy = window.__TS_PORT_FLOOR_Y(p.x, p.z); if ((p.y || 0) < _fy) { p.y = _fy; if (p.g && p.g.position.y < _fy) p.g.position.y = _fy; } }
-            V.set(p.x, 2.05 + (p.y || 0), p.z).project(cam);
-            const d = Math.hypot(p.x - P.x, p.z - P.z);
+            if (p.isRemote && p.alive && p.g && !p.g.visible) p.g.visible = true;
+            // Project directly from the actual rendered 3D mesh position so the name tag stays locked dead-center above the head
+            const _px = p.g ? p.g.position.x : p.x;
+            const _py0 = p.g ? p.g.position.y : (p.y || 0);
+            const _pz = p.g ? p.g.position.z : p.z;
+            V.set(_px, 2.08 + _py0, _pz).project(cam);
+            const d = Math.hypot(_px - P.x, _pz - P.z);
             const _isAlly = (G.mode !== 'ffa' && !G.zombies && typeof foe === 'function') ? !foe(p, P) : false;
-            let shown = !KC && p.alive && V.z <= 1 && Math.abs(V.x) <= 1.1 && d <= (_isAlly ? 220 : 110);
-            // فحص الجدار: إخفاء الأعداء خلف الجدران، وإبقاء الزملاء ظاهرين دائماً مع شبح أزرق خفيف خلف الجدران
+            let shown = !KC && p.alive && V.z >= -1 && V.z <= 1 && Math.abs(V.x) <= 1.08 && d <= (_isAlly ? 220 : 110);
+            // فحص الجدار بدقة أعلى للأعداء حتى لا يبقى الاسم ظاهراً بعد اختفاء اللاعب خلف الحاوية/الجدار
             if (shown && RC) {
               p._vt = (p._vt || 0) - dt;
               if (p._vt <= 0 || p._vis === undefined) {
-                p._vt = (d > 45 ? .30 : .16) + Math.random() * .08;
-                const _pyOff = p.y || 0; p._vis = seeRay(cam.position, LA.set(p.x, 1.6 + _pyOff, p.z)) || seeRay(cam.position, LA.set(p.x, 1.0 + _pyOff, p.z));
+                p._vt = (!_isAlly && p.isRemote) ? 0.05 : ((d > 45 ? .18 : .08) + Math.random() * .04);
+                p._vis = seeRay(cam.position, LA.set(_px, 1.65 + _py0, _pz)) || seeRay(cam.position, LA.set(_px, 1.05 + _py0, _pz)) || (p.isRemote && seeRay(cam.position, LA.set(_px, 0.55 + _py0, _pz)));
               }
               if (!_isAlly) shown = p._vis;
             }
-            // إظهار الزميل الحقيقي بكل تفاصيله (الجسم، الملابس، الشعر، الرقصات) بلون أزرق فاتح شفاف خلف الجدران فقط
-            const _wantAllyXray = !!(_isAlly && p.alive && !KC && p.g && hasThree && p._vis === false);
-            if (_isAlly && p.g && hasThree && !p._allyMatsCloned) {
+            // حواف لامعة واضحة حول الجسد (Outline BackSide): الزملاء أزرق غامق لامع، الأعداء أحمر غامق لامع (فردي وجماعي)
+            const _isZombieUnit = !!(G && G.zombies && p.isZombie);
+            let _wantGlow = 'none';
+            if (p.alive && !KC && p.g && hasThree && !_isZombieUnit && !p.isRemote) {
+              if (_isAlly) _wantGlow = (p._vis === false) ? 'ally-wall' : 'ally-vis';
+              else _wantGlow = 'enemy-vis';
+            }
+            if (p.g && hasThree && !p._allyMatsCloned && !_isZombieUnit && !p.isRemote) {
               try {
                 p._allyMats = [];
+                p._outlineMeshes = [];
+                const _toWrap = [];
                 p.g.traverse(o => {
                   if (!o.isMesh || !o.material) return;
-                  if (o.userData && o.userData.noHit) return;
+                  if (o.userData && (o.userData.noHit || o.userData.isTeamOutline || o.userData.isAura || o.userData.isVfx || o.userData.isFx)) return;
+                  // Skip transparent / additive / non-depth-writing aura, lightning, energy, and VFX meshes so only the solid body gets the outline
+                  const _matsCheck = Array.isArray(o.material) ? o.material : [o.material];
+                  let _isVfxMat = false;
+                  for (let _ci = 0; _ci < _matsCheck.length; _ci++) {
+                    const _cm = _matsCheck[_ci];
+                    if (!_cm) { _isVfxMat = true; break; }
+                    if (_cm.transparent === true || (typeof _cm.opacity === 'number' && _cm.opacity < 0.98) || _cm.depthWrite === false || (_cm.blending != null && _cm.blending !== THREE.NormalBlending)) {
+                      _isVfxMat = true; break;
+                    }
+                  }
+                  if (_isVfxMat) return;
+                  _toWrap.push(o);
+                });
+                const _outlineMat = new THREE.MeshBasicMaterial({
+                  color: _isAlly ? 0x0066ff : 0xd90429,
+                  side: THREE.BackSide,
+                  depthTest: true,
+                  depthWrite: false,
+                  toneMapped: false
+                });
+                p._outlineMat = _outlineMat;
+                for (let _wi = 0; _wi < _toWrap.length; _wi++) {
+                  const o = _toWrap[_wi];
                   const origArr = Array.isArray(o.material) ? o.material : [o.material];
                   const clonedArr = origArr.map(mat => {
                     if (!mat || typeof mat.clone !== 'function') return mat;
@@ -55048,30 +55083,53 @@ try {
                   o.material = Array.isArray(o.material) ? clonedArr : clonedArr[0];
                   o.userData = Object.assign({}, o.userData, { __origRenderOrder: o.renderOrder || 0 });
                   p._allyMats.push({ mesh: o, mats: clonedArr });
-                });
+                  // Add crisp glossy inverted-hull outline child mesh hugging this body part
+                  if (o.geometry) {
+                    const _ol = new THREE.Mesh(o.geometry, _outlineMat);
+                    _ol.scale.set(1.06, 1.045, 1.06);
+                    _ol.castShadow = false;
+                    _ol.receiveShadow = false;
+                    _ol.frustumCulled = false;
+                    _ol.userData = { noHit: true, isTeamOutline: true };
+                    o.add(_ol);
+                    p._outlineMeshes.push(_ol);
+                  }
+                }
                 p._allyMatsCloned = true;
               } catch (_) {}
             }
-            if (p._allyMats && p._allyXrayActive !== _wantAllyXray) {
-              p._allyXrayActive = _wantAllyXray;
+            if (p._allyMats && p._allyXrayActive !== _wantGlow) {
+              p._allyXrayActive = _wantGlow;
+              const _isWallX = (_wantGlow === 'ally-wall');
+              const _isAllyV = (_wantGlow === 'ally-vis');
+              const _isEnemyV = (_wantGlow === 'enemy-vis');
+              const _showOutline = (_isAllyV || _isEnemyV);
+              if (p._outlineMat) {
+                p._outlineMat.color.setHex(_isAlly ? 0x0066ff : 0xd90429);
+              }
+              if (p._outlineMeshes) {
+                for (let _oi = 0; _oi < p._outlineMeshes.length; _oi++) {
+                  if (p._outlineMeshes[_oi]) p._outlineMeshes[_oi].visible = _showOutline;
+                }
+              }
               for (let _mi = 0; _mi < p._allyMats.length; _mi++) {
                 const entry = p._allyMats[_mi];
                 const o = entry.mesh;
                 if (!o) continue;
-                o.renderOrder = _wantAllyXray ? 995 : (o.userData && o.userData.__origRenderOrder || 0);
+                o.renderOrder = _isWallX ? 995 : (o.userData && o.userData.__origRenderOrder || 0);
                 for (let _mj = 0; _mj < entry.mats.length; _mj++) {
                   const mat = entry.mats[_mj];
                   if (!mat) continue;
                   const u = mat.userData || {};
-                  if (_wantAllyXray) {
+                  if (_isWallX) {
                     mat.depthTest = false;
                     mat.depthWrite = false;
                     mat.transparent = true;
-                    mat.opacity = 0.68;
-                    if (mat.color) mat.color.setHex(0x38bdf8);
+                    mat.opacity = 0.72;
+                    if (mat.color) mat.color.setHex(0x0088ff);
                     if (mat.emissive) {
-                      mat.emissive.setHex(0x38bdf8);
-                      mat.emissiveIntensity = 0.65;
+                      mat.emissive.setHex(0x0088ff);
+                      mat.emissiveIntensity = 0.85;
                     }
                   } else {
                     mat.depthTest = u.__origDepthTest !== false;
@@ -55095,8 +55153,8 @@ try {
               if (p._tagShown !== false) { p._tagShown = false; p.tag.style.display = 'none'; }
             } else {
               if (p._tagShown !== true) { p._tagShown = true; p.tag.style.display = 'block'; }
-              const _lx = Math.round(Math.max(38, Math.min(vw - 38, (V.x + 1) / 2 * vw)));
-              const _ty = Math.round((1 - V.y) / 2 * vh);
+              const _lx = Math.round(_cLeft + Math.max(38, Math.min(vw - 38, (V.x + 1) / 2 * vw)));
+              const _ty = Math.round(_cTop + (1 - V.y) / 2 * vh);
               if (p._lastLx !== _lx) { p._lastLx = _lx; p.tag.style.left = _lx + 'px'; }
               if (p._lastTy !== _ty) { p._lastTy = _ty; p.tag.style.top = _ty + 'px'; }
               const _hbw = Math.round(Math.max(0, p.hp));
