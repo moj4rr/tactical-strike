@@ -415,7 +415,7 @@
       background: rgba(8, 12, 20, .88); overflow: hidden;
       box-shadow: 0 2px 10px rgba(0,0,0,.65);
     }
-    #hp-wrap .h #hpf { display: block; height: 100%; border-radius: 7px; background: linear-gradient(90deg, #16a34a, #4ade80); transition: width .12s ease-out, background .2s ease; }
+    #hp-wrap .h #hpf { display: block; height: 100%; border-radius: 7px; background: linear-gradient(90deg, #16a34a, #4ade80); transition: width .12s ease-out; }
     body.low-health #hp-wrap #hpnum { color: #ff5c6a; animation: hpPulse .8s ease-in-out infinite alternate; }
     body.low-health #hp-wrap #hpf { background: linear-gradient(90deg, #b91c1c, #ef4444); box-shadow: 0 0 12px rgba(255,45,65,.85); }
     @media (max-width: 520px) {
@@ -5633,7 +5633,7 @@
     border-radius: 8px !important;
     background: linear-gradient(90deg, #16a34a, #4ade80);
     box-shadow: 0 0 12px rgba(74, 222, 128, .65);
-    transition: width .12s ease-out, background .22s ease, box-shadow .22s ease !important;
+    transition: width .12s ease-out !important;
   }
   @keyframes hpLowPulse {
     0%, 100% { border-color: rgba(248, 113, 113, .95); box-shadow: 0 0 14px rgba(239, 68, 68, .75); }
@@ -6971,7 +6971,7 @@ body.gear-open #fps { display: none !important; }
       bottom: auto !important;
       z-index: 40 !important;
     }
-    #hp-wrap .h #hpf { transition: width .12s ease-out, background .25s ease !important; }
+    #hp-wrap .h #hpf { transition: width .12s ease-out !important; }
 
 /* === 17-ts-friends-css.css === */
 /* ===== LOBBY SQUAD STRIP (LEFT SIDE BELOW REWARDS) ===== */
@@ -10191,7 +10191,7 @@ body.gear-open #fps { display: none !important; }
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    z-index: 4800;
+    z-index: 99999 !important;
     width: min(650px, 92vw);
     max-height: 82dvh;
     background: linear-gradient(165deg, rgba(44, 56, 80, 0.96) 0%, rgba(22, 30, 46, 0.98) 100%);
@@ -17996,6 +17996,564 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
   cursor: pointer;
 }
 </style>
+
+<style id="ts-end-cod3d-v66">
+  /* ═══ v69: Hide ALL real in-match HUD elements when post-match #ov is open ═══ */
+  body.ts-ov-open #look,
+  body.ts-ov-open #scp,
+  body.ts-ov-open #scp-badge,
+  body.ts-ov-open #vig,
+  body.ts-ov-open #shield-fx,
+  body.ts-ov-open #cross,
+  body.ts-ov-open #hit-feedback,
+  body.ts-ov-open #melee-slash,
+  body.ts-ov-open #dmgdir,
+  body.ts-ov-open #top,
+  body.ts-ov-open #mm,
+  body.ts-ov-open #kills,
+  body.ts-ov-open #feed,
+  body.ts-ov-open #sc,
+  body.ts-ov-open #cd,
+  body.ts-ov-open #respawn-countdown,
+  body.ts-ov-open #kfx,
+  body.ts-ov-open #tags,
+  body.ts-ov-open #bar,
+  body.ts-ov-open #wp-slot-bar,
+  body.ts-ov-open #ammo,
+  body.ts-ov-open #rel-wrap,
+  body.ts-ov-open #hp-wrap,
+  body.ts-ov-open #stick,
+  body.ts-ov-open #fire,
+  body.ts-ov-open #jump,
+  body.ts-ov-open #slide,
+  body.ts-ov-open #scope,
+  body.ts-ov-open #swap,
+  body.ts-ov-open #rel,
+  body.ts-ov-open #gear,
+  body.ts-ov-open #fsb,
+  body.ts-ov-open #edb,
+  html body.ts-ov-open #fps,
+  html body.ts-ov-open #ff-ak-pill,
+  html body.ts-ov-open #ts-fps,
+  body.ts-ov-open #ff-ak-pill,
+  body.ts-ov-open #fps,
+  body.ts-ov-open #live-scoreboard,
+  body.ts-ov-open #ts-ch-pro,
+  body.ts-ov-open #ts-hm-pro,
+  body.ts-ov-open #ts-nade-btn,
+  body.ts-ov-open #ts-ability-combo,
+  body.ts-ov-open #ts-inspect-btn,
+  body.ts-ov-open #ts-ping-pill,
+  body.ts-ov-open #sys-status-pill,
+  body.ts-ov-open #ts-fsi-ring,
+  body.ts-ov-open #ts-kill-feed,
+  body.ts-ov-open #ff-hud,
+  body.ts-ov-open .hud-btn,
+  body.ts-ov-open .hud {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Overlay container */
+  body.ts-ov-open #ov {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    z-index: 99999 !important;
+    overflow: hidden !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    transition: background .25s ease !important;
+  }
+  /* Page 1: dark atmospheric backdrop so Rank + KPIs are super sharp */
+  body.ts-ov-open.ts-end-p1 #ov {
+    background: radial-gradient(circle at 50% 25%, rgba(30,41,59,0.92) 0%, rgba(10,15,28,0.96) 72%, rgba(5,8,16,0.98) 100%) !important;
+  }
+  /* Page 2: transparent window so the unobstructed 3D squad lineup shines! */
+  body.ts-ov-open.ts-end-p2 #ov {
+    background: linear-gradient(180deg, rgba(0,0,0,0.46) 0%, rgba(0,0,0,0.03) 26%, rgba(0,0,0,0.04) 58%, rgba(6,10,20,0.80) 100%) !important;
+  }
+  /* Hide standalone legacy buttons outside #match-report */
+  body.ts-ov-open #ov > #msg,
+  body.ts-ov-open #ov > #rematch,
+  body.ts-ov-open #ov > #ov-gear-btn,
+  body.ts-ov-open #ov > #go {
+    display: none !important;
+  }
+
+  #match-report {
+    position: relative !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: 100dvh !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)) !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  #match-report .ts-cod-shell {
+    width: 100% !important;
+    max-width: 1080px !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    direction: rtl !important;
+    box-sizing: border-box !important;
+    gap: 6px !important;
+  }
+
+  /* 2-Page Tabs Switcher */
+  #match-report .ts-ep-nav {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+  }
+  #match-report .ts-ep-tab {
+    padding: 5px 14px !important;
+    border-radius: 999px !important;
+    font-size: 11.5px !important;
+    font-weight: 900 !important;
+    background: rgba(15,23,42,0.72) !important;
+    color: #cbd5e1 !important;
+    border: 1px solid rgba(148,163,184,0.35) !important;
+    cursor: pointer !important;
+    transition: all .18s ease !important;
+  }
+  #match-report .ts-ep-tab.on {
+    background: linear-gradient(180deg, #fde047, #eab308) !important;
+    color: #0f172a !important;
+    border-color: #fef08a !important;
+    box-shadow: 0 0 14px rgba(250,204,21,0.45) !important;
+  }
+
+  /* Pages */
+  #match-report .ts-ep-page {
+    display: none !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+  }
+  #match-report .ts-ep-page.on {
+    display: flex !important;
+  }
+
+  /* Shared Titles */
+  #match-report .ts-cod-top {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 3px !important;
+    text-align: center !important;
+  }
+  #match-report .ts-cod-title {
+    font-size: clamp(24px, 6.2vh, 42px) !important;
+    font-weight: 900 !important;
+    letter-spacing: 1px !important;
+    line-height: 1.05 !important;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.85) !important;
+  }
+  #match-report .ts-cod-title.win { color: #fde047 !important; }
+  #match-report .ts-cod-title.loss { color: #f87171 !important; }
+  #match-report .ts-cod-sub .pm-hero {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    justify-content: center !important;
+  }
+  #match-report .ts-cod-sub .pm-banner,
+  #match-report .ts-cod-sub .pm-scorebox { display: none !important; }
+  #match-report .ts-cod-sub .pm-sub {
+    font-size: clamp(11px, 2.1vh, 13px) !important;
+    color: #e2e8f0 !important;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.9) !important;
+  }
+
+  /* Page 1: Rank & Rewards Card */
+  #match-report .ts-p1-center {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    overflow-y: auto !important;
+    padding: 4px 0 !important;
+  }
+  #match-report .ts-cod-reward {
+    padding: 4px 16px !important;
+    border-radius: 999px !important;
+    background: rgba(15,23,42,0.86) !important;
+    border: 1.5px solid rgba(250,204,21,0.68) !important;
+    color: #fde047 !important;
+    font-size: 14px !important;
+    font-weight: 900 !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35) !important;
+  }
+
+  /* Animated Post-Match Rank Rating Progress Bar */
+  #match-report .ts-rank-fx {
+    width: min(500px, 92vw) !important;
+    padding: 12px 16px !important;
+    border-radius: 14px !important;
+    background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(30,41,59,0.92)) !important;
+    border: 1.5px solid rgba(250,204,21,0.48) !important;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.5) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    direction: rtl !important;
+    box-sizing: border-box !important;
+  }
+  #match-report .ts-rfx-ic {
+    font-size: 36px !important;
+    line-height: 1 !important;
+    filter: drop-shadow(0 0 10px rgba(250,204,21,0.5)) !important;
+    transition: transform .45s cubic-bezier(.22,1.6,.36,1) !important;
+  }
+  #match-report .ts-rfx-ic.up { animation: tsRankPop .75s ease-out both !important; }
+  #match-report .ts-rfx-body {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+  #match-report .ts-rfx-top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    font-size: 13.5px !important;
+    font-weight: 900 !important;
+    color: #f8fafc !important;
+  }
+  #match-report .ts-rfx-delta {
+    padding: 2px 9px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 900 !important;
+  }
+  #match-report .ts-rfx-delta.pos { background: rgba(34,197,94,0.22) !important; color: #4ade80 !important; border: 1px solid rgba(74,222,128,0.55) !important; }
+  #match-report .ts-rfx-delta.neg { background: rgba(239,68,68,0.22) !important; color: #f87171 !important; border: 1px solid rgba(248,113,113,0.55) !important; }
+  #match-report .ts-rfx-track {
+    position: relative !important;
+    width: 100% !important;
+    height: 12px !important;
+    border-radius: 999px !important;
+    background: rgba(148,163,184,0.22) !important;
+    overflow: hidden !important;
+  }
+  #match-report .ts-rfx-fill {
+    position: relative !important;
+    height: 100% !important;
+    width: 0%;
+    border-radius: 999px !important;
+    transition: width 1.15s cubic-bezier(.22,1,.36,1) !important;
+    box-shadow: 0 0 14px rgba(250,204,21,0.55) !important;
+  }
+  #match-report .ts-rfx-fill::after {
+    content: '' !important;
+    position: absolute !important;
+    inset: 0 !important;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent) !important;
+    animation: tsRankShine 1.4s ease-in-out infinite !important;
+  }
+  #match-report .ts-rfx-up {
+    font-size: 11.5px !important;
+    font-weight: 900 !important;
+    color: #fde047 !important;
+    text-align: center !important;
+    animation: tsRankPop .7s ease-out both !important;
+  }
+  @keyframes tsRankShine {
+    0% { transform: translateX(100%); }
+    100% { transform: translateX(-100%); }
+  }
+  @keyframes tsRankPop {
+    0% { transform: scale(0.7); opacity: 0.2; }
+    55% { transform: scale(1.22); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Page 1 KPI Grid */
+  #match-report .ts-cod-kpis .pm-stats {
+    display: flex !important;
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    max-width: 780px !important;
+  }
+  #match-report .ts-cod-kpis .pm-kpi {
+    padding: 5px 12px !important;
+    border-radius: 10px !important;
+    background: rgba(15,23,42,0.82) !important;
+    border: 1px solid rgba(148,163,184,0.28) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    min-width: 82px !important;
+    gap: 1px !important;
+  }
+  #match-report .ts-cod-kpis .pm-kpi.gold { display: none !important; }
+  #match-report .ts-cod-kpis .pm-kpi span { font-size: 10px !important; color: #94a3b8 !important; font-weight: 700 !important; }
+  #match-report .ts-cod-kpis .pm-kpi b { font-size: 14px !important; color: #f8fafc !important; font-weight: 900 !important; }
+
+  /* Page 2: Unobstructed 3D Squad Lineup + Bottom Scoreboards */
+  #match-report .ts-cod-spacer {
+    flex: 1 1 auto !important;
+    min-height: 28vh !important;
+    pointer-events: none !important;
+  }
+  #match-report .ts-cod-bottom {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  #match-report .ts-cod-boards {
+    width: 100% !important;
+    max-height: 22dvh !important;
+    overflow-y: auto !important;
+  }
+  #match-report .ts-cod-boards .pm-tables:not(.single) {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+  }
+  #match-report .ts-cod-boards .pm-tables.single {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+  #match-report .ts-cod-boards .pm-tbl {
+    border-radius: 6px !important;
+    overflow: hidden !important;
+    background: rgba(15,23,42,0.62) !important;
+    backdrop-filter: blur(4px) !important;
+    border: 1px solid rgba(255,255,255,0.22) !important;
+  }
+  #match-report .ts-cod-boards .pm-tbl:first-child {
+    background: rgba(37,99,235,0.52) !important;
+    border-color: rgba(147,197,253,0.55) !important;
+  }
+  #match-report .ts-cod-boards .pm-tbl:nth-child(2) {
+    background: rgba(220,38,38,0.50) !important;
+    border-color: rgba(252,165,165,0.55) !important;
+  }
+  #match-report .ts-cod-boards .pm-tbl-hd {
+    padding: 2px 10px !important;
+    font-size: 10.5px !important;
+    background: rgba(0,0,0,0.30) !important;
+  }
+  #match-report .ts-cod-boards .mr-row {
+    padding: 2px 10px !important;
+    font-size: 10.5px !important;
+  }
+
+  /* Bottom Action Bars (ALWAYS unclipped!) */
+  #match-report .ts-cod-actions {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding-bottom: 2px !important;
+    box-sizing: border-box !important;
+  }
+  #match-report .ts-cod-btn {
+    position: static !important;
+    float: none !important;
+    margin: 0 !important;
+    min-height: 38px !important;
+    min-width: 104px !important;
+    padding: 6px 14px !important;
+    border-radius: 7px !important;
+    font-size: 12.5px !important;
+    font-weight: 900 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    border: 1.5px solid transparent !important;
+    box-sizing: border-box !important;
+  }
+  #match-report .ts-cod-btn.play {
+    background: linear-gradient(180deg, #fde047, #eab308) !important;
+    border-color: #fef08a !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 14px rgba(250,204,21,0.40) !important;
+  }
+  #match-report .ts-cod-btn.gear {
+    background: rgba(30,58,138,0.88) !important;
+    border-color: #93c5fd !important;
+    color: #fff !important;
+  }
+  #match-report .ts-cod-btn.exit {
+    background: rgba(226,232,240,0.90) !important;
+    border-color: #fff !important;
+    color: #0f172a !important;
+  }
+  #match-report .ts-cod-btn.back {
+    background: rgba(15,23,42,0.86) !important;
+    border-color: rgba(148,163,184,0.5) !important;
+    color: #e2e8f0 !important;
+  }
+
+  #match-report .ts-cod-btn.ts-hidden,
+  #match-report .ts-cod-btn[style*="display:none"],
+  #match-report .ts-cod-btn[style*="display: none"] {
+    display: none !important;
+  }
+  html body.ts-ov-open #ov {
+    z-index: 999999 !important;
+  }
+
+  /* ═══ v71: CoD: Mobile Stacked Horizontal Team Strips (Zero Clipping!) ═══ */
+  #match-report .ts-cod-boards {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  #match-report .ts-cod-bars {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    width: 100% !important;
+    direction: rtl !important;
+  }
+  #match-report .ts-cb-strip {
+    display: flex !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    border-radius: 6px !important;
+    overflow: hidden !important;
+    border: 1px solid rgba(255,255,255,0.28) !important;
+    backdrop-filter: blur(4px) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.32) !important;
+  }
+  #match-report .ts-cb-strip.b {
+    background: linear-gradient(90deg, rgba(29,78,216,0.72), rgba(37,99,235,0.52), rgba(29,78,216,0.72)) !important;
+    border-color: rgba(147,197,253,0.62) !important;
+  }
+  #match-report .ts-cb-strip.r {
+    background: linear-gradient(90deg, rgba(185,28,28,0.72), rgba(220,38,38,0.52), rgba(185,28,28,0.72)) !important;
+    border-color: rgba(252,165,165,0.62) !important;
+  }
+  #match-report .ts-cb-side {
+    flex: 0 0 58px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(0,0,0,0.30) !important;
+    color: #fff !important;
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    padding: 4px 2px !important;
+  }
+  #match-report .ts-cb-side small {
+    font-size: 9px !important;
+    opacity: 0.85 !important;
+    margin-top: 2px !important;
+    font-weight: 700 !important;
+  }
+  #match-report .ts-cb-row {
+    flex: 1 1 auto !important;
+    display: grid !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    min-width: 0 !important;
+  }
+  #match-report .ts-cb-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 4px 6px !important;
+    gap: 2px !important;
+    border-right: 1px solid rgba(255,255,255,0.16) !important;
+    min-width: 0 !important;
+    text-align: center !important;
+  }
+  #match-report .ts-cb-card:first-child { border-right: 0 !important; }
+  #match-report .ts-cb-card.you {
+    background: rgba(250,204,21,0.20) !important;
+    box-shadow: inset 0 0 0 1px rgba(253,224,71,0.65) !important;
+  }
+  #match-report .ts-cb-name {
+    font-size: 11px !important;
+    font-weight: 900 !important;
+    color: #fff !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 100% !important;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.85) !important;
+  }
+  #match-report .ts-cb-stats {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    font-size: 9.5px !important;
+    color: #e2e8f0 !important;
+    white-space: nowrap !important;
+  }
+  #match-report .ts-cb-stats b {
+    color: #fef08a !important;
+    font-weight: 900 !important;
+  }
+  #match-report .ts-cb-mvp {
+    font-style: normal !important;
+    background: linear-gradient(180deg, #fde047, #eab308) !important;
+    color: #0f172a !important;
+    font-size: 8.5px !important;
+    font-weight: 900 !important;
+    padding: 0 4px !important;
+    border-radius: 3px !important;
+  }
+  #match-report .ts-cb-vs {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    line-height: 1 !important;
+    margin: -1px 0 !important;
+    z-index: 2 !important;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.95) !important;
+  }
+  #match-report .ts-cb-vs b { font-size: 15px !important; font-weight: 900 !important; }
+  #match-report .ts-cb-vs b.b { color: #60a5fa !important; }
+  #match-report .ts-cb-vs b.r { color: #f87171 !important; }
+  #match-report .ts-cb-vs span { font-size: 10.5px !important; font-weight: 900 !important; color: #f8fafc !important; opacity: 0.9 !important; }
+</style>
 </head>
 <body class="lb">
 <div id="ts-loader" role="status" aria-live="polite">
@@ -18204,7 +18762,7 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
       <div class="set-sec">
         <div class="set-hdr">🖥️ الدقة (وضوح الصورة)</div>
         <div class="r2" id="resrow"></div>
-        <div style="font-size:11px;color:#94a3b8;margin-top:4px;line-height:1.4;">اختر دقة الشاشة: <b>مرتفع</b> لأعلى وضوح ممكن (الدقة الأصلية الكاملة)، <b>عالي</b> لواضحة ومتوازنة، <b>منخفض</b> لأقصى سلاسة.</div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:4px;line-height:1.4;">اختر دقة الشاشة: <b>مرتفع</b> لأعلى وضوح ممكن (الدقة الأصلية الكاملة)، <b>متوسط</b> لواضحة ومتوازنة، <b>منخفض</b> لأقصى سلاسة.</div>
         <div class="set-hdr" style="margin-top:10px;">🎨 جودة الرسومات</div>
         <div class="r2" id="qrow"></div>
         <div class="set-hdr" style="margin-top:8px;">⚡ معدل الإطارات (FPS)</div>
@@ -18335,20 +18893,29 @@ body.low-fx #ts-pchat-btn, body.low-fx #ts-pchat-panel { box-shadow: none; backg
         <div class="set-row"><span>الشفافية</span><input id="ts-ch-op" type="range" min="30" max="100" step="5" value="100"><span id="ts-ch-op-v">100%</span></div>
         <div class="set-btns" style="margin-top:8px"><button class="btn" id="ts-ch-reset" type="button" style="width:100%">↺ إعادة التصويب للافتراضي</button></div>
       </div>
-      <div class="set-sec" id="set-gear-sec">
-        <div class="set-h">🎒 تغيير العتاد والقدرة</div>
-        <div style="font-size:12px;color:#94a3b8;margin-bottom:6px">القدرة المجهّزة (تتحدث فوراً):</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px" id="ts-set-ab-row">
-          <button type="button" class="btn" id="ts-set-ab-dash" data-ab="dash">💨 الاندفاع (الداش)</button>
-          <button type="button" class="btn" id="ts-set-ab-grapple" data-ab="grapple">🪝 الخطاف (الهوك)</button>
+      <div class="set-sec" id="set-bots-sec">
+          <div class="set-hdr">🤖 التحكم بالبوتات</div>
+          <div id="ts-bots-panel">
+            <div class="row"><span>صعوبة البوتات</span><button type="button" id="ts-bot-diff-btn">عادي</button></div>
+            <div class="row"><span>تجديد دم البوتات (بعد 3 ثوانٍ)</span><button type="button" id="ts-bot-regen-btn">مفعّل ✅</button></div>
+            <div class="row"><span>إطلاق نار البوتات</span><button type="button" id="ts-bot-fire-btn">مفعّل ✅</button></div>
+            <div class="row"><span>حركة البوتات</span><button type="button" id="ts-bot-move-btn">مفعّلة ✅</button></div>
+            <div class="row"><span>دقة البوتات: <b id="ts-bot-acc-val">100%</b></span><input type="range" id="ts-bot-acc-rng" min="30" max="150" step="5" value="100"></div>
+            <div class="row"><span>سرعة البوتات: <b id="ts-bot-spd-val">100%</b></span><input type="range" id="ts-bot-spd-rng" min="50" max="150" step="5" value="100"></div>
+            <div class="r2"><button type="button" id="ts-bot-reset-btn">↺ إعادة الافتراضي</button></div>
+          </div>
         </div>
-        <div style="font-size:12px;color:#94a3b8;margin-bottom:6px">القنابل المجهّزة (اختر نوعاً أو أكثر):</div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px" id="ts-set-nade-row">
-          <button type="button" class="btn" data-nd="frag">💣 فراج</button>
-          <button type="button" class="btn" data-nd="smoke">🌫️ دخان</button>
-          <button type="button" class="btn" data-nd="flash">⚡ وميض</button>
+        <div class="set-sec" id="set-gear-sec">
+        <style>
+          #set-gear-sec .ts-gear-clean-wrap { display: flex; flex-direction: column; gap: 10px; width: 100%; box-sizing: border-box; }
+          #set-gear-sec .ts-gear-cur { font-size: 13px; color: #cbd5e1; background: rgba(15,23,42,0.75); border: 1px solid rgba(148,163,184,0.22); border-radius: 12px; padding: 10px 12px; line-height: 1.7; text-align: right; direction: rtl; }
+          #set-gear-sec .ts-gear-open-btn { position: static !important; float: none !important; margin: 0 !important; width: 100% !important; min-height: 48px !important; display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; border-radius: 12px !important; border: 1.5px solid #f59e0b !important; background: linear-gradient(135deg, rgba(245,158,11,0.28), rgba(234,88,12,0.28)) !important; color: #fff !important; font-size: 14px !important; font-weight: 800 !important; cursor: pointer !important; box-sizing: border-box !important; }
+        </style>
+        <div class="set-h">🎒 العتاد</div>
+        <div class="ts-gear-clean-wrap">
+          <div class="ts-gear-cur" id="ts-set-gear-summary">اضغط الزر بالأسفل لإظهار نافذة «اختيار العتاد» (العتاد 1 • 2 • 3) وتطبيقه فوراً داخل الفردي والجماعي.</div>
+          <button type="button" class="ts-gear-open-btn" id="ts-set-open-gear">🎒 اختيار العتاد (1 • 2 • 3)</button>
         </div>
-        <button type="button" class="btn" id="ts-set-open-gear" style="width:100%">🎒 فتح شاشة العتاد الكاملة</button>
       </div>
       <div class="set-sec" id="set-autosprint-sec">
         <div class="set-h">🏃 الجري التلقائي (الفردي والجماعي)</div>
@@ -20690,7 +21257,7 @@ try {
         gyro: false, gyroSens: 1, gyroX: 1, gyroY: 1,
         vol: .8,
         op: .9,
-        q: 2,
+        q: 1,
         diff: 1,
         fps: true,
         auto: true,
@@ -20756,7 +21323,7 @@ try {
         }
       } catch (e) {}
       // Default profile only when the user hasn't saved custom graphics settings yet.
-      if (!_hasSavedQ) cfg.q = 2;
+      if (!_hasSavedQ) cfg.q = 1;
       if (!_hasSavedAuto) cfg.auto = true;
       if (!cfg._starterDefaultV46) {
         charState.gender = 'male';
@@ -22631,6 +23198,65 @@ try {
         R.setClearColor(prevCol, prevA);
       }
       function gearSave() { try { localStorage.setItem('ts_gear_v1', JSON.stringify(GEAR)); } catch (e) {} }
+      window.__TS_GEAR_API = {
+        list: function () {
+          const owned = (GEAR && Array.isArray(GEAR.owned)) ? GEAR.owned : Object.keys(GEAR_ITEMS);
+          const fire = [], melee = [];
+          Object.keys(GEAR_ITEMS).forEach(id => {
+            const it = GEAR_ITEMS[id];
+            if (!it || !owned.includes(id)) return;
+            if (it.slot === 'fire') fire.push({ id, n: it.n || id, ic: it.ic || '🔫' });
+            else if (it.slot === 'melee') melee.push({ id, n: it.n || id, ic: it.ic || '🗡️' });
+          });
+          return { fire, melee, curFire: GEAR.fire, curMelee: GEAR.melee };
+        },
+        equip: function (slot, id) {
+          const it = GEAR_ITEMS[id];
+          if (!it || it.slot !== slot) return false;
+          if (GEAR && Array.isArray(GEAR.owned) && !GEAR.owned.includes(id)) return false;
+          if (slot === 'fire') GEAR.fire = id;
+          else if (slot === 'melee') GEAR.melee = id;
+          else return false;
+          gearSave();
+          // Live in-match swap for both Solo and Multiplayer
+          try {
+            if (typeof P !== 'undefined' && P) {
+              P._tppWp = ''; P._tppWpSkin = null; P._tppWpModKey = null;
+              if (slot === 'fire') {
+                P.wp = id;
+                if (typeof WP !== 'undefined' && WP[id]) {
+                  P.mag = WP[id].mg || P.mag;
+                  P.res = 9999;
+                }
+              } else if (slot === 'melee') {
+                P.wp = 'melee';
+              }
+            }
+            if (typeof resetW === 'function') resetW();
+            if (typeof updGun === 'function') updGun();
+            if (typeof gunHud === 'function') gunHud();
+            if (typeof window.__gearSync === 'function') window.__gearSync();
+          } catch (_) {}
+          return true;
+        },
+        syncLive: function () {
+          try {
+            if (typeof P !== 'undefined' && P) {
+              P._tppWp = ''; P._tppWpSkin = null; P._tppWpModKey = null;
+              if (GEAR && GEAR.fire && typeof WP !== 'undefined' && WP[GEAR.fire]) {
+                P.wp = GEAR.fire;
+                P.mag = WP[GEAR.fire].mg || P.mag;
+                P.res = 9999;
+              }
+            }
+            if (typeof resetW === 'function') resetW();
+            if (typeof updGun === 'function') updGun();
+            if (typeof gunHud === 'function') gunHud();
+            if (typeof window.__gearSync === 'function') window.__gearSync();
+            if (typeof window.__tsResetNadeCharges === 'function') window.__tsResetNadeCharges();
+          } catch (_) {}
+        }
+      };
       const gearFireIcon = () => GEAR_ITEMS[GEAR.fire].ic;
       const gearMeleeIcon = () => GEAR_ITEMS[GEAR.melee].ic;
       const gearMeleeName = () => GEAR_ITEMS[GEAR.melee].n;
@@ -23504,9 +24130,230 @@ try {
       }
       function setGear(open) {
         document.body.classList.toggle('gear-open', !!open);
-        $('gear-page').setAttribute('aria-hidden', open ? 'false' : 'true');
-        if (open) { gmPrevKey = ''; gmPreviewWp = GEAR[gearTab === 'melee' ? 'melee' : 'fire']; renderGear(); $('gear-list').scrollTop = 0; } else { gmPrevKey = ''; gmPrevDrag = false; $('gear-page').classList.remove('gm-active'); $('tgear').classList.remove('active-card'); }
+        const gp = $('gear-page');
+        if (gp) {
+          gp.setAttribute('aria-hidden', open ? 'false' : 'true');
+          gp.style.display = open ? 'block' : '';
+          gp.style.visibility = open ? 'visible' : '';
+          gp.style.opacity = open ? '1' : '';
+          gp.style.pointerEvents = open ? 'auto' : '';
+        }
+        if (open) {
+          gmPrevKey = '';
+          gmPreviewWp = GEAR[gearTab === 'melee' ? 'melee' : 'fire'];
+          renderGear();
+          if ($('gear-list')) $('gear-list').scrollTop = 0;
+        } else {
+          gmPrevKey = '';
+          gmPrevDrag = false;
+          if (gp) gp.classList.remove('gm-active');
+          if ($('tgear')) $('tgear').classList.remove('active-card');
+          // Live in-match sync when returning from Loadout picker (Solo & Multiplayer)
+          try {
+            if (!document.body.classList.contains('lb') && window.__TS_GEAR_API && typeof window.__TS_GEAR_API.syncLive === 'function') {
+              window.__TS_GEAR_API.syncLive();
+            }
+          } catch (_) {}
+        }
       }
+      window.__TS_OPEN_GEAR = function (open) { try { setGear(open !== false); } catch (_) {} };
+
+      // ═══ 3D Victory/Defeat Squad Lineup Engine (reuses existing R & buildChar — Solo & Multiplayer) ═══
+      const _tsEnd3D = { active: false, scene: null, cam: null, chars: [], raf: 0, t0: 0 };
+      function _tsEnd3DDispose() {
+        _tsEnd3D.active = false;
+        if (_tsEnd3D.raf) { cancelAnimationFrame(_tsEnd3D.raf); _tsEnd3D.raf = 0; }
+        if (_tsEnd3D.scene && typeof disposeTree === 'function') {
+          _tsEnd3D.chars.forEach(c => { try { _tsEnd3D.scene.remove(c.g); disposeTree(c.g); } catch (_) {} });
+        }
+        _tsEnd3D.chars.length = 0;
+      }
+      window.__TS_END_3D_HIDE = _tsEnd3DDispose;
+
+      window.__TS_END_3D_SHOW = function (members, isWin) {
+        if (!hasThree || !R || typeof buildChar !== 'function') return false;
+        _tsEnd3DDispose();
+        if (!_tsEnd3D.scene) {
+          _tsEnd3D.scene = new THREE.Scene();
+          _tsEnd3D.cam = new THREE.PerspectiveCamera(42, (window.innerWidth || 1280) / Math.max(1, window.innerHeight || 720), 0.1, 80);
+          _tsEnd3D.cam.position.set(0, 1.72, 7.1);
+          _tsEnd3D.cam.lookAt(0, 0.92, 0);
+        }
+        const sc = _tsEnd3D.scene;
+        // Clear previous lights & stage floor
+        for (let i = sc.children.length - 1; i >= 0; i--) sc.remove(sc.children[i]);
+
+        // Atmospheric sunset/victory or crimson/defeat backdrop
+        const bgHex = isWin ? 0x2b241d : 0x1e1318;
+        sc.background = new THREE.Color(bgHex);
+        sc.fog = new THREE.FogExp2(bgHex, 0.055);
+
+        // Warm key light + cool rim light for dramatic CoD-style hero framing
+        const keyCol = isWin ? 0xffdfa8 : 0xff9b9b;
+        sc.add(new THREE.HemisphereLight(isWin ? 0xfff0d4 : 0xc7d2fe, 0x1e293b, 0.92));
+        const sun = new THREE.DirectionalLight(keyCol, 1.45);
+        sun.position.set(3.5, 6.5, 5.5);
+        sc.add(sun);
+        const rim = new THREE.DirectionalLight(isWin ? 0x38bdf8 : 0xf43f5e, 1.05);
+        rim.position.set(-4.5, 4.2, -3.5);
+        sc.add(rim);
+
+        // Subtle reflective dark stage floor & atmospheric backdrop glow disc
+        const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(36, 28),
+          new THREE.MeshStandardMaterial({ color: isWin ? 0x1e293b : 0x1a1520, roughness: 0.42, metalness: 0.35 })
+        );
+        floor.rotation.x = -Math.PI * 0.5;
+        floor.position.y = 0;
+        sc.add(floor);
+
+        // Subtle glowing ring under MVP
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.68, 0.86, 32),
+          new THREE.MeshBasicMaterial({ color: isWin ? 0xfacc15 : 0xf87171, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI * 0.5;
+        ring.position.set(0, 0.015, 0.72);
+        sc.add(ring);
+
+        // V-formation lineup matching CoD: Mobile Victory screen (center MVP largest!)
+        const slots = [
+          { x:  0.00, z:  0.72, s: 1.22, ry:  0.00 },
+          { x: -1.68, z:  0.06, s: 1.02, ry:  0.22 },
+          { x:  1.68, z:  0.06, s: 1.02, ry: -0.22 },
+          { x: -3.22, z: -0.52, s: 0.94, ry:  0.34 },
+          { x:  3.22, z: -0.52, s: 0.94, ry: -0.34 }
+        ];
+        const fallbackOutfits = (typeof _LOBBY_SQ_SETS !== 'undefined' && Array.isArray(_LOBBY_SQ_SETS) && _LOBBY_SQ_SETS.length)
+          ? _LOBBY_SQ_SETS
+          : [
+              { top: 'celestial_royale_coat', bottom: 'celestial_greaves', shoes: 'celestial_sabaton', hair: 'male_spiky_white_star', face: 'male_smirk_clean' },
+              { top: 'male_crimson_wolf_top', bottom: 'male_crimson_wolf_bottom', shoes: 'male_crimson_wolf_shoes', hair: 'black_red_wolf', face: 'male_smirk_clean' },
+              { top: 'astral_prism_hoodie', bottom: 'astral_cargo_pants', shoes: 'astral_hover_kicks', hair: 'male_spiky_white_star', face: 'male_big_grin' }
+            ];
+        const fallbackSpecs = [
+          { skin: 0xe8be9e, hairCol: 0x18181b, gender: 'male' },
+          { skin: 0xd9a78b, hairCol: 0x2b1111, gender: 'male' },
+          { skin: 0xf1c27d, hairCol: 0x1f2937, gender: 'male' },
+          { skin: 0xc68642, hairCol: 0x111111, gender: 'male' },
+          { skin: 0xe0ac69, hairCol: 0x451a03, gender: 'male' }
+        ];
+        const rawList = (Array.isArray(members) && members.length) ? members.filter(Boolean) : [{ human: true }];
+        // Keep ONLY real players passed in (your team in TDM, only you in FFA), max 5
+        const list = rawList.slice(0, 5);
+        const humanIdx = list.findIndex(m => m && (m.human || m.isMe));
+        if (humanIdx > 0) {
+          const me = list.splice(humanIdx, 1)[0];
+          list.unshift(me);
+        }
+
+        // Dynamic symmetric V-formation for 1, 2, 3, 4, or 5 teammates
+        const count = Math.min(5, list.length);
+        const slotSets = {
+          1: [{ x: 0, z: 0.85, s: 1.32, ry: 0 }],
+          2: [{ x: -0.95, z: 0.62, s: 1.22, ry: 0.14 }, { x: 0.95, z: 0.48, s: 1.08, ry: -0.14 }],
+          3: [{ x: 0, z: 0.72, s: 1.24, ry: 0 }, { x: -1.68, z: 0.08, s: 1.04, ry: 0.22 }, { x: 1.68, z: 0.08, s: 1.04, ry: -0.22 }],
+          4: [{ x: 0, z: 0.72, s: 1.24, ry: 0 }, { x: -1.55, z: 0.12, s: 1.06, ry: 0.20 }, { x: 1.55, z: 0.12, s: 1.06, ry: -0.20 }, { x: -2.95, z: -0.44, s: 0.96, ry: 0.32 }],
+          5: [{ x: 0, z: 0.72, s: 1.24, ry: 0 }, { x: -1.68, z: 0.08, s: 1.04, ry: 0.22 }, { x: 1.68, z: 0.08, s: 1.04, ry: -0.22 }, { x: -3.22, z: -0.50, s: 0.95, ry: 0.34 }, { x: 3.22, z: -0.50, s: 0.95, ry: -0.34 }]
+        };
+        const activeSlots = slotSets[count] || slotSets[1];
+        let altIdx = 0;
+
+        for (let i = 0; i < count; i++) {
+          const sl = activeSlots[i];
+          const mem = list[i];
+          const isMe = !!(mem && (mem.human || mem.isMe));
+          const teamCol = (mem && mem.team === 'r') ? (TC.r || 0xef4444) : (TC.b || 0x3b82f6);
+          try {
+            let ch = null;
+            if (isMe) {
+              ch = buildChar(charState.preset || 'custom_62868', teamCol, null, { charSpec: getActiveCharSpec() });
+              if (ch && typeof addVaultWearables === 'function') {
+                try { addVaultWearables(ch); } catch (_) {}
+              }
+            } else {
+              const idxAlt = altIdx++;
+              const presetSet = fallbackOutfits[idxAlt % fallbackOutfits.length];
+              const fp = fallbackSpecs[idxAlt % fallbackSpecs.length];
+              const outObj = (mem && mem.outfit && typeof mem.outfit === 'object') ? mem.outfit : null;
+              const specIn = (outObj && outObj.charSpec && typeof outObj.charSpec === 'object')
+                ? outObj.charSpec
+                : (mem && mem.charSpec && typeof mem.charSpec === 'object' ? mem.charSpec : {});
+              let skinHex = fp.skin;
+              if (specIn.skin && /^#[0-9a-f]{6}$/i.test(specIn.skin)) skinHex = parseInt(specIn.skin.slice(1), 16);
+              else if (typeof specIn.skin === 'number' && isFinite(specIn.skin)) skinHex = specIn.skin;
+              let hairHex = fp.hairCol;
+              if (specIn.hairCol && /^#[0-9a-f]{6}$/i.test(specIn.hairCol)) hairHex = parseInt(specIn.hairCol.slice(1), 16);
+              else if (typeof specIn.hairCol === 'number' && isFinite(specIn.hairCol)) hairHex = specIn.hairCol;
+              const otherSpec = {
+                gender: specIn.gender || fp.gender,
+                legoHair: specIn.legoHair || presetSet.hair,
+                legoFace: specIn.legoFace || presetSet.face,
+                hairCol: hairHex,
+                skin: skinHex,
+                propScale: specIn.propScale || 1.04
+              };
+              ch = buildChar(specIn.preset || 'custom_62868', teamCol, skinHex, {
+                bot: true,
+                charSpec: otherSpec
+              });
+              // Dress character using global vaultState swap (exact same pattern as _buildSquadAvatarEntry!)
+              if (ch && typeof addVaultWearables === 'function' && typeof vaultState === 'object' && vaultState) {
+                const savedVS = Object.assign({}, vaultState);
+                try {
+                  vaultState.top = (outObj && outObj.top) ? outObj.top : presetSet.top;
+                  vaultState.bottom = (outObj && outObj.bottom) ? outObj.bottom : presetSet.bottom;
+                  vaultState.shoes = (outObj && outObj.shoes) ? outObj.shoes : presetSet.shoes;
+                  vaultState.back = (outObj && outObj.back) ? outObj.back : 'none';
+                  vaultState.head = (outObj && outObj.head) ? outObj.head : 'none';
+                  vaultState.mask = (outObj && outObj.mask) ? outObj.mask : 'none';
+                  addVaultWearables(ch);
+                } catch (_) {}
+                finally { Object.assign(vaultState, savedVS); }
+              }
+            }
+            const g = ch && (ch.g || ch.group || ch);
+            if (g && g.isObject3D) {
+              g.position.set(sl.x, 0, sl.z);
+              g.rotation.y = sl.ry;
+              g.scale.setScalar(sl.s);
+              g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+              sc.add(g);
+              _tsEnd3D.chars.push({ g, baseY: 0, baseRy: sl.ry, phase: i * 1.15 });
+            }
+          } catch (_) {}
+        }
+
+        _tsEnd3D.active = true;
+        _tsEnd3D.t0 = performance.now();
+        const loopEnd = () => {
+          const ovEl = $('ov');
+          if (!_tsEnd3D.active || !ovEl || ovEl.style.display === 'none') {
+            _tsEnd3DDispose();
+            return;
+          }
+          const t = (performance.now() - _tsEnd3D.t0) * 0.001;
+          const w = window.innerWidth || 1280, h = Math.max(1, window.innerHeight || 720);
+          if (Math.abs(_tsEnd3D.cam.aspect - w / h) > 0.01) {
+            _tsEnd3D.cam.aspect = w / h;
+            _tsEnd3D.cam.updateProjectionMatrix();
+          }
+          // Gentle heroic idle breathing & subtle camera drift
+          _tsEnd3D.cam.position.x = Math.sin(t * 0.45) * 0.22;
+          _tsEnd3D.cam.lookAt(0, 1.12, 0);
+          for (let i = 0; i < _tsEnd3D.chars.length; i++) {
+            const c = _tsEnd3D.chars[i];
+            c.g.position.y = c.baseY + Math.sin(t * 2.1 + c.phase) * 0.025;
+            c.g.rotation.y = c.baseRy + Math.sin(t * 0.8 + c.phase) * 0.04;
+          }
+          try {
+            if (R) R.render(_tsEnd3D.scene, _tsEnd3D.cam);
+          } catch (_) {}
+          _tsEnd3D.raf = requestAnimationFrame(loopEnd);
+        };
+        _tsEnd3D.raf = requestAnimationFrame(loopEnd);
+        return true;
+      };
       pgDragScroll($('gear-list'));
       $('gear-t-fire').onclick = () => { au(); gearTab = 'fire'; gmPreviewWp = GEAR.fire; gmPrevKey = ''; renderGear(); $('gear-list').scrollTop = 0; };
       $('gear-t-melee').onclick = () => { au(); gearTab = 'melee'; gmPreviewWp = GEAR.melee; gmPrevKey = ''; renderGear(); $('gear-list').scrollTop = 0; };
@@ -45722,77 +46569,123 @@ try {
         let tablesHtml = '';
         if (ffa) {
           const medals = ['🥇', '🥈', '🥉'];
-          const list = sorted.map((x, i) => `<div class="mr-row ${x.human?'you':''}"><span class="name">${medals[i] || (i + 1) + '.'} ${safe(x.name)}${x.human?' · أنت':''}</span><span>${x.kills||0}</span><span>${x.deaths||0}</span><span>${x.headshots||0}</span></div>`).join('');
-          tablesHtml = `<div class="pm-tables single"><div class="pm-tbl"><div class="pm-tbl-hd b">🏆 الترتيب النهائي</div><div class="mr-row head"><span class="name">اللاعب</span><span>إقصاء</span><span>وفاة</span><span>رأس</span></div>${list}</div></div>`;
+          const ffaCards = sorted.slice(0, 6).map((x, i) => `
+            <div class="ts-cb-card ${x.human ? 'you' : ''} ${i === 0 ? 'mvp' : ''}">
+              <div class="ts-cb-name">${medals[i] || (i + 1) + '.'} ${safe(x.name)}${x.human ? ' · أنت' : ''}</div>
+              <div class="ts-cb-stats"><span>إقصاء <b>${x.kills || 0}</b></span><span>وفاة <b>${x.deaths || 0}</b></span>${i === 0 ? '<em class="ts-cb-mvp">MVP</em>' : ''}</div>
+            </div>`).join('');
+          tablesHtml = `<div class="ts-cod-bars">
+            <div class="ts-cb-strip b">
+              <div class="ts-cb-side">🏆<small>الترتيب</small></div>
+              <div class="ts-cb-row">${ffaCards}</div>
+            </div>
+          </div>`;
         } else {
-          const rows = team => pl.filter(x => x.team === team).sort((a,b)=>(b.kills||0)-(a.kills||0)).map(x =>
-            `<div class="mr-row ${x.human?'you':''}"><span class="name">${safe(x.name)}${x.human?' · أنت':''}</span><span>${x.kills||0}</span><span>${x.deaths||0}</span><span>${x.headshots||0}</span></div>`).join('');
-          tablesHtml = `<div class="pm-tables">
-            <div class="pm-tbl"><div class="pm-tbl-hd b">🔵 الفريق الأزرق</div><div class="mr-row head"><span class="name">اللاعب</span><span>إقصاء</span><span>وفاة</span><span>رأس</span></div>${rows('b')}</div>
-            <div class="pm-tbl"><div class="pm-tbl-hd r">🔴 الفريق الأحمر</div><div class="mr-row head"><span class="name">اللاعب</span><span>إقصاء</span><span>وفاة</span><span>رأس</span></div>${rows('r')}</div>
+          const buildStripCards = team => {
+            const list = pl.filter(x => x.team === team).sort((a, b) => (b.kills || 0) - (a.kills || 0));
+            return list.map((x, i) => `
+              <div class="ts-cb-card ${x.human ? 'you' : ''} ${i === 0 ? 'mvp' : ''}">
+                <div class="ts-cb-name">${safe(x.name)}${x.human ? ' · أنت' : ''}</div>
+                <div class="ts-cb-stats"><span>إقصاء <b>${x.kills || 0}</b></span><span>وفاة <b>${x.deaths || 0}</b></span>${i === 0 ? '<em class="ts-cb-mvp">MVP</em>' : ''}</div>
+              </div>`).join('');
+          };
+          const bScore = G.sc.b || 0;
+          const rScore = G.sc.r || 0;
+          tablesHtml = `<div class="ts-cod-bars">
+            <div class="ts-cb-strip b">
+              <div class="ts-cb-side">${bScore}<small>الأزرق</small></div>
+              <div class="ts-cb-row">${buildStripCards('b')}</div>
+            </div>
+            <div class="ts-cb-vs"><b class="b">${bScore}</b><span>VS</span><b class="r">${rScore}</b></div>
+            <div class="ts-cb-strip r">
+              <div class="ts-cb-side">${rScore}<small>الأحمر</small></div>
+              <div class="ts-cb-row">${buildStripCards('r')}</div>
+            </div>
           </div>`;
         }
 
         setTimeout(() => {
-          const again = $('pm-again'), api = window.__TS_FRIENDS_API;
-          if (again && api && api.inParty && api.inParty()) { again.style.display = ''; again.onclick = () => api.playAgain(); }
+          const again = $('pm-again'), rem = $('pm-act-rematch'), api = window.__TS_FRIENDS_API;
+          const isParty = !!(api && api.inParty && api.inParty());
+          if (again) {
+            again.classList.toggle('ts-hidden', !isParty);
+            again.style.display = isParty ? '' : 'none';
+            if (isParty) again.onclick = () => api.playAgain();
+          }
+          if (rem) {
+            rem.classList.toggle('ts-hidden', isParty);
+            rem.style.display = isParty ? 'none' : '';
+          }
         }, 0);
         $('match-report').innerHTML = `
-          <div class="pm-dots">
-            <button type="button" class="pm-dot on" data-pm="1">1 • النتيجة</button>
-            <button type="button" class="pm-dot" data-pm="2">2 • الترتيب والـ K/D</button>
-            <button type="button" class="pm-dot" data-pm="3">3 • متابعة</button>
+          <div class="ts-cod-shell">
+            <div class="ts-ep-nav">
+              <button type="button" class="ts-ep-tab on" data-ep="1">1 • التقييم والمكافأة</button>
+              <button type="button" class="ts-ep-tab" data-ep="2">2 • تشكيلة الفريق 3D</button>
+            </div>
+
+            <!-- PAGE 1: Rank Progress + Reward Coins + KPI Stats -->
+            <div class="ts-ep-page on" id="ts-ep-rank">
+              <div class="ts-cod-top">
+                <div class="ts-cod-title ${heroCls}">${heroTxt}</div>
+                <div class="ts-cod-sub">${heroHtml}</div>
+              </div>
+              <div class="ts-p1-center">
+                <div class="ts-cod-reward">🏆 المكافأة: <b id="pm-coin-roll">+0 🪙</b></div>
+                <div class="ts-rank-fx" id="ts-rank-fx-bar"></div>
+                <div class="ts-cod-kpis">${kpiHtml}</div>
+              </div>
+              <div class="ts-cod-actions">
+                <button type="button" class="ts-cod-btn play" id="pm-next-3d">التالي: تشكيلة الفريق 3D ←</button>
+              </div>
+            </div>
+
+            <!-- PAGE 2: Open 3D Match Squad Lineup + Scoreboards -->
+            <div class="ts-ep-page" id="ts-ep-3d">
+              <div class="ts-cod-top">
+                <div class="ts-cod-title ${heroCls}">${heroTxt}</div>
+                <div class="ts-cod-sub">${heroHtml}</div>
+              </div>
+              <div class="ts-cod-spacer"></div>
+              <div class="ts-cod-bottom">
+                <div class="ts-cod-boards">${tablesHtml}</div>
+                <div class="ts-cod-actions">
+                  <button type="button" class="ts-cod-btn back" id="pm-back-rank">→ التقييم</button>
+                  <button type="button" class="ts-cod-btn play" id="pm-act-rematch">⚔️ <span>العب مجدداً</span></button>
+                  <button type="button" class="ts-cod-btn play ts-hidden" id="pm-again" style="display:none">🔁 <span>العب مرة ثانية</span></button>
+                  <button type="button" class="ts-cod-btn gear" id="pm-act-gear">🎒 <span>العتاد</span></button>
+                  <button type="button" class="ts-cod-btn exit" id="pm-act-lobby">🏠 <span>اللوبي</span></button>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="pm-page on" id="pm-p1">
-            ${heroHtml}
-            ${mvpHtml}
-            <div class="pm-kpi gold" style="padding:8px 14px;">
-              <span>مكافأة المباراة</span>
-              <b id="pm-coin-roll" style="font-size:22px;">+0 🪙</b>
-            </div>
-            <div class="pm-nav">
-              <button type="button" class="pm-nav-btn next" id="pm-again" style="display:none">🔁 العب مرة ثانية</button>
-              <button type="button" class="pm-nav-btn next" data-pm-go="2">التالي: القتلات والترتيب ←</button>
-            </div>
-          </div>
-          <div class="pm-page" id="pm-p2">
-            ${kpiHtml}
-            ${tablesHtml}
-            <div class="pm-nav">
-              <button type="button" class="pm-nav-btn" data-pm-go="1">→ رجوع</button>
-              <button type="button" class="pm-nav-btn next" data-pm-go="3">التالي: الخيارات ←</button>
-            </div>
-          </div>
-          <div class="pm-page" id="pm-p3">
-            ${heroHtml}
-            <div class="pm-p3-grid">
-              <button type="button" class="pm-big-act play" id="pm-act-rematch"><span class="ico">⚔️</span><span>العودة للمباراة</span><small>ماتش جديد فوراً</small></button>
-              <button type="button" class="pm-big-act gear" id="pm-act-gear"><span class="ico">🔧</span><span>تعديل العتاد</span><small>الأسلحة وتركيب القطع</small></button>
-              <button type="button" class="pm-big-act" id="pm-act-lobby"><span class="ico">🏠</span><span>اللوبي</span><small>القائمة الرئيسية</small></button>
-            </div>
-            <div class="pm-nav">
-              <button type="button" class="pm-nav-btn" data-pm-go="2">→ رجوع للترتيب</button>
-            </div>
-          </div>`;
+        `;
 
         const pmShowPage = n => {
-          [1, 2, 3].forEach(i => {
-            const pEl = $('pm-p' + i);
-            if (pEl) pEl.classList.toggle('on', i === n);
-          });
-          document.querySelectorAll('#match-report .pm-dot').forEach(d => {
-            d.classList.toggle('on', Number(d.dataset.pm) === n);
+          const p = (Number(n) === 2) ? 2 : 1;
+          document.body.classList.toggle('ts-end-p1', p === 1);
+          document.body.classList.toggle('ts-end-p2', p === 2);
+          const p1 = $('ts-ep-rank'), p2 = $('ts-ep-3d');
+          if (p1) p1.classList.toggle('on', p === 1);
+          if (p2) p2.classList.toggle('on', p === 2);
+          document.querySelectorAll('#match-report .ts-ep-tab').forEach(t => {
+            t.classList.toggle('on', Number(t.dataset.ep) === p);
           });
         };
-        document.querySelectorAll('#match-report [data-pm-go]').forEach(b => {
-          b.onclick = () => { au(); pmShowPage(Number(b.dataset.pmGo)); };
+        pmShowPage(1);
+        document.querySelectorAll('#match-report .ts-ep-tab').forEach(t => {
+          t.onclick = () => { au(); pmShowPage(Number(t.dataset.ep)); };
         });
-        document.querySelectorAll('#match-report .pm-dot').forEach(d => {
-          d.onclick = () => { au(); pmShowPage(Number(d.dataset.pm)); };
-        });
-        if ($('pm-act-rematch')) $('pm-act-rematch').onclick = () => { au(); if ($('rematch')) $('rematch').click(); };
-        if ($('pm-act-gear')) $('pm-act-gear').onclick = () => { au(); if ($('go')) $('go').click(); setTimeout(() => { if (typeof setGear === 'function') setGear(true); }, 120); };
-        if ($('pm-act-lobby')) $('pm-act-lobby').onclick = () => { au(); if ($('go')) $('go').click(); };
+        if ($('pm-next-3d')) $('pm-next-3d').onclick = () => { au(); pmShowPage(2); };
+        if ($('pm-back-rank')) $('pm-back-rank').onclick = () => { au(); pmShowPage(1); };
+        const _goRematch = () => { au(); document.body.classList.remove('ts-ov-open','ts-end-p1','ts-end-p2'); if ($('rematch')) $('rematch').click(); };
+        const _goGear = () => { au(); document.body.classList.remove('ts-ov-open','ts-end-p1','ts-end-p2'); if ($('go')) $('go').click(); setTimeout(() => { if (typeof setGear === 'function') setGear(true); }, 120); };
+        const _goLobby = () => { au(); document.body.classList.remove('ts-ov-open','ts-end-p1','ts-end-p2'); if ($('go')) $('go').click(); };
+        if ($('pm-act-rematch')) $('pm-act-rematch').onclick = _goRematch;
+        if ($('pm-act-gear')) $('pm-act-gear').onclick = _goGear;
+        if ($('pm-p1-gear')) $('pm-p1-gear').onclick = _goGear;
+        if ($('pm-act-lobby')) $('pm-act-lobby').onclick = _goLobby;
+        if ($('pm-p1-lobby')) $('pm-p1-lobby').onclick = _goLobby;
 
         // Smooth animated coin reward roll-up on Page 1
         {
@@ -45810,7 +46703,25 @@ try {
           }
         }
         try { if (typeof clearDmgDir === 'function') clearDmgDir(); } catch (_) {}
+          // ═══ CoD-Style 3D Squad Lineup Post-Match Stage v66 (Solo & Multiplayer) ═══
+        try {
+          if (typeof window.__TS_END_3D_SHOW === 'function') {
+            const _isWinEnd = (typeof heroCls !== 'undefined' && heroCls === 'win');
+            const _teamList = ffa ? [P] : ((typeof sorted !== 'undefined' && Array.isArray(sorted)) ? sorted.filter(x => x && x.team === P.team) : [P]);
+            window.__TS_END_3D_SHOW(_teamList, _isWinEnd);
+          }
+        } catch (_) {}
+        // Animated Rank Rating Progress Bar Effect (v67)
+        try {
+          if (typeof window.__TS_PLAY_RANK_FX === 'function') {
+            const _rw = (typeof heroCls !== 'undefined' && heroCls === 'win');
+            const _rk = (typeof safeKills !== 'undefined' && isFinite(Number(safeKills))) ? Number(safeKills) : 0;
+            window.__TS_PLAY_RANK_FX(_rw, _rk);
+          }
+        } catch (_) {}
+        document.body.classList.add('ts-ov-open');
         $('ov').style.display = 'flex';
+        try { const _ag = $('pm-again'), _rm = $('pm-act-rematch'); if (_ag && _rm && _ag.style.display !== 'none') _rm.style.display = 'none'; } catch (_) {}
       }
 
       const foe = (a, b) => a !== b && (G.mode === 'ffa' || a.team !== b.team);
@@ -46023,15 +46934,18 @@ try {
       function setHpBarStyle(hpVal) {
         const el = $('hpf'); if (!el) return;
         const v = Math.max(0, Math.min(100, Number(hpVal) || 0));
-        if (v >= 65) {
+        const tier = v >= 65 ? 'hi' : (v >= 35 ? 'mid' : 'low');
+        if (el.dataset.hpTier === tier) return;
+        el.dataset.hpTier = tier;
+        if (tier === 'hi') {
           el.style.background = 'linear-gradient(90deg, #16a34a, #4ade80)';
-          el.style.boxShadow = '0 0 10px rgba(74, 222, 128, .65)';
-        } else if (v >= 35) {
-          el.style.background = 'linear-gradient(90deg, #ea580c, #facc15)';
-          el.style.boxShadow = '0 0 10px rgba(250, 204, 21, .65)';
+          el.style.boxShadow = '0 0 10px rgba(74, 222, 128, .55)';
+        } else if (tier === 'mid') {
+          el.style.background = 'linear-gradient(90deg, #d97706, #facc15)';
+          el.style.boxShadow = '0 0 10px rgba(250, 204, 21, .55)';
         } else {
           el.style.background = 'linear-gradient(90deg, #b91c1c, #ef4444)';
-          el.style.boxShadow = '0 0 12px rgba(239, 68, 68, .85)';
+          el.style.boxShadow = '0 0 10px rgba(239, 68, 68, .70)';
         }
       }
       const TS_SPAWN_SAFE_R = 6.2;
@@ -46138,8 +47052,8 @@ try {
         if (!fromNet && by && by.human && victim && !victim.human && !victim.isRemote && !victim.isDisabledSlot && window.__TS_ONLINE && window.__TS_ONLINE.active && !window.__TS_ONLINE.isSim && typeof window.__TS_ONLINE_NOTIFY_BOT_HIT === 'function') {
           window.__TS_ONLINE_NOTIFY_BOT_HIT(victim, Math.max(0, Math.min(200, Math.round(amount || 0))), by, hd);
         }
+        if (victim) victim.lastDamageTime = performance.now();
         if (victim.human) {
-          victim.lastDamageTime = performance.now();
         if (victim === P && matchEmoteType && typeof _stopMatchEmote === 'function') _stopMatchEmote();
           $('hpnum').innerHTML = '<b class="hp-tag">HP</b> ' + Math.ceil(Math.max(0, victim.hp)) + '/100';
           $('hpf').style.width = Math.max(0, victim.hp) + '%';
@@ -46350,6 +47264,7 @@ try {
           $('hpnum').innerHTML = '<b class="hp-tag">HP</b> 100/100';
           P.lastDamageTime = -Infinity;
         } else if (p.g) {
+          p.lastDamageTime = -Infinity;
           p.g.position.set(p.x, 0, p.z);
           p.g.rotation.set(0, G.mode === 'ffa' ? ffaYaw(p) : teamYaw(p), 0);
           p.g.scale.set(1, 1, 1);
@@ -47173,6 +48088,11 @@ try {
           if (b.jumpY === 0) b.jumpV = 0;
         }
 
+        // تجديد صحة البوتات تدريجياً بعد مرور 3 ثوانٍ بدون إصابة (مثل اللاعب)
+        if (play && b.alive && !b.isZombie && !G.zombies && (!window.__TS_BOT_CTRL || window.__TS_BOT_CTRL.regen !== false) && b.hp > 0 && b.hp < (b.maxHp || 100) && (performance.now() - (b.lastDamageTime || -Infinity)) >= 3000) {
+          b.hp = Math.min(b.maxHp || 100, b.hp + 12 * dt);
+        }
+
         // مصاب: يبحث عن ساتر حسب دوره التكتيكي (Rusher / Flanker / Sniper / Anchor)
         const _roleCoverBonus = (b.role === 'sniper' || G.sniper) ? 18 : b.role === 'anchor' ? 10 : b.role === 'rusher' ? -8 : 0;
         const _coverHp = Math.max(22, (_bwpMode.coverHp || 40) + _roleCoverBonus);
@@ -47294,7 +48214,7 @@ try {
         b.cd -= dt;
         const bw = botProfile(b);
         const _snReact = G.sniper ? 0.62 : 0.14;
-        if (play && vis && d < bw.range && b.seen > _snReact * dfx().react && b.cd <= 0 && los(b.x, b.z, tg.x, tg.z, 1.3 + ((typeof tg._netY === 'number' && !tg.human) ? tg._netY : (tg.y || 0)))) {
+        if (play && (!window.__TS_BOT_CTRL || window.__TS_BOT_CTRL.fire !== false) && vis && d < bw.range && b.seen > _snReact * dfx().react && b.cd <= 0 && los(b.x, b.z, tg.x, tg.z, 1.3 + ((typeof tg._netY === 'number' && !tg.human) ? tg._netY : (tg.y || 0)))) {
             // توقيت إطلاق متباين (أبطأ وأعدل في مود القنص فقط!)
             b.cd = G.sniper
               ? (1.65 + Math.random() * 1.15 + ((b.slot || 0) % 3) * 0.18) * dfx().cd
@@ -47312,7 +48232,8 @@ try {
               }
             }
             const _snAccMul = G.sniper ? 0.42 : 1.0;
-            const botHit = Math.random() < Math.min(.97, (.82 - Math.min(.18, d / 260)) * dfx().acc * bw.acc * _snAccMul);
+            const _bcAcc = ((window.__TS_BOT_CTRL && isFinite(Number(window.__TS_BOT_CTRL.acc))) ? Number(window.__TS_BOT_CTRL.acc) : 100) / 100;
+            const botHit = Math.random() < Math.min(.97, (.82 - Math.min(.18, d / 260)) * dfx().acc * _bcAcc * bw.acc * _snAccMul);
                                   if (botHit) {
               const r = Math.random();
               const zone = r < (G.sniper ? 0.06 : 0.16) ? 'head' : (r < 0.62 ? 'torso' : 'lower');
@@ -47334,7 +48255,8 @@ try {
           }
         const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
         const _baseBotSpeed = b.moveMode === 'slide' && play ? 9.6 : (b.moveMode === 'jump' && play ? 6.8 : 6.2);
-        const botSpeed = _baseBotSpeed * (_bwpMode.spd || 1);
+        const _bcSpd = window.__TS_BOT_CTRL;
+        const botSpeed = _baseBotSpeed * (_bwpMode.spd || 1) * ((_bcSpd && _bcSpd.move === false) ? 0 : (((_bcSpd && isFinite(Number(_bcSpd.speed))) ? Number(_bcSpd.speed) : 100) / 100));
         const sp = botSpeed * dt;
         const _limBX = 47, _limBZ = 31;
         const _botY = b.y || 0;
@@ -47417,7 +48339,7 @@ try {
       const Q_SHADOW = [1024, 1536, 2048, 2048, 2048];
       const RES_MODES = [
         { id: 'low',   label: 'منخفض' },
-        { id: 'high',  label: 'عالي' },
+        { id: 'high',  label: 'متوسط' },
         { id: 'ultra', label: 'مرتفع' }
       ];
       function getResMode() {
@@ -47425,7 +48347,7 @@ try {
           const v = localStorage.getItem('ts_res_mode');
           if (v === 'low' || v === 'high' || v === 'ultra') return v;
         } catch (_) {}
-        return 'ultra';
+        return 'high';
       }
       window.__TS_GET_RES_MODE = getResMode;
       function computeTargetDpr(resMode, qLevel) {
@@ -47498,8 +48420,8 @@ try {
         else tier = 0;
 
         const profiles = [
-          { tier: 0, defaultQ: 0, maxDpr: 0.65, brMaxDpr: 0.60, maxShadow: 0,    defaultFpsCap: 0, label: 'ضعيف جداً (سلس بدون تقطيع)' },
-          { tier: 1, defaultQ: 0, maxDpr: 0.80, brMaxDpr: 0.72, maxShadow: 0,    defaultFpsCap: 0, label: 'اقتصادي سلس' },
+          { tier: 0, defaultQ: 1, maxDpr: 0.65, brMaxDpr: 0.60, maxShadow: 0,    defaultFpsCap: 0, label: 'ضعيف جداً (سلس بدون تقطيع)' },
+          { tier: 1, defaultQ: 1, maxDpr: 0.80, brMaxDpr: 0.72, maxShadow: 0,    defaultFpsCap: 0, label: 'اقتصادي سلس' },
           { tier: 2, defaultQ: 1, maxDpr: 1.15, brMaxDpr: 1.05, maxShadow: isMobile ? 512 : 1024, defaultFpsCap: 0, label: 'متوسط متوازن ⚖️' },
           { tier: 3, defaultQ: 2, maxDpr: 1.50, brMaxDpr: 1.40, maxShadow: 1024, defaultFpsCap: 0, label: 'قوي 🔥' },
           { tier: 4, defaultQ: isMobile ? 3 : 4, maxDpr: isMobile ? 1.75 : 2.25, brMaxDpr: isMobile ? 1.55 : 1.90, maxShadow: isMobile ? 1024 : 2048, defaultFpsCap: 0, label: 'أسطوري / قوي جداً ⚡' }
@@ -47630,6 +48552,13 @@ try {
         cfg.auto = true;
         cfg._perDeviceProfileV35 = true;
         cfg._cleanFinalFpsV10 = true;
+        try { save(); } catch (_) {}
+      }
+      if (!cfg._medDefaultV81) {
+        cfg.q = 1;
+        cfg.auto = false;
+        cfg._medDefaultV81 = true;
+        try { localStorage.setItem('ts_res_mode', 'high'); } catch (_) {}
         try { save(); } catch (_) {}
       }
       if (typeof cfg.fpsCap !== 'number') cfg.fpsCap = 0;
@@ -48338,7 +49267,7 @@ try {
 
       const _resBtns = [];
       window.__TS_SET_RES_MODE = function(mode, notify = true) {
-        const m = (mode === 'low' || mode === 'high' || mode === 'ultra') ? mode : 'ultra';
+        const m = (mode === 'low' || mode === 'high' || mode === 'ultra') ? mode : 'high';
         try { localStorage.setItem('ts_res_mode', m); } catch (_) {}
         cfg.res = m;
         _resBtns.forEach(btn => btn.classList.toggle('on', btn.dataset.res === m));
@@ -48351,7 +49280,7 @@ try {
           }
         } catch (_) {}
         if (notify) {
-          const lbl = m === 'ultra' ? 'مرتفع (أعلى دقة)' : (m === 'high' ? 'عالي' : 'منخفض');
+          const lbl = m === 'ultra' ? 'مرتفع (أعلى دقة)' : (m === 'high' ? 'متوسط' : 'منخفض');
           try { toast('🖥️ الدقة: ' + lbl); } catch (_) {}
         }
       };
@@ -48507,7 +49436,14 @@ try {
       function rs() {
         const w = window.innerWidth || 800;
         const h = window.innerHeight || 600;
-        if (R) R.setSize(w, h);
+        if (R) {
+          try {
+            if (typeof computeTargetDpr === 'function' && typeof getResMode === 'function') {
+              R.setPixelRatio(computeTargetDpr(getResMode(), cfg.q));
+            }
+          } catch (_) {}
+          R.setSize(w, h, false);
+        }
         if (cam) { cam.aspect = w / h; cam.updateProjectionMatrix(); }
         if (lc) { lc.aspect = w / h; lc.updateProjectionMatrix(); }
         place();
@@ -50454,7 +51390,8 @@ try {
         if ($('tchar')) $('tchar').classList.remove('active-card');
         if ($('tvault')) $('tvault').classList.remove('active-card');
         if ($('lobby')) $('lobby').style.display = 'block';
-        if ($('ov')) $('ov').style.display = 'none';
+        document.body.classList.remove('ts-ov-open');
+        if ($('ov')) $('ov').style.display = 'none'; try { if (window.__TS_END_3D_HIDE) window.__TS_END_3D_HIDE(); } catch (_) {}
         if ($('tags')) $('tags').innerHTML = '';
         try {
           const _o = window.__TS_ONLINE;
@@ -52173,8 +53110,7 @@ try {
               if (_avgFps < 36) {
                 window.__tsDynScale = (_avgFps < 22) ? 0.74 : 0.86;
                 try { document.body.classList.add('low-fx'); } catch (_) {}
-                setQ(0, false);
-                try { toast('⚡ تم ضبط الجودة تلقائياً على (منخفض • سلس بدون تقطيع) لتناسب جهازك'); } catch (_) {}
+                setQ(1, false);
               } else if (_avgFps >= 58 && !(DEVICE_PROFILE && DEVICE_PROFILE.isMobile) && cfg.q < 4) {
                 window.__tsDynScale = 1.0;
                 setQ(4, false);
@@ -52187,7 +53123,7 @@ try {
             if (++low >= 2) {
               low = 0;
               try { document.body.classList.add('low-fx'); } catch (_) {}
-              if (cfg.q > 0) {
+              if (cfg.q > 1) {
                 setQ(cfg.q - 1);
               } else {
                 const _curDyn = (typeof window.__tsDynScale === 'number') ? window.__tsDynScale : 1.0;
@@ -53695,9 +54631,86 @@ try {
             if (p.human || !p.tag) return;
             V.set(p.x, 2.05, p.z).project(cam);
             const d = Math.hypot(p.x - P.x, p.z - P.z);
-            let shown = !KC && p.alive && V.z <= 1 && Math.abs(V.x) <= 1.1 && d <= 110;
-            // إخفاء الاسم والدم إذا كان اللاعب خلف جدار
-            if (shown && RC) { p._vt = (p._vt || 0) - dt; if (p._vt <= 0 || p._vis === undefined) { p._vt = (d > 45 ? .30 : .16) + Math.random() * .08; p._vis = seeRay(cam.position, LA.set(p.x, 1.6, p.z)) || seeRay(cam.position, LA.set(p.x, 1.0, p.z)); } shown = p._vis; }
+            const _isAlly = (G.mode !== 'ffa' && !G.zombies && typeof foe === 'function') ? !foe(p, P) : false;
+            let shown = !KC && p.alive && V.z <= 1 && Math.abs(V.x) <= 1.1 && d <= (_isAlly ? 220 : 110);
+            // فحص الجدار: إخفاء الأعداء خلف الجدران، وإبقاء الزملاء ظاهرين دائماً مع شبح أزرق خفيف خلف الجدران
+            if (shown && RC) {
+              p._vt = (p._vt || 0) - dt;
+              if (p._vt <= 0 || p._vis === undefined) {
+                p._vt = (d > 45 ? .30 : .16) + Math.random() * .08;
+                p._vis = seeRay(cam.position, LA.set(p.x, 1.6, p.z)) || seeRay(cam.position, LA.set(p.x, 1.0, p.z));
+              }
+              if (!_isAlly) shown = p._vis;
+            }
+            // إظهار الزميل الحقيقي بكل تفاصيله (الجسم، الملابس، الشعر، الرقصات) بلون أزرق فاتح شفاف خلف الجدران فقط
+            const _wantAllyXray = !!(_isAlly && p.alive && !KC && p.g && hasThree && p._vis === false);
+            if (_isAlly && p.g && hasThree && !p._allyMatsCloned) {
+              try {
+                p._allyMats = [];
+                p.g.traverse(o => {
+                  if (!o.isMesh || !o.material) return;
+                  if (o.userData && o.userData.noHit) return;
+                  const origArr = Array.isArray(o.material) ? o.material : [o.material];
+                  const clonedArr = origArr.map(mat => {
+                    if (!mat || typeof mat.clone !== 'function') return mat;
+                    const cm = mat.clone();
+                    cm.userData = Object.assign({}, cm.userData, {
+                      __origDepthTest: mat.depthTest !== false,
+                      __origDepthWrite: mat.depthWrite !== false,
+                      __origTransparent: !!mat.transparent,
+                      __origOpacity: typeof mat.opacity === 'number' ? mat.opacity : 1,
+                      __origColor: mat.color ? mat.color.getHex() : null,
+                      __origEmissive: mat.emissive ? mat.emissive.getHex() : null,
+                      __origEmissiveInt: typeof mat.emissiveIntensity === 'number' ? mat.emissiveIntensity : 0
+                    });
+                    return cm;
+                  });
+                  o.material = Array.isArray(o.material) ? clonedArr : clonedArr[0];
+                  o.userData = Object.assign({}, o.userData, { __origRenderOrder: o.renderOrder || 0 });
+                  p._allyMats.push({ mesh: o, mats: clonedArr });
+                });
+                p._allyMatsCloned = true;
+              } catch (_) {}
+            }
+            if (p._allyMats && p._allyXrayActive !== _wantAllyXray) {
+              p._allyXrayActive = _wantAllyXray;
+              for (let _mi = 0; _mi < p._allyMats.length; _mi++) {
+                const entry = p._allyMats[_mi];
+                const o = entry.mesh;
+                if (!o) continue;
+                o.renderOrder = _wantAllyXray ? 995 : (o.userData && o.userData.__origRenderOrder || 0);
+                for (let _mj = 0; _mj < entry.mats.length; _mj++) {
+                  const mat = entry.mats[_mj];
+                  if (!mat) continue;
+                  const u = mat.userData || {};
+                  if (_wantAllyXray) {
+                    mat.depthTest = false;
+                    mat.depthWrite = false;
+                    mat.transparent = true;
+                    mat.opacity = 0.68;
+                    if (mat.color) mat.color.setHex(0x38bdf8);
+                    if (mat.emissive) {
+                      mat.emissive.setHex(0x38bdf8);
+                      mat.emissiveIntensity = 0.65;
+                    }
+                  } else {
+                    mat.depthTest = u.__origDepthTest !== false;
+                    mat.depthWrite = u.__origDepthWrite !== false;
+                    mat.transparent = !!u.__origTransparent;
+                    mat.opacity = typeof u.__origOpacity === 'number' ? u.__origOpacity : 1;
+                    if (mat.color && u.__origColor !== null) mat.color.setHex(u.__origColor);
+                    if (mat.emissive && u.__origEmissive !== null) {
+                      mat.emissive.setHex(u.__origEmissive);
+                      mat.emissiveIntensity = typeof u.__origEmissiveInt === 'number' ? u.__origEmissiveInt : 0;
+                    }
+                  }
+                  mat.needsUpdate = true;
+                }
+              }
+            }
+            if (p.tag && p.tag.classList) {
+              p.tag.classList.toggle('ts-ally-wall', _isAlly && p._vis === false);
+            }
             if (!shown) {
               if (p._tagShown !== false) { p._tagShown = false; p.tag.style.display = 'none'; }
             } else {
@@ -53757,6 +54770,8 @@ try {
       syncB();
       applyChar(cfg.char || 'custom_62868');
       showLobby();
+      try { if (typeof window.__TS_SET_RES_MODE === 'function') window.__TS_SET_RES_MODE(getResMode(), false); } catch (_) {}
+      setTimeout(() => { try { rs(); if (typeof window.__TS_SET_RES_MODE === 'function') window.__TS_SET_RES_MODE(getResMode(), false); } catch (_) {} }, 300);
       if (!hasThree) toast('تعذّر تحميل Three.js، تم تشغيل الواجهة بنجاح');
       _tsStartMainLoop();
 
@@ -64550,9 +65565,11 @@ try {
 
   // Reorganize into 5 clean, logical tabs — similar things grouped together!
   const tabDefs = [
+    { key: 'gear',    ar: '🎒 العتاد',          en: '🎒 Loadout',          secs: [gearSec].filter(Boolean) },
+    { key: 'bots',    ar: '🤖 البوتات',         en: '🤖 Bots',             secs: [document.getElementById('set-bots-sec')].filter(Boolean) },
     { key: 'ctrl',    ar: '🎮 التحكم',          en: '🎮 Controls',         secs: [ctrlSec, gyroSec].filter(Boolean) },
     { key: 'hud',     ar: '🛠️ الأزرار والواجهة', en: '🛠️ HUD & Layout',     secs: [bedSec, chSec, inspSec, kfSec].filter(Boolean) },
-    { key: 'play',    ar: '⚔️ أسلوب اللعب',      en: '⚔️ Gameplay',         secs: [gearSec, asSec, fsiSec, hmSec, trSec].filter(Boolean) },
+    { key: 'play',    ar: '⚔️ أسلوب اللعب',      en: '⚔️ Gameplay',         secs: [asSec, fsiSec, hmSec, trSec].filter(Boolean) },
     { key: 'gfx',     ar: '🖥️ الجرافيكس',       en: '🖥️ Graphics',         secs: [gfxSec].filter(Boolean) },
     { key: 'account', ar: '☁️ الحساب والسيرفر', en: '☁️ Account & Server', secs: [regSec, accSec].filter(Boolean) }
   ].filter(d => d.secs.length > 0);
@@ -68285,89 +69302,56 @@ try {
 
 <script id="ts-set-gear-v60">
 (function () {
-  function getLO() {
+  function updateSummary() {
+    const el = document.getElementById('ts-set-gear-summary');
+    if (!el) return;
+    let fireName = '', meleeName = '';
     try {
-      if (typeof window.__tsGetLoadout === 'function') {
-        const lo = window.__tsGetLoadout();
-        if (lo && typeof lo === 'object') {
-          return {
-            ability: (lo.ability === 'grapple' ? 'grapple' : 'dash'),
-            grenades: (Array.isArray(lo.grenades) && lo.grenades.length) ? lo.grenades.slice() : ['frag', 'flash']
-          };
-        }
+      if (window.__TS_GEAR_API && typeof window.__TS_GEAR_API.list === 'function') {
+        const info = window.__TS_GEAR_API.list();
+        const f = info.fire.find(x => x.id === info.curFire);
+        const m = info.melee.find(x => x.id === info.curMelee);
+        if (f) fireName = (f.ic || '🔫') + ' ' + f.n;
+        if (m) meleeName = (m.ic || '🗡️') + ' ' + m.n;
       }
     } catch (_) {}
-    return { ability: 'dash', grenades: ['frag', 'flash'] };
-  }
-  function saveLO(lo) {
+    let abText = '💨 الاندفاع';
     try {
-      if (typeof window.__tsSaveLoadout === 'function') {
-        window.__tsSaveLoadout(lo);
-      } else {
-        localStorage.setItem('ts_loadout_v1', JSON.stringify(lo));
-      }
+      const lo = (typeof window.__tsGetLoadout === 'function') ? window.__tsGetLoadout() : null;
+      if (lo && lo.ability === 'grapple') abText = '🪝 الخطاف';
     } catch (_) {}
+    if (fireName || meleeName) {
+      el.innerHTML = 'العتاد الحالي:<br>' + (fireName ? ('<b>السلاح:</b> ' + fireName + '<br>') : '') + (meleeName ? ('<b>الأبيض:</b> ' + meleeName + '<br>') : '') + '<b>القدرة:</b> ' + abText;
+    }
   }
-  function render() {
-    const lo = getLO();
-    document.querySelectorAll('#ts-set-ab-row [data-ab]').forEach(b => {
-      const on = b.dataset.ab === lo.ability;
-      b.classList.toggle('on', on);
-      b.style.borderColor = on ? '#38bdf8' : 'rgba(148,163,184,0.3)';
-      b.style.background = on ? 'rgba(56,189,248,0.22)' : 'rgba(15,23,42,0.72)';
-    });
-    document.querySelectorAll('#ts-set-nade-row [data-nd]').forEach(b => {
-      const on = lo.grenades.includes(b.dataset.nd);
-      b.classList.toggle('on', on);
-      b.style.borderColor = on ? '#f59e0b' : 'rgba(148,163,184,0.3)';
-      b.style.background = on ? 'rgba(245,158,11,0.22)' : 'rgba(15,23,42,0.72)';
-    });
-    const openBtn = document.getElementById('ts-set-open-gear');
-    if (openBtn) {
-      const inLobby = document.body.classList.contains('lb');
-      openBtn.style.display = inLobby ? 'block' : 'none';
+  function openGearPicker() {
+    // Close Settings cleanly first
+    document.body.classList.remove('settings-open');
+    const setModal = document.getElementById('set');
+    if (setModal) setModal.classList.remove('open');
+    const closeBtn = document.getElementById('set-close-x');
+    if (closeBtn) { try { closeBtn.click(); } catch (_) {} }
+    document.body.classList.remove('settings-open');
+    // Open the compact in-match Loadout selector (#ts-cd-loadout: presets 1 • 2 • 3)
+    if (typeof window.__tsOpenCdPresetBar === 'function') {
+      window.__tsOpenCdPresetBar(true);
+    } else {
+      const cd = document.getElementById('ts-cd-loadout');
+      if (cd) cd.classList.add('show');
+    }
+    const cdEl = document.getElementById('ts-cd-loadout');
+    if (cdEl) {
+      cdEl.classList.add('show');
+      cdEl.style.zIndex = '99999';
     }
   }
   function init() {
-    render();
-    const abRow = document.getElementById('ts-set-ab-row');
-    if (abRow) abRow.addEventListener('click', e => {
-      const b = e.target.closest('[data-ab]');
-      if (!b) return;
-      const lo = getLO();
-      lo.ability = b.dataset.ab === 'grapple' ? 'grapple' : 'dash';
-      try { localStorage.setItem('ts_ab_sel_v1', lo.ability); } catch (_) {}
-      saveLO(lo);
-      render();
-      try { if (typeof toast === 'function') toast(lo.ability === 'grapple' ? '🪝 تم تجهيز الخطاف (الهوك)' : '💨 تم تجهيز الاندفاع (الداش)'); } catch (_) {}
-    });
-    const ndRow = document.getElementById('ts-set-nade-row');
-    if (ndRow) ndRow.addEventListener('click', e => {
-      const b = e.target.closest('[data-nd]');
-      if (!b) return;
-      const id = b.dataset.nd;
-      const lo = getLO();
-      if (lo.grenades.includes(id)) {
-        if (lo.grenades.length <= 1) return; // keep at least 1 grenade type
-        lo.grenades = lo.grenades.filter(x => x !== id);
-      } else {
-        lo.grenades.push(id);
-      }
-      saveLO(lo);
-      render();
-    });
-    const openBtn = document.getElementById('ts-set-open-gear');
-    if (openBtn) openBtn.addEventListener('click', () => {
-      const closeBtn = document.getElementById('set-close-x');
-      if (closeBtn) closeBtn.click();
-      document.body.classList.remove('settings-open');
-      const gearNav = document.querySelector('[data-page="gear"], #lmenu [data-t="gear"], #gear-nav-btn, #btn-gear');
-      if (gearNav) { gearNav.click(); return; }
-      document.body.classList.add('gear-open');
-    });
+    updateSummary();
+    const btn = document.getElementById('ts-set-open-gear');
+    if (btn) btn.addEventListener('click', openGearPicker);
     if (typeof MutationObserver !== 'undefined') {
       new MutationObserver(() => {
-        if (document.body.classList.contains('settings-open')) render();
+        if (document.body.classList.contains('settings-open')) updateSummary();
       }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     }
   }
@@ -68375,5 +69359,401 @@ try {
   else init();
 })();
 </script>
+<script id="ts-rank-fx-v67">
+(function () {
+  const KEY = 'ts_ranked_v1';
+  const TIERS = [
+    { id: 'bronze',  ar: 'برونزي',  ic: '🥉', min: 0,    max: 299,    color: '#d97706' },
+    { id: 'silver',  ar: 'فضي',     ic: '🥈', min: 300,  max: 699,    color: '#cbd5e1' },
+    { id: 'gold',    ar: 'ذهبي',    ic: '🥇', min: 700,  max: 1199,   color: '#fde047' },
+    { id: 'diamond', ar: 'ماسي',    ic: '💎', min: 1200, max: 1799,   color: '#38bdf8' },
+    { id: 'legend',  ar: 'أسطوري',  ic: '👑', min: 1800, max: 999999, color: '#f43f5e' }
+  ];
+  function curSeason() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  function tierFor(pts) {
+    for (let i = TIERS.length - 1; i >= 0; i--) {
+      if (pts >= TIERS[i].min) return TIERS[i];
+    }
+    return TIERS[0];
+  }
+  function pctInTier(pts, t) {
+    if (t.id === 'legend') return Math.min(100, Math.round(((pts - t.min) / 500) * 100));
+    const span = Math.max(1, (t.max + 1) - t.min);
+    return Math.max(0, Math.min(100, Math.round(((pts - t.min) / span) * 100)));
+  }
+  function loadState() {
+    const s = curSeason();
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        if (raw.season !== s) raw.season = s;
+        return raw;
+      }
+    } catch (_) {}
+    return { season: s, pts: 0, wins: 0, losses: 0, bestPts: 0 };
+  }
+  function saveState(st) {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {}
+  }
+
+  let _lastStamp = 0;
+  window.__TS_PLAY_RANK_FX = function (isWin, kills) {
+    const host = document.getElementById('ts-rank-fx-bar');
+    if (!host) return;
+    // Guard against duplicate trigger within 1.5s
+    const now = Date.now();
+    if (now - _lastStamp < 1500) return;
+    _lastStamp = now;
+
+    const st = loadState();
+    const prevPts = Math.max(0, Number(st.pts) || 0);
+    const k = Math.max(0, Number(kills) || 0);
+    const delta = isWin ? (28 + Math.min(30, k * 2)) : Math.max(-14, -12 + Math.min(16, k));
+    const newPts = Math.max(0, prevPts + delta);
+
+    st.pts = newPts;
+    if (isWin) st.wins = (Number(st.wins) || 0) + 1;
+    else st.losses = (Number(st.losses) || 0) + 1;
+    if (newPts > (Number(st.bestPts) || 0)) st.bestPts = newPts;
+    saveState(st);
+
+    const prevTier = tierFor(prevPts);
+    const newTier = tierFor(newPts);
+    const rankedUp = (newTier.min > prevTier.min);
+    const startPct = rankedUp ? 0 : pctInTier(prevPts, prevTier);
+    const endPct = pctInTier(newPts, newTier);
+    const dStr = (delta >= 0 ? '+' : '') + delta + ' RP';
+    const dCls = delta >= 0 ? 'pos' : 'neg';
+    const nextCap = newTier.id === 'legend' ? 'MAX' : (newTier.max + 1);
+
+    host.innerHTML =
+      '<div class="ts-rfx-ic' + (rankedUp ? ' up' : '') + '" id="ts-rfx-ic">' + newTier.ic + '</div>' +
+      '<div class="ts-rfx-body">' +
+        '<div class="ts-rfx-top">' +
+          '<span style="color:' + newTier.color + '">' + newTier.ar + ' • <b id="ts-rfx-pts">' + prevPts + '</b> / ' + nextCap + '</span>' +
+          '<span class="ts-rfx-delta ' + dCls + '">' + dStr + '</span>' +
+        '</div>' +
+        '<div class="ts-rfx-track"><div class="ts-rfx-fill" id="ts-rfx-fill" style="width:' + startPct + '%;background:' + newTier.color + '"></div></div>' +
+        (rankedUp ? '<div class="ts-rfx-up">🎉 ترقية رتبة جديدة: ' + newTier.ar + '!</div>' : '') +
+      '</div>';
+
+    // Smooth animated bar sweep & rolling RP counter
+    setTimeout(() => {
+      const fill = document.getElementById('ts-rfx-fill');
+      if (fill) fill.style.width = endPct + '%';
+      const ptsEl = document.getElementById('ts-rfx-pts');
+      if (!ptsEl) return;
+      const t0 = performance.now();
+      const dur = 950;
+      const step = (ts) => {
+        const p = Math.min(1, (ts - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        ptsEl.textContent = Math.round(prevPts + (newPts - prevPts) * eased);
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, 320);
+  };
+  // Keep body.ts-ov-open synced with #ov display & hide duplicate rematch button automatically
+  function _syncOvClass() {
+    const ov = document.getElementById('ov');
+    const isOpen = !!(ov && ov.style.display && ov.style.display !== 'none');
+    document.body.classList.toggle('ts-ov-open', isOpen); if (!isOpen) { document.body.classList.remove('ts-end-p1','ts-end-p2'); }
+    if (isOpen) {
+      const ag = document.getElementById('pm-again');
+      const rm = document.getElementById('pm-act-rematch');
+      if (ag && rm && ag.style.display !== 'none') rm.style.display = 'none';
+    }
+  }
+  const _ovEl = document.getElementById('ov');
+  if (_ovEl && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(_syncOvClass).observe(_ovEl, { attributes: true, attributeFilter: ['style', 'class'] });
+  }
+})();
+</script>
+<style id="ts-set-stable-v75">
+  /* ═══ v75: Rock-solid Settings (#set) layout — full height side-by-side, zero black gap, zero clipping ═══ */
+  html body #set {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    padding: max(6px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+  }
+  html body #set .card {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: 1060px !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    border-radius: 14px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    transform: none !important;
+  }
+  html body #set .card > h2 {
+    flex: 0 0 auto !important;
+    position: relative !important;
+    margin: 0 !important;
+    padding: 8px 14px 8px 50px !important;
+    font-size: 14.5px !important;
+    line-height: 1.2 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    direction: rtl !important;
+    white-space: nowrap !important;
+  }
+  html body #set #set-close-x {
+    position: absolute !important;
+    top: 5px !important;
+    left: 8px !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 0 !important;
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    font-size: 14px !important;
+    z-index: 40 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transform: none !important;
+  }
+  html body #set .ts-set-shell {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: none !important;
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 148px !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 8px 10px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    direction: ltr !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
+  }
+  html body #set .ts-set-main {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    padding: 0 4px 12px 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    scrollbar-gutter: stable !important;
+    box-sizing: border-box !important;
+    direction: rtl !important;
+  }
+  html body #set .ts-set-nav {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    padding: 0 0 6px 8px !important;
+    border: 0 !important;
+    border-left: 1px solid rgba(148, 163, 184, 0.22) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+    direction: rtl !important;
+  }
+  html body #set .ts-set-tab {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    padding: 7px 8px !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+  }
+  html body #set .set-sec {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  html body #set #set-exit-sec.ts-exit-pinned {
+    flex: 0 0 auto !important;
+    margin: 0 10px 8px !important;
+    padding: 6px 8px !important;
+    box-sizing: border-box !important;
+  }
+  @media (orientation: portrait) and (max-width: 640px) {
+    html body #set .ts-set-shell {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-rows: auto minmax(0, 1fr) !important;
+      direction: rtl !important;
+    }
+    html body #set .ts-set-nav {
+      grid-column: 1 !important;
+      grid-row: 1 !important;
+      height: auto !important;
+      flex-direction: row !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      border-left: 0 !important;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22) !important;
+      padding: 0 0 6px !important;
+    }
+    html body #set .ts-set-tab {
+      width: auto !important;
+    }
+    html body #set .ts-set-main {
+      grid-column: 1 !important;
+      grid-row: 2 !important;
+    }
+  }
+</style>
+<script id="ts-set-bots-v76">
+(function () {
+  const KEY = 'ts_bot_ctrl_v1';
+  const DEF = { regen: true, fire: true, move: true, acc: 100, speed: 100 };
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        return {
+          regen: raw.regen !== false,
+          fire: raw.fire !== false,
+          move: raw.move !== false,
+          acc: Math.max(30, Math.min(150, Number(raw.acc) || 100)),
+          speed: Math.max(50, Math.min(150, Number(raw.speed) || 100))
+        };
+      }
+    } catch (_) {}
+    return Object.assign({}, DEF);
+  }
+  const st = window.__TS_BOT_CTRL = load();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {}
+  }
+  function paint() {
+    const bDiff = document.getElementById('ts-bot-diff-btn');
+    const origDiff = document.getElementById('bdiff');
+    if (bDiff && origDiff) {
+      bDiff.textContent = origDiff.textContent.replace(/^صعوبة البوتات:\s*/, '') || 'عادي';
+    }
+    const bRegen = document.getElementById('ts-bot-regen-btn');
+    if (bRegen) {
+      bRegen.textContent = st.regen ? 'مفعّل ✅' : 'متوقف ⛔';
+      bRegen.classList.toggle('on', !!st.regen);
+    }
+    const bFire = document.getElementById('ts-bot-fire-btn');
+    if (bFire) {
+      bFire.textContent = st.fire ? 'مفعّل ✅' : 'متوقف ⛔';
+      bFire.classList.toggle('on', !!st.fire);
+    }
+    const bMove = document.getElementById('ts-bot-move-btn');
+    if (bMove) {
+      bMove.textContent = st.move ? 'مفعّلة ✅' : 'متوقفة ⛔';
+      bMove.classList.toggle('on', !!st.move);
+    }
+    const aR = document.getElementById('ts-bot-acc-rng');
+    const aV = document.getElementById('ts-bot-acc-val');
+    if (aR) aR.value = String(st.acc);
+    if (aV) aV.textContent = st.acc + '%';
+    const sR = document.getElementById('ts-bot-spd-rng');
+    const sV = document.getElementById('ts-bot-spd-val');
+    if (sR) sR.value = String(st.speed);
+    if (sV) sV.textContent = st.speed + '%';
+  }
+  function init() {
+    const bDiff = document.getElementById('ts-bot-diff-btn');
+    if (bDiff) bDiff.addEventListener('click', () => {
+      const orig = document.getElementById('bdiff');
+      if (orig) orig.click();
+      setTimeout(paint, 10);
+    });
+    const bRegen = document.getElementById('ts-bot-regen-btn');
+    if (bRegen) bRegen.addEventListener('click', () => { st.regen = !st.regen; save(); paint(); });
+    const bFire = document.getElementById('ts-bot-fire-btn');
+    if (bFire) bFire.addEventListener('click', () => { st.fire = !st.fire; save(); paint(); });
+    const bMove = document.getElementById('ts-bot-move-btn');
+    if (bMove) bMove.addEventListener('click', () => { st.move = !st.move; save(); paint(); });
+    const aR = document.getElementById('ts-bot-acc-rng');
+    if (aR) aR.addEventListener('input', () => { st.acc = Math.max(30, Math.min(150, Number(aR.value) || 100)); save(); paint(); });
+    const sR = document.getElementById('ts-bot-spd-rng');
+    if (sR) sR.addEventListener('input', () => { st.speed = Math.max(50, Math.min(150, Number(sR.value) || 100)); save(); paint(); });
+    const bReset = document.getElementById('ts-bot-reset-btn');
+    if (bReset) bReset.addEventListener('click', () => {
+      Object.assign(st, DEF);
+      save();
+      paint();
+    });
+    paint();
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(() => {
+        if (document.body.classList.contains('settings-open')) paint();
+      }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+<style id="ts-ally-wall-v77">
+  .tag.ts-ally-wall {
+    opacity: 0.92 !important;
+    filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.9)) !important;
+  }
+  .tag.ts-ally-wall::after {
+    content: '◆';
+    display: block;
+    text-align: center;
+    font-size: 9px;
+    line-height: 1;
+    color: #38bdf8;
+    text-shadow: 0 0 6px rgba(56, 189, 248, 0.95);
+    margin-top: 1px;
+  }
+</style>
 </body>
 </html>
