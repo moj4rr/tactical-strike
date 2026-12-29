@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tactical-strike-v98-grapple3d';
+const CACHE_NAME = 'tactical-strike-v101-bodyoutline';
 const STATIC_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {

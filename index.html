@@ -45999,9 +45999,9 @@ try {
         if (typeof P === 'undefined' || !P || !P.alive || paused || matchEmoteType || P._climb) return null;
         if (typeof _getObsCandidates !== 'function') return null;
         const baseY = _tsPlayerFloorY(P.x, P.z, P.y);
-        if (P.y > baseY + 0.65) return null;
+        const refY = Math.max(baseY, P.y || 0);
         const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
-        const probeDists = [0.62, 0.92, 1.22];
+        const probeDists = [0.62, 0.96, 1.35];
         let best = null;
         for (let di = 0; di < probeDists.length; di++) {
           const qx = P.x + fx * probeDists[di], qz = P.z + fz * probeDists[di];
@@ -46009,9 +46009,9 @@ try {
           for (let i = 0; i < list.length; i++) {
             const o = list[i];
             if (!o || o.y1 == null || !isFinite(o.y1)) continue;
-            const dh = o.y1 - baseY;
-            // Allow climbing onto ANY object / container / stacked roof (0.35m up to 12m above current floor)
-            if (dh < 0.35 || dh > 12.0) continue;
+            const dh = o.y1 - refY;
+            // Allow climbing onto ANY object / container / pillar / stacked roof (including while airborne beside a ledge!)
+            if (dh < 0.25 || dh > 12.0) continue;
             const pad = 0.28;
             if (qx < o.x - o.hw - pad || qx > o.x + o.hw + pad || qz < o.z - o.hd - pad || qz > o.z + o.hd + pad) continue;
             // Choose a landing spot on top of the obstacle near the player's entry edge
@@ -46028,8 +46028,8 @@ try {
               }
             }
             if (blocked(lx, lz, 0.26, topY + 0.15)) continue;
-            const effDh = topY - baseY;
-            if (effDh < 0.35 || effDh > 12.0) continue;
+            const effDh = topY - refY;
+            if (effDh < 0.25 || effDh > 12.0) continue;
             const d = Math.hypot(lx - P.x, lz - P.z);
             if (!best || d < best.d) best = { topY, lx, lz, dh: effDh, d };
           }
@@ -46058,7 +46058,18 @@ try {
           try { snd('jump'); } catch (_) {}
           return;
         }
-        if (P.y <= _jFlY + 0.14) { P.stance = 'stand'; P.vy = 7.0; snd('jump'); }
+        if (P.y <= _jFlY + 0.16) {
+          P.stance = 'stand';
+          P._airJumps = 1;
+          P.vy = 7.2;
+          snd('jump');
+        } else if ((P._airJumps || 0) > 0) {
+          // Mid-air double jump so the player can reach pillars, ledges, and container tops
+          P.stance = 'stand';
+          P._airJumps = Math.max(0, (P._airJumps || 0) - 1);
+          P.vy = 7.4;
+          try { snd('jump'); } catch (_) {}
+        }
       }
       function slide() {
         const _sFlY = _tsPlayerFloorY(P.x, P.z, P.y); if (matchEmoteType || !P.alive || paused || P.sl > 0 || P.y > _sFlY + .08) return;
@@ -47451,7 +47462,7 @@ try {
           if (p.tag) p.tag.style.display = 'none';
           return;
         }
-        if (p.human) { p._climb = null; p.vy = 0; p.vx = 0; p.vz = 0; if (typeof _tsUpdateClimbUi === 'function') _tsUpdateClimbUi(false); endKillcam(); KCH.frames.length = 0; KCH.shots.length = 0; KCH.hits.length = 0; KCH.time = 0; clearDmgDir(); snd('spawn', .6); }
+        if (p.human) { p._climb = null; p._grappling = false; p.vy = 0; p.vx = 0; p.vz = 0; if (typeof _tsUpdateClimbUi === 'function') _tsUpdateClimbUi(false); endKillcam(); KCH.frames.length = 0; KCH.shots.length = 0; KCH.hits.length = 0; KCH.time = 0; clearDmgDir(); snd('spawn', .6); }
         if (p.human) { const el = $('respawn-countdown'); if (el) { el.style.display = 'none'; el.classList.remove('show'); } }
         // A respawn must never inherit a fading/squashed mesh from the previous life.
         finishDeathSinkFxFor(p);
@@ -54108,12 +54119,13 @@ try {
             }
             const _curFlY = _tsPlayerFloorY(P.x, P.z, P.y);
             const wasAirborne = P.y > (_curFlY + .08);
-            if (!P._climb) {
+            if (!P._climb && !P._grappling) {
               P.vy -= 18 * dt;
               P.y = Math.max(_curFlY, P.y + P.vy * dt);
               if (P.y <= _curFlY + 0.001 && P.vy < 0) { if (wasAirborne) P.landing = Math.min(1, Math.abs(P.vy) / 9); P.vy = 0; }
             }
             const _onGround = P.y <= (_curFlY + .08);
+            if (_onGround) P._airJumps = 1;
             _tsUpdateClimbUi(!!_tsFindClimbTarget());
 
             P.landing = Math.max(0, P.landing - dt * 2.8);
@@ -54996,7 +55008,18 @@ try {
                 const _toWrap = [];
                 p.g.traverse(o => {
                   if (!o.isMesh || !o.material) return;
-                  if (o.userData && (o.userData.noHit || o.userData.isTeamOutline)) return;
+                  if (o.userData && (o.userData.noHit || o.userData.isTeamOutline || o.userData.isAura || o.userData.isVfx || o.userData.isFx)) return;
+                  // Skip transparent / additive / non-depth-writing aura, lightning, energy, and VFX meshes so only the solid body gets the outline
+                  const _matsCheck = Array.isArray(o.material) ? o.material : [o.material];
+                  let _isVfxMat = false;
+                  for (let _ci = 0; _ci < _matsCheck.length; _ci++) {
+                    const _cm = _matsCheck[_ci];
+                    if (!_cm) { _isVfxMat = true; break; }
+                    if (_cm.transparent === true || (typeof _cm.opacity === 'number' && _cm.opacity < 0.98) || _cm.depthWrite === false || (_cm.blending != null && _cm.blending !== THREE.NormalBlending)) {
+                      _isVfxMat = true; break;
+                    }
+                  }
+                  if (_isVfxMat) return;
                   _toWrap.push(o);
                 });
                 const _outlineMat = new THREE.MeshBasicMaterial({
@@ -55030,7 +55053,7 @@ try {
                   // Add crisp glossy inverted-hull outline child mesh hugging this body part
                   if (o.geometry) {
                     const _ol = new THREE.Mesh(o.geometry, _outlineMat);
-                    _ol.scale.set(1.085, 1.06, 1.085);
+                    _ol.scale.set(1.06, 1.045, 1.06);
                     _ol.castShadow = false;
                     _ol.receiveShadow = false;
                     _ol.frustumCulled = false;
@@ -64268,13 +64291,13 @@ try {
     if (loadLO().ability !== 'grapple' || grappleCd > 0 || grappleState) return;
     const G = c.getGame(), P = c.getPlayer(), S = c.getMatchScene(), THREE = c.getThree();
     if (!G || !G.on || G.lobby || G.phase !== 'play' || !P || !P.alive || !S || !THREE) return;
-    const yaw = P.yaw || 0, pitch = Math.max(-1.1, Math.min(1.25, P.pitch || 0));
+    const yaw = P.yaw || 0, pitch = Math.max(-1.25, Math.min(1.28, (typeof P.pit === 'number' ? P.pit : 0)));
     const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
     const fx = -Math.sin(yaw) * cosP, fy = sinP, fz = -Math.cos(yaw) * cosP;
     const ox = P.x, oy = (P.y || 0) + 1.55, oz = P.z;
     let tx = ox + fx * 24, ty = Math.max(1.0, Math.min(18.0, oy + fy * 24)), tz = oz + fz * 24;
     let hitSolid = false;
-    for (let step = 1.8; step <= 38; step += 0.75) {
+    for (let step = 1.5; step <= 45; step += 0.65) {
       const nx = ox + fx * step, ny = oy + fy * step, nz = oz + fz * step;
       if (Math.abs(nx) > 46 || Math.abs(nz) > 30) {
         tx = Math.max(-45.5, Math.min(45.5, nx - fx * 1.1));
@@ -64311,6 +64334,7 @@ try {
       S.add(anchor);
     } catch (_) {}
     P._climb = null;
+    P._grappling = true;
     P.stance = 'stand';
     P.sl = 0;
     grappleState = { tx, ty, tz, t: dur, startY: P.y || 0, line, anchor };
@@ -64449,6 +64473,7 @@ try {
           } catch (_) {}
           if (S) S.remove(grappleState.anchor);
         }
+        if (P) { P._grappling = false; P._airJumps = 1; }
         grappleState = null;
       };
       if (!P || !P.alive) {
@@ -64460,15 +64485,16 @@ try {
         const dy = grappleState.ty - (curY + 0.65);
         const dz = grappleState.tz - P.z;
         const d3 = Math.hypot(dx, dy, dz) || 0.001;
-        const pull = Math.min(d3, 36 * dt);
+        const pull = Math.min(d3, 38 * dt);
         const nx = P.x + (dx / d3) * pull;
-        const ny = Math.max(0, Math.min(18.0, curY + (dy / d3) * pull));
+        const ny = Math.max(0, Math.min(20.0, curY + (dy / d3) * pull));
         const nz = P.z + (dz / d3) * pull;
-        // Rise smoothly first so grappling onto high ledges clears obstacles cleanly
         P.y = ny;
         P.vy = 0;
-        if (!c.isBlocked(nx, P.z, 0.42, P.y)) P.x = nx;
-        if (!c.isBlocked(P.x, nz, 0.42, P.y)) P.z = nz;
+        if (!c.isBlocked(nx, P.z, 0.40, P.y)) P.x = nx;
+        else if (grappleState.ty > curY + 0.4) P.y = Math.min(20.0, P.y + 12 * dt);
+        if (!c.isBlocked(P.x, nz, 0.40, P.y)) P.z = nz;
+        else if (grappleState.ty > curY + 0.4) P.y = Math.min(20.0, P.y + 12 * dt);
         if (grappleState.line && grappleState.line.geometry) {
           const pos = grappleState.line.geometry.attributes.position;
           if (pos) {
@@ -64479,7 +64505,7 @@ try {
         }
         if (grappleState.t <= 0 || d3 < 1.8) {
           // Gentle upward vault boost when grappling upward so player lands cleanly over ledges/roofs
-          if (grappleState.ty > grappleState.startY + 1.2) P.vy = 3.8;
+          if (grappleState.ty > grappleState.startY + 1.0) P.vy = 4.6;
           _cleanupGrapple();
         }
       }
