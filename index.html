@@ -52393,7 +52393,7 @@ try {
         const rifle = new THREE.Group();
         rifle.name = 'BotMythicEnergyRifle';
         // Character faces +Z. Pose both arms forward so the hands visibly hold the rifle.
-        rifle.position.set(0, 1.00, 0.42);
+        rifle.position.set(0.18, 1.04, 0.56);
         rifle.rotation.x = -0.05;
         if (character.userData && character.userData.sa) {
           character.userData.sa.forEach((shoulder, index) => {
@@ -52461,12 +52461,12 @@ try {
         const bx = (grp, w,h,d,x,y,z,mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; grp.add(m); };
         const pistolG = mk();
         bx(pistolG, .07,.10,.24, 0,0,.12, dark); bx(pistolG, .06,.045,.26, 0,.07,.13, steel); bx(pistolG, .06,.17,.07, 0,-.11,.04, dark); bx(pistolG, .05,.05,.04, 0,.03,.27, gold);
-        const shotG = mk();
+        const shotG = mk(); shotG.position.z += 0.16;
         bx(shotG, .11,.12,.55, 0,0,.14, dark); bx(shotG, .07,.07,.95, 0,.035,.68, steel); bx(shotG, .1,.08,.28, 0,-.07,.5, gold); bx(shotG, .09,.14,.32, 0,-.02,-.22, dark); bx(shotG, .012,.025,.5, .06,.0,.25, glow);
-        const sniperG = mk();
+        const sniperG = mk(); sniperG.position.x = 0.20; sniperG.position.z += 0.24;
         bx(sniperG, .1,.12,.65, 0,0,.1, dark); bx(sniperG, .045,.045,1.2, 0,.03,.85, steel); bx(sniperG, .075,.075,.38, 0,.14,.14, dark); bx(sniperG, .02,.02,.4, 0,.14,.14, glow); bx(sniperG, .09,.15,.36, 0,-.02,-.3, dark); bx(sniperG, .06,.2,.08, 0,-.13,.06, dark);
         const knifeG = mk();
-        knifeG.position.set(0, 1.0, .5); knifeG.rotation.x = -0.35;
+        knifeG.position.set(0.22, 1.02, 0.58); knifeG.rotation.x = -0.35;
         bx(knifeG, .05,.05,.2, 0,0,.0, dark); bx(knifeG, .13,.035,.035, 0,0,.11, gold); bx(knifeG, .028,.07,.46, 0,0,.36, steel); bx(knifeG, .012,.012,.44, 0,.038,.36, glow);
         [pistolG, shotG, sniperG, knifeG].forEach(g => { character.add(g); g.traverse(m => { m.userData.noHit = true; }); });
         character.userData.botGuns = { smg: rifle, pistol: pistolG, shotgun: shotG, sniper: sniperG, melee: knifeG };
