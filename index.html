@@ -49356,10 +49356,20 @@ try {
             newG.add(_cSh);
           }
           if (slotObj.g && S) {
-            newG.position.set(slotObj.g.position.x || 0, 0, slotObj.g.position.z || 0);
+            const _keepX = Number.isFinite(slotObj.x) ? slotObj.x : (slotObj.g.position.x || 0);
+            const _keepZ = Number.isFinite(slotObj.z) ? slotObj.z : (slotObj.g.position.z || 0);
+            const _keepY = Number.isFinite(slotObj._netY) ? slotObj._netY : (Number.isFinite(slotObj.y) ? slotObj.y : (slotObj.g.position.y || 0));
+            newG.position.set(_keepX, _keepY, _keepZ);
             newG.rotation.order = 'YXZ';
             newG.rotation.set(0, slotObj.g.rotation.y || 0, 0);
-            newG.visible = slotObj.g.visible;
+            newG.visible = !!slotObj.alive;
+            if (slotObj._outlineMeshes) {
+              for (let _oi = 0; _oi < slotObj._outlineMeshes.length; _oi++) {
+                const _om = slotObj._outlineMeshes[_oi];
+                if (_om && _om.parent) _om.parent.remove(_om);
+              }
+            }
+            slotObj._allyMatsCloned = false; slotObj._allyMats = null; slotObj._outlineMeshes = null; slotObj._outlineMat = null; slotObj._allyXrayActive = '';
             try { S.remove(slotObj.g); if (typeof disposeTree === 'function') disposeTree(slotObj.g); } catch (_) {}
           }
           slotObj.g = newG;
@@ -55023,7 +55033,7 @@ try {
               p._vt = (p._vt || 0) - dt;
               if (p._vt <= 0 || p._vis === undefined) {
                 p._vt = (!_isAlly && p.isRemote) ? 0.05 : ((d > 45 ? .18 : .08) + Math.random() * .04);
-                p._vis = seeRay(cam.position, LA.set(_px, 1.65 + _py0, _pz)) || seeRay(cam.position, LA.set(_px, 1.05 + _py0, _pz));
+                p._vis = seeRay(cam.position, LA.set(_px, 1.65 + _py0, _pz)) || seeRay(cam.position, LA.set(_px, 1.05 + _py0, _pz)) || (p.isRemote && seeRay(cam.position, LA.set(_px, 0.55 + _py0, _pz)));
               }
               if (!_isAlly) shown = p._vis;
             }
@@ -56312,8 +56322,9 @@ try {
           if (!p || p.human || !p.isRemote || !p.remoteId) continue;
           const st = ONL.remoteStates.get(p.remoteId);
           if (!st) continue;
-          const _oldX = p.x, _oldZ = p.z;
-          const _distSnap = Math.hypot(st.x - p.x, st.z - p.z);
+          const _oldX = Number.isFinite(p.x) ? p.x : (st.x || 0), _oldZ = Number.isFinite(p.z) ? p.z : (st.z || 0);
+          if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) { p.x = st.x || 0; p.z = st.z || 0; p._netY = st.y || 0; }
+          const _distSnap = Math.hypot((st.x || 0) - p.x, (st.z || 0) - p.z);
           if (_distSnap > 10) {
             p.x = st.x; p.z = st.z; p._netY = st.y || 0;
           } else {
@@ -56397,7 +56408,7 @@ try {
               }
             } catch (_) {}
             if (p.alive) {
-              if (p._prevNetAlive === false) {
+              if (p._prevNetAlive === false || p.g.scale.x < 0.5 || p.g.scale.y < 0.5 || p.g.scale.z < 0.5) {
                 if (typeof finishDeathSinkFxFor === 'function') { try { finishDeathSinkFxFor(p); } catch (_) {} }
                 if (p._outlineMeshes) { for (let _oi = 0; _oi < p._outlineMeshes.length; _oi++) { const _om = p._outlineMeshes[_oi]; if (_om && _om.parent) _om.parent.remove(_om); } }
                 p._allyMatsCloned = false; p._allyMats = null; p._outlineMeshes = null; p._outlineMat = null; p._allyXrayActive = '';
@@ -56405,6 +56416,7 @@ try {
                 p.g.traverse(ch => { if (ch && ch.isMesh && !(ch.userData && ch.userData.isTeamOutline)) ch.visible = true; });
                 p.g.position.y = Math.max(p._netY || 0, ((typeof window.__TS_PORT_FLOOR_Y === 'function' && selectedMap === 'port') ? window.__TS_PORT_FLOOR_Y(p.x, p.z) : 0));
               }
+              if (typeof S !== 'undefined' && S && p.g.parent !== S) { try { S.add(p.g); } catch (_) {} }
               p._prevNetAlive = true;
               p.g.visible = true;
             } else {
