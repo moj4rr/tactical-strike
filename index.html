@@ -37641,12 +37641,14 @@ try {
             [-4.0, 4.0].forEach(pz => {
               block(sign * 38.4, PORT_DECK_Y, pz, 0.85, 5.4, 1.4, 0x9098a0, true, true);
             });
-            // Roof slab covering the walk-in spawn house
-            block(sign * 42.6, PORT_DECK_Y + 5.2, 0, 9.8, 0.55, 22.0, 0x7d858e, false, true);
+            // SOLID Roof slab covering the walk-in spawn house (cannot pass/shoot through, walkable on top!)
+            block(sign * 42.6, PORT_DECK_Y + 5.2, 0, 9.8, 0.55, 22.0, 0x7d858e, true, true);
+            obs.push({ x: sign * 42.6, z: 0, hw: 4.9, hd: 11.0, y0: PORT_DECK_Y + 5.2, y1: PORT_DECK_Y + 5.75 });
             // Team-colored harbor stripe across roofline
-            block(sign * 42.6, PORT_DECK_Y + 4.45, 0, 9.95, 0.72, 22.2, trimCol, false, true);
-            // Elevated harbor control tower cab perched on the roof
-            block(sign * 43.2, PORT_DECK_Y + 5.75, -5.2 * sign, 5.6, 3.0, 6.4, 0x8a929a, false, true);
+            block(sign * 42.6, PORT_DECK_Y + 4.45, 0, 9.95, 0.72, 22.2, trimCol, true, true);
+            // SOLID Elevated harbor control tower cab perched on the roof
+            block(sign * 43.2, PORT_DECK_Y + 5.75, -5.2 * sign, 5.6, 3.0, 6.4, 0x8a929a, true, true);
+            obs.push({ x: sign * 43.2, z: -5.2 * sign, hw: 2.8, hd: 3.2, y0: PORT_DECK_Y + 5.75, y1: PORT_DECK_Y + 8.75 });
             block(sign * 43.2, PORT_DECK_Y + 6.85, -5.2 * sign, 5.8, 1.05, 6.6, 0x1e293b, false, true);
             block(sign * 43.2, PORT_DECK_Y + 8.75, -5.2 * sign, 6.0, 0.35, 6.8, trimCol, false, true);
             // Roof radio antenna mast
@@ -48540,7 +48542,12 @@ try {
         b.cd -= dt;
         const bw = botProfile(b);
         const _snReact = G.sniper ? 0.62 : 0.14;
-        if (play && (!window.__TS_BOT_CTRL || window.__TS_BOT_CTRL.fire !== false) && vis && d < bw.range && b.seen > _snReact * dfx().react && b.cd <= 0 && los(b.x, b.z, tg.x, tg.z, 1.3 + ((typeof tg._netY === 'number' && !tg.human) ? tg._netY : (tg.y || 0)))) {
+        const _tgBaseY = (typeof tg._netY === 'number' && !tg.human) ? tg._netY : (tg.y || 0);
+        const _tgStH = (tg.stance === 'prone') ? 0.36 : (tg.stance === 'crouch' ? 0.85 : 1.30);
+        const _tgAimY = _tgBaseY + _tgStH;
+        const _botEyeY = (b.y || 0) + 1.45;
+        const _botTrue3dVis = (!RC || typeof seeRay !== 'function') ? true : seeRay(LA.set(b.x, _botEyeY, b.z), V.set(tg.x, _tgAimY, tg.z));
+        if (play && (!window.__TS_BOT_CTRL || window.__TS_BOT_CTRL.fire !== false) && vis && _botTrue3dVis && d < bw.range && b.seen > _snReact * dfx().react && b.cd <= 0 && los(b.x, b.z, tg.x, tg.z, _tgAimY)) {
             // توقيت إطلاق متباين (أبطأ وأعدل في مود القنص فقط!)
             b.cd = G.sniper
               ? (1.65 + Math.random() * 1.15 + ((b.slot || 0) % 3) * 0.18) * dfx().cd
@@ -54103,13 +54110,14 @@ try {
             if (!movingInput && P.sl <= 0 && Math.hypot(P.vx, P.vz) < .08) P.vx = P.vz = 0;
             const dx = P.vx * dt, dz = P.vz * dt;
             const _maxXLim = 47.4, _maxZLim = 31.4;
+            const _pRad = (P.stance === 'prone') ? 0.80 : (P.stance === 'crouch' ? 0.54 : 0.42);
             const nextX = P.x + dx;
-            if (!blocked(nextX, P.z, .42, P.y) && Math.abs(nextX) < _maxXLim) P.x = nextX;
+            if (!blocked(nextX, P.z, _pRad, P.y) && Math.abs(nextX) < _maxXLim) P.x = nextX;
             else P.vx = 0;
             const nextZ = P.z + dz;
-            if (!blocked(P.x, nextZ, .42, P.y) && Math.abs(nextZ) < _maxZLim) P.z = nextZ;
+            if (!blocked(P.x, nextZ, _pRad, P.y) && Math.abs(nextZ) < _maxZLim) P.z = nextZ;
             else P.vz = 0;
-            const settled = freePlayerPosition(P.x, P.z, .42, P.y);
+            const settled = freePlayerPosition(P.x, P.z, _pRad, P.y);
             P.x = settled.x; P.z = settled.z;
 
             if (G.phase === 'cd') {
@@ -54133,6 +54141,7 @@ try {
                 P._climb = null;
               }
             }
+            if (selectedMap === 'port' && Math.abs(P.x) >= 37.5 && Math.abs(P.x) <= 47.6 && Math.abs(P.z) <= 11.2 && P.y < 6.7 && P.y > 5.05 && P.vy > 0) { P.vy = 0; P.y = 5.05; }
             const _curFlY = _tsPlayerFloorY(P.x, P.z, P.y);
             const wasAirborne = P.y > (_curFlY + .08);
             if (!P._climb && !P._grappling) {
@@ -56390,6 +56399,7 @@ try {
             if (p.alive) {
               if (p._prevNetAlive === false) {
                 if (typeof finishDeathSinkFxFor === 'function') { try { finishDeathSinkFxFor(p); } catch (_) {} }
+                if (p._outlineMeshes) { for (let _oi = 0; _oi < p._outlineMeshes.length; _oi++) { const _om = p._outlineMeshes[_oi]; if (_om && _om.parent) _om.parent.remove(_om); } }
                 p._allyMatsCloned = false; p._allyMats = null; p._outlineMeshes = null; p._outlineMat = null; p._allyXrayActive = '';
                 p.g.scale.set(1, 1, 1);
                 p.g.traverse(ch => { if (ch && ch.isMesh && !(ch.userData && ch.userData.isTeamOutline)) ch.visible = true; });

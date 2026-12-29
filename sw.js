@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tactical-strike-v105-weapclip';
+const CACHE_NAME = 'tactical-strike-v106-solidfix';
 const STATIC_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
